@@ -7,6 +7,7 @@
 - **Three versions, style only.** Same screens, same data. More versions, possibly with different layouts, may come later.
 - **Focus:** goal tracking and the user profile. Not built yet: meeting mode, the people search ("Swarm"), worksheets beyond WOOP + SMART, the glossary.
 - **Hosting:** Cloudflare, at axen.brajesh.com.
+- **Version D · Zen** (2026-12-15) is Claude's own design. The user asked for an app that captures the creators' vision and is elegant, beautiful and inspirational, so D is free to change the screens and not only the style.
 
 ## How it works
 - One app (`public/shared/app.js`) runs in all three versions. `<html data-version>` says which version it is, and each version loads its own `style.css` on top of `shared/base.css`.
@@ -21,9 +22,22 @@
 - Each version installs as its own app ("AXEN A/B/C"): the manifest's scope is `/a/` and so on. There is one service worker at `/sw.js`.
 - Brand: red `#DD0419`. Headings use Barlow Condensed 800 and body text uses Montserrat, matching the handbook. The wordmark is `shared/img/wordmark.png`, cropped from the Drive logo files and used as a CSS mask, so any color works. The "A" mark is an SVG traced from the logo.
 
+## Version D · Zen
+- The idea: AXEN = Action + the Zen of that action. Calm warm paper (`#f6f2ea`), ink, and the brand red used only like a seal, for moments that matter. Instrument Serif (italic) for intentions and quotes, with the brand's Barlow Condensed and Montserrat.
+- **Today:** a hero whose sky follows the time of day (dawn, day, dusk, night with stars), a mountain whose trail shows Maya's Level as "you are here", and a greeting. Below it:
+  - **The pledge:** "This week, I will…" with a 7-day strip to the next circle. Reporting is Done, Flearned or Foided, and the result is pressed onto the card as a red **seal** (Foided gets a gentle message instead). Then "Commit next week's step", with suggestions.
+  - **Five quiet minutes:** the daily habit, with a full-screen breathing guide (8-second in and out) and a 5-minute timer. Finishing it marks the habit done.
+  - The climb (yearly goal as a filling ridge line), this month's theme, the **rope team** (the circle joined by a rope, with each member's item and last week's stamp; tap to send a high five), and the principle of the day.
+- **Path:** dream to daily as a trail map, your record as a row of small stamps, and the year as a **wheel** of the 12 monthly themes (tap a month).
+- **Life List:** the 150 goals as a **night sky**. Written goals are stars, lived ones glow red and empty slots are faint (tap one to add). The list is below.
+- **Me:** photo with a level ring, and the five Levels as camps on the mountain (tap one), plus the Woodsman quote, numbers, Dream, Why, rope team and facts.
+- D has its own opening screen (a red seal stamping in, then "See you on the mountaintop.") and its own icon (a white A as a peak against a dawn sky).
+- `shared/core.js` holds the state and helpers that both apps use. A/B/C were moved onto it with no change in behavior.
+
 ## Source material
 - Logo files and the 2019 mockups (25 unique screenshots) are in the public Google Drive folder "Logo Graphic Files": https://drive.google.com/drive/folders/1XOFdVI4qKxIAASUAqRw2p3mGcpd923hc
 
 ## Deploy log
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
+- 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.

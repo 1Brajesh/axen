@@ -45,6 +45,11 @@ h2 { font-size: 26px; margin: 0 0 8px; }
 .v-c .swatch { background: #0f1012; grid-template-rows: 1fr 1fr; }
 .v-c .swatch i:nth-child(1) { margin: 10px auto 0; width: 34px; height: 20px; background: linear-gradient(#ff2338, #ff7a1a); clip-path: polygon(0 100%, 34% 30%, 46% 48%, 62% 0, 100% 100%); }
 .v-c .swatch i:nth-child(2) { margin: 6px; border-radius: 6px; background: linear-gradient(140deg, #e3021a, #ff8a1a); }
+.v-d .swatch { background: linear-gradient(180deg, #6f6aa8, #e58f8f 50%, #f7c79a); grid-template-rows: 1fr 1fr; }
+.v-d .swatch i:nth-child(1) { margin: auto auto 0; width: 44px; height: 22px; background: #f6f2ea; clip-path: polygon(0 100%, 30% 45%, 50% 0, 66% 30%, 100% 100%); }
+.v-d .swatch i:nth-child(2) { background: #f6f2ea; position: relative; }
+.v-d .swatch i:nth-child(2)::after { content: ''; position: absolute; left: 50%; top: 9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 3px; background: #DD0419; transform: rotate(-7deg); }
+.v-d { border-color: #e7e0d3; background: linear-gradient(180deg, #fffdf8, #f6f2ea); }
 
 .install { margin-top: 28px; padding: 18px; background: #f5f5f5; border-radius: 16px; }
 .install p + p { margin-top: 8px; }

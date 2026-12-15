@@ -1,0 +1,899 @@
+// AXEN prototype, version D · Zen. Claude's own take, with a free hand.
+// AXEN = Action + the Zen of that action. So: calm, warm paper; one step at a time;
+// the mountain from "see you on the mountaintop" as the map of where you are;
+// small rituals (a pledge, a seal, five quiet minutes) that make progress feel good.
+// Same handbook content and sample member as A–C (shared/data.js, shared/core.js).
+import {
+  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, nextMeeting,
+} from '/shared/data.js';
+import {
+  VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
+  firstName, monthIdx, daysLeftInYear, dayDiff, MARK, itemStats, habitState, habitDays,
+  lifeDone, level, levelProgress, gateDone,
+} from '/shared/core.js';
+
+// ---- Small pieces -----------------------------------------------------------
+
+const ICON = {
+  today: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  path: '<path d="M2.5 20 9 8.5l4 6.5 2.5-3.5L21.5 20z"/><path d="M9 8.5V4l3 1.2L9 6.4"/>',
+  stars: '<circle cx="5" cy="6" r="1.3"/><circle cx="12" cy="4.5" r="1.3"/><circle cx="19" cy="7" r="1.3"/><circle cx="7" cy="13" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="10" cy="19.5" r="1.3"/><circle cx="18.5" cy="18" r="1.3"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  back: '<path d="m15 5-7 7 7 7"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1 2.6 2 3 .3-3-.5-5.5.5-8z"/>',
+};
+const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const face = (p, cls = '') => `<img class="face ${cls}" src="/shared/img/people/${p.photo || p.id}.jpg" alt="${esc(p.name)}" loading="lazy">`;
+const OUT_LABEL = { done: 'Done', flearn: 'Flearned', foid: 'Foided' };
+const stampSmall = (o) => o ? `<span class="stamp stamp-${o}">${o === 'foid' ? '' : MARK}${OUT_LABEL[o]}</span>` : '';
+
+let uid = 0;
+
+// The time of day sets the sky.
+function sky() {
+  const h = today().getHours();
+  if (h >= 5 && h < 8) return 'dawn';
+  if (h >= 8 && h < 17) return 'day';
+  if (h >= 17 && h < 20) return 'dusk';
+  return 'night';
+}
+function greeting() {
+  const h = today().getHours();
+  if (h < 5) return 'Still up';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+// ---- The mountain -----------------------------------------------------------
+// One drawing, used on Today (where you are) and on Me (the five Levels as camps).
+
+const TRAIL = '118,220 132,206 150,198 141,184 158,168 170,152 176,136 170,120 183,102 186,84 190,60';
+const CAMPS = [[150, 198], [158, 168], [176, 136], [183, 102], [190, 60]];
+
+function mountain({ labels = false, here = true } = {}) {
+  const cur = S.levels.current;
+  const stars = Array.from({ length: 26 }, (_, i) => {
+    const x = (i * 97) % 400; const y = (i * 53) % 110 + 6; const r = (i % 3) * 0.35 + 0.5;
+    return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  }).join('');
+  return `
+  <svg class="mtn" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="${labels ? 'false' : 'true'}">
+    <g class="stars">${stars}</g>
+    <circle class="orb" cx="300" cy="62" r="17"/>
+    <path class="ridge-far" d="M0 150 L40 124 L78 138 L128 96 L168 118 L214 80 L256 104 L300 86 L346 112 L400 98 V220 H0 Z"/>
+    <path class="ridge-mid" d="M0 178 L58 146 L108 164 L150 132 L212 150 L258 120 L304 148 L362 126 L400 152 V220 H0 Z"/>
+    <path class="peak" d="M0 220 V200 L60 186 L118 146 L164 96 L190 58 L206 78 L222 68 L262 114 L312 150 L362 170 L400 178 V220 Z"/>
+    <path class="snow" d="M178 74 L190 58 L206 78 L222 68 L232 80 L218 78 L206 88 L198 80 L190 88 L184 80 Z"/>
+    <polyline class="trail" points="${TRAIL}"/>
+    <g class="flag"><path d="M190 60 V44"/><path class="flag-cloth" d="M190 44 L201 48 L190 52 Z"/></g>
+    ${CAMPS.map(([x, y], i) => {
+      const n = i + 1; const st = n < cur ? 'passed' : n === cur ? 'current' : 'ahead';
+      const dot = `${st === 'current' && here ? `<circle class="pulse" cx="${x}" cy="${y}" r="5"/>` : ''}<circle class="camp camp-${st}" cx="${x}" cy="${y}" r="${st === 'current' ? 4.2 : 3.2}"/>`;
+      const lab = labels || (st === 'current' && here)
+        ? `<text class="camp-label ${st}" x="${x + (n % 2 ? -9 : 9)}" y="${y + 3.5}" text-anchor="${n % 2 ? 'end' : 'start'}">${LEVELS[i].roman}${labels ? ` · ${LEVELS[i].name}` : ` · you are here`}</text>` : '';
+      return labels ? `<a href="#/level/${n}" aria-label="Level ${LEVELS[i].roman}, ${LEVELS[i].name}"><circle class="hit" cx="${x}" cy="${y}" r="14"/>${dot}${lab}</a>` : `${dot}${lab}`;
+    }).join('')}
+  </svg>`;
+}
+
+// A ridge line that fills up as the yearly goal does.
+function ridge(done, target) {
+  const p = pct(done, target); const id = `rc${uid += 1}`;
+  const d = 'M0 44 L14 38 L26 40 L40 30 L52 33 L66 22 L80 27 L94 16 L108 20 L122 11 L136 15 L150 7 L164 10 L178 4 L190 8 L200 2 V48 H0 Z';
+  return `<svg class="ridge" viewBox="0 0 200 48" preserveAspectRatio="none" role="img" aria-label="${done} of ${target}">
+    <clipPath id="${id}"><rect width="${p * 2}" height="48"/></clipPath>
+    <path class="ridge-bg" d="${d}"/><path class="ridge-fg" d="${d}" clip-path="url(#${id})"/>
+    <line class="ridge-mark" x1="${p * 2}" x2="${p * 2}" y1="0" y2="48"/>
+  </svg>`;
+}
+
+// The week between two circle meetings, one segment a day.
+function weekStrip() {
+  const set = S.item.set ? parseDay(S.item.set) : today();
+  const t = today(); const m = nextMeeting(t);
+  const until = dayDiff(t, m);
+  const segs = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(set); d.setDate(d.getDate() + i + 1);
+    const diff = dayDiff(d, t);
+    return `<span class="seg ${diff > 0 ? 'past' : diff === 0 ? 'now' : ''}"><i></i>${fmt(d, { weekday: 'narrow' })}</span>`;
+  }).join('');
+  const when = until === 0 ? 'Circle meets tonight, 7 PM' : until === 1 ? 'Circle meets tomorrow, 7 PM' : `Circle meets in ${until} days · ${fmt(m, { weekday: 'long' })} 7 PM`;
+  return `<div class="week">${segs}</div><p class="caption">${when}</p>`;
+}
+
+// The year as a wheel of twelve monthly themes.
+function wheel() {
+  const cx = 130; const cy = 130; const R = 118; const r = 84; const mi = monthIdx();
+  const pt = (rad, a) => `${(cx + rad * Math.cos(a)).toFixed(2)} ${(cy + rad * Math.sin(a)).toFixed(2)}`;
+  const arcs = MONTHS.map(([m], i) => {
+    const a0 = ((i * 30 - 90 + 1.6) * Math.PI) / 180; const a1 = (((i + 1) * 30 - 90 - 1.6) * Math.PI) / 180;
+    const am = (a0 + a1) / 2; const g = S.monthly[i];
+    const st = i === mi ? 'now' : i < mi ? (g.outcome || 'missed') : 'ahead';
+    return `<g class="wm wm-${st}" data-act="month" data-i="${i}" role="button" aria-label="${m}: ${esc(g.goal || MONTHS[i][1])}">
+      <path d="M${pt(R, a0)} A${R} ${R} 0 0 1 ${pt(R, a1)} L${pt(r, a1)} A${r} ${r} 0 0 0 ${pt(r, a0)} Z"/>
+      <text x="${(cx + ((R + r) / 2) * Math.cos(am)).toFixed(1)}" y="${(cy + ((R + r) / 2) * Math.sin(am) + 4).toFixed(1)}" text-anchor="middle">${m[0]}</text>
+    </g>`;
+  }).join('');
+  const [m, theme] = MONTHS[mi];
+  return `<svg class="wheel" viewBox="0 0 260 260">${arcs}
+    <text class="w-month" x="130" y="122" text-anchor="middle">${fmt(today(), { month: 'long' })}</text>
+    <text class="w-theme" x="130" y="150" text-anchor="middle">${esc(theme)}</text>
+  </svg>`;
+}
+
+// ---- Screens ----------------------------------------------------------------
+
+function pledgeCard({ full = false } = {}) {
+  const it = S.item;
+  const fresh = justStamped; justStamped = false;
+  return `
+  <article class="card pledge ${it.outcome ? 'is-reported' : ''}">
+    ${it.outcome ? `<span class="stamp stamp-${it.outcome} ${fresh ? 'stamp-fresh' : ''}">${it.outcome === 'foid' ? '' : MARK}${OUT_LABEL[it.outcome]}</span>` : ''}
+    <p class="kicker">This week, I will</p>
+    <p class="pledge-text">${esc(it.text)}</p>
+    ${weekStrip()}
+    ${it.outcome
+      ? `${it.note ? `<p class="note">“${esc(it.note)}”</p>` : ''}
+         <button class="btn btn-ink" data-act="commit">${icon('plus')} Commit next week’s step</button>`
+      : `<button class="btn btn-ink" data-act="report">Report back</button>
+         ${full ? '<p class="fine">An AXEN Item can’t fail. You do it, you flearn (fail and learn), or you foid (fail by avoiding). Every one is an outcome.</p>' : ''}`}
+  </article>`;
+}
+
+function habitCard() {
+  const { doneToday, streak } = habitState();
+  return `
+  <article class="card ritual ${doneToday ? 'is-done' : ''}">
+    <a class="ritual-top" href="#/goal/habit">
+      <p class="kicker">Five quiet minutes</p>
+      <p class="serif-m">${esc(S.habit.text)}</p>
+    </a>
+    <div class="ritual-row">
+      <div class="streak"><b>${streak}</b><span>day${streak === 1 ? '' : 's'}<br>in a row</span></div>
+      ${doneToday
+        ? `<span class="done-today">${icon('check')} Done today</span>`
+        : `<button class="btn btn-red" data-act="zen">${icon('play')} Begin</button>`}
+    </div>
+    <div class="days">${habitDays(7).map((x) => `<span class="${x.on ? 'on' : ''} ${x.today ? 'today' : ''}">${fmt(x.d, { weekday: 'narrow' })}</span>`).join('')}</div>
+  </article>`;
+}
+
+function ropeTeam() {
+  return `
+  <section class="rope">
+    <div class="rope-line">
+      ${face({ name: S.member.name, photo: S.member.photo }, 'face-me')}
+      ${CIRCLE.map((c) => `<button data-act="member" data-id="${c.id}" aria-label="${esc(c.name)}">${face(c)}</button>`).join('')}
+    </div>
+    <ul class="rope-list">${CIRCLE.map((c) => `
+      <li><button data-act="member" data-id="${c.id}">
+        <span class="rl-name">${esc(c.name.split(' ')[0])}</span>
+        <span class="rl-item">${esc(c.item)}</span>
+        ${stampSmall(c.last)}
+      </button></li>`).join('')}</ul>
+  </section>`;
+}
+
+function todayScreen() {
+  const t = today(); const L = level(); const y = S.yearly; const mi = monthIdx(); const mo = MONTHS[mi];
+  const pr = PRINCIPLES[Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5) % 10];
+  return {
+    tab: 'today', hero: true,
+    body: `
+    <header class="hero sky-${sky()}">
+      <div class="hero-top">
+        <span class="wordmark" role="img" aria-label="AXEN"></span>
+        <a class="hero-me" href="#/profile">${face({ name: S.member.name, photo: S.member.photo })}</a>
+      </div>
+      <p class="hero-date">${fmt(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      <h1 class="hero-greet">${greeting()},<br><em>${esc(firstName())}.</em></h1>
+      ${mountain()}
+    </header>
+
+    <div class="flow">
+      ${pledgeCard()}
+
+      ${habitCard()}
+
+      <a class="card climb" href="#/goal/yearly">
+        <p class="kicker">The climb · ${t.getFullYear()}</p>
+        <p class="serif-s">${esc(y.text)}</p>
+        ${ridge(y.metric.done, y.metric.target)}
+        <p class="caption"><b>${y.metric.done}</b> of ${y.metric.target} ${esc(y.metric.label.toLowerCase())} · ${daysLeftInYear()} days left</p>
+      </a>
+
+      <a class="card month" href="#/monthly">
+        <p class="kicker">${fmt(t, { month: 'long' })} · ${mo[1]}</p>
+        <p class="serif-s">${esc(S.monthly[mi].goal || 'Choose this month’s goal from your Life List.')}</p>
+        <p class="caption">${mo[2]}</p>
+      </a>
+
+      <h2 class="label">Your rope team · ${esc(S.member.circle)}</h2>
+      ${ropeTeam()}
+
+      <figure class="principle">
+        <blockquote>${pr[1]}</blockquote>
+        <figcaption>Principle ${PRINCIPLES.indexOf(pr) + 1} · ${pr[0]}</figcaption>
+      </figure>
+
+      <p class="signoff">Action + the Zen of that action</p>
+    </div>`,
+  };
+}
+
+function pathScreen() {
+  const mi = monthIdx(); const n = itemStats(); const { streak } = habitState();
+  const nodes = [
+    ['dream', '#/goal/dream', S.dream.text, 'The summit'],
+    ['yearly', '#/goal/yearly', S.yearly.text, `${S.yearly.metric.done} of ${S.yearly.metric.target} ${S.yearly.metric.label.toLowerCase()}`],
+    ['monthly', '#/monthly', S.monthly[mi].goal || 'Not chosen yet', `${MONTHS[mi][0]} · ${MONTHS[mi][1]}`],
+    ['item', '#/goal/item', S.item.text, S.item.outcome ? OUT_LABEL[S.item.outcome] : 'Due at your next circle'],
+    ['habit', '#/goal/habit', S.habit.text, `${streak} days in a row`],
+  ];
+  const record = S.history.slice().reverse().concat(S.item.outcome ? [S.item] : []);
+  return {
+    tab: 'path', title: 'Your path',
+    body: `
+    <section class="intro">
+      <h1 class="display">Your path</h1>
+      <p class="serif-lead">From dream to daily. Each step feeds the one above it.</p>
+    </section>
+    <ol class="trailmap">${nodes.map(([k, href, text, meta], i) => `
+      <li class="tm tm-${k}"><a href="${href}">
+        <span class="tm-dot">${i === 0 ? icon('path') : ''}</span>
+        <span class="tm-body">
+          <span class="kicker">${GOAL_TYPES[k].label}</span>
+          <span class="tm-text">${esc(text)}</span>
+          <span class="caption">${esc(meta)}</span>
+        </span>
+        ${icon('right', 'chev')}
+      </a></li>`).join('')}
+    </ol>
+
+    <h2 class="label">Your record</h2>
+    <a class="card record" href="#/history">
+      <div class="seals">${record.map((h) => `<span class="mini mini-${h.outcome}" title="${esc(h.text)}"></span>`).join('')}</div>
+      <p class="caption"><b>${n.done}</b> done · <b>${n.flearn}</b> flearned · <b>${n.foid}</b> foided. Every one counts.</p>
+    </a>
+
+    <h2 class="label">The year in months</h2>
+    <div class="card wheel-card">
+      ${wheel()}
+      <p class="serif-s center">${esc(S.monthly[mi].goal || 'Choose this month’s goal.')}</p>
+      <p class="caption center">Tap a month to see or change it.</p>
+    </div>`,
+  };
+}
+
+function yearlyScreen() {
+  const y = S.yearly; const yr = today().getFullYear();
+  const SM = { S: 'Specific', M: 'Measurable', A: 'Actionable', R: 'Result-driven', T: 'Time-bound' };
+  const WO = { W: 'Wish', O1: 'Outcome', O2: 'Obstacle', P: 'Plan' };
+  return {
+    tab: 'path', title: 'The climb', back: '#/goals', action: { href: '#/goal/yearly/edit', icon: 'edit', label: 'Edit worksheet' },
+    body: `
+    <section class="intro">
+      <p class="kicker">Yearly AXEN Goal · ${yr}</p>
+      <p class="serif-xl">${esc(y.text)}</p>
+    </section>
+    <div class="card climb-big">
+      <div class="big-num"><b>${y.metric.done}</b><span>of ${y.metric.target} ${esc(y.metric.label.toLowerCase())}</span></div>
+      ${ridge(y.metric.done, y.metric.target)}
+      <p class="caption">${daysLeftInYear()} days until December 31</p>
+      <button class="btn btn-ink" data-act="log">${icon('plus')} Log a step</button>
+    </div>
+
+    <h2 class="label">The four tests</h2>
+    <ul class="tests">
+      <li>${icon('check')}Positive, present tense</li>
+      <li>${icon('check')}SMART</li>
+      <li>${icon('check')}An action in my control</li>
+      <li>${icon('check')}Ends December 31</li>
+    </ul>
+
+    <h2 class="label">Defined · SMART</h2>
+    <dl class="letters">${Object.entries(SM).map(([k, l]) => `<div><dt><b>${k}</b>${l}</dt><dd>${esc(y.smart[k])}</dd></div>`).join('')}</dl>
+
+    <h2 class="label">Mapped · WOOP</h2>
+    <dl class="letters">${Object.entries(WO).map(([k, l]) => `<div><dt><b>${k[0]}</b>${l}</dt><dd>${esc(y.woop[k])}</dd></div>`).join('')}</dl>
+
+    <h2 class="label">Steps taken</h2>
+    <ol class="log">${y.log.map((l) => `<li><time>${shortDate(l.date)}</time><span>${esc(l.text)}</span></li>`).join('')}</ol>
+
+    <h2 class="label">Stuck? Find the break</h2>
+    <div class="card steps">
+      <p class="serif-s">No progress means one step is failing. Ask, in order:</p>
+      <ol>
+        <li><b>Situation</b> Is your environment in the way?</li>
+        <li><b>Technique</b> Is the method working?</li>
+        <li><b>Execute</b> Are you actually doing it?</li>
+        <li><b>Product</b> Is the result on target and on pace?</li>
+        <li><b>Study</b> What’s working, what isn’t? Loop back until refined.</li>
+      </ol>
+    </div>`,
+  };
+}
+
+function yearlyEditScreen() {
+  const y = S.yearly;
+  const f = (name, label, value, rows = 2) => `<label class="field"><span>${label}</span><textarea name="${name}" rows="${rows}">${esc(value)}</textarea></label>`;
+  return {
+    tab: 'path', title: 'WOOP + SMART', back: '#/goal/yearly',
+    body: `
+    <form class="form" data-form="yearly">
+      <section class="intro"><h1 class="display">Map it, then define it</h1>
+      <p class="serif-lead">Positive, present tense, and in your control.</p></section>
+      <h2 class="label">WOOP</h2>
+      ${f('W', 'Wish', y.woop.W)}${f('O1', 'Outcome', y.woop.O1)}${f('O2', 'Obstacle', y.woop.O2)}${f('P', 'Plan', y.woop.P)}
+      <h2 class="label">SMART</h2>
+      ${f('S', 'Specific', y.smart.S)}${f('M', 'Measurable', y.smart.M)}${f('A', 'Actionable', y.smart.A)}${f('R', 'Result-driven', y.smart.R)}${f('T', 'Time-bound', y.smart.T)}
+      <h2 class="label">My SMART goal</h2>
+      ${f('text', 'As I’ll recite it at every meeting', y.text, 3)}
+      <div class="row2">
+        <label class="field"><span>I count</span><input name="label" value="${esc(y.metric.label)}"></label>
+        <label class="field"><span>Target</span><input name="target" type="number" min="1" value="${y.metric.target}"></label>
+      </div>
+      <button class="btn btn-ink" type="submit">Save</button>
+    </form>`,
+  };
+}
+
+function historyList(list) {
+  return `<ol class="history">${list.map((h) => `
+    <li><time>Week of ${shortDate(h.week)}</time>
+      <p class="h-text">${esc(h.text)}</p>
+      ${h.note ? `<p class="note">${esc(h.note)}</p>` : ''}
+      ${stampSmall(h.outcome)}
+    </li>`).join('')}</ol>`;
+}
+
+function itemScreen() {
+  return {
+    tab: 'path', title: 'AXEN Item', back: '#/goals',
+    body: `
+    <section class="intro"><p class="serif-lead">${GOAL_TYPES.item.what} Proactive, in your control, stated positively.</p></section>
+    ${pledgeCard({ full: true })}
+    <h2 class="label">Before this one</h2>
+    ${historyList(S.history.slice(0, 3))}
+    <a class="btn btn-quiet" href="#/history">See every week</a>`,
+  };
+}
+
+function historyScreen() {
+  const n = itemStats();
+  return {
+    tab: 'path', title: 'Your record', back: '#/goals',
+    body: `
+    <section class="intro"><h1 class="display">Your record</h1>
+    <p class="serif-lead">${n.done} done, ${n.flearn} flearned, ${n.foid} foided. Failure is an outcome. It’s where learning happens.</p></section>
+    ${historyList(S.history)}`,
+  };
+}
+
+function habitScreen() {
+  const { doneToday, streak } = habitState();
+  return {
+    tab: 'path', title: 'Daily', back: '#/goals', action: { act: 'edit-habit', icon: 'edit', label: 'Change habit' },
+    body: `
+    <section class="intro center">
+      <p class="kicker">Five minutes. Every day.</p>
+      <p class="serif-xl">${esc(S.habit.text)}</p>
+    </section>
+    <div class="streak-hero"><b>${streak}</b><span>days in a row</span></div>
+    ${doneToday ? `<p class="done-today center">${icon('check')} Done today. See you tomorrow.</p>` : `<button class="btn btn-red btn-wide" data-act="zen">${icon('play')} Begin five quiet minutes</button>`}
+    <h2 class="label">Four weeks</h2>
+    <div class="grid28">${habitDays(28).map((x) => `<span class="${x.on ? 'on' : ''} ${x.today ? 'today' : ''}">${x.d.getDate()}</span>`).join('')}</div>`,
+  };
+}
+
+function dreamScreen() {
+  const m = S.member;
+  return {
+    tab: 'path', title: 'The summit', back: '#/goals',
+    body: `
+    <section class="intro center">
+      <p class="kicker">My Dream</p>
+      <p class="serif-xl">${esc(S.dream.text)}</p>
+      <p class="caption">Write it. Share it. Break it into years.</p>
+    </section>
+    <ol class="ascent">${S.dream.years.slice().reverse().map(([yr, t], i, arr) => `
+      <li class="${i === arr.length - 1 ? 'now' : ''}"><b>${yr}</b><span>${esc(t)}</span></li>`).join('')}
+    </ol>
+    <h2 class="label">Why · How · What</h2>
+    <dl class="letters whw">
+      <div><dt><b>Why</b></dt><dd>${esc(m.why)}</dd></div>
+      <div><dt><b>How</b></dt><dd>${esc(m.how)}</dd></div>
+      <div><dt><b>What</b></dt><dd>${esc(m.what)}</dd></div>
+    </dl>`,
+  };
+}
+
+function monthlyScreen() {
+  const mi = monthIdx();
+  return {
+    tab: 'path', title: 'Months', back: '#/goals',
+    body: `
+    <div class="card wheel-card">${wheel()}</div>
+    <ol class="months">${MONTHS.map(([m, theme, prompt], i) => {
+      const g = S.monthly[i];
+      return `<li class="${i === mi ? 'now' : ''} ${i < mi ? 'past' : ''}"><button data-act="month" data-i="${i}">
+        <span class="m-name">${m}</span>
+        <span class="m-body"><span class="kicker">${theme}</span><span class="m-goal">${esc(g.goal || prompt)}</span></span>
+        ${i < mi || i === mi ? stampSmall(g.outcome) : ''}
+      </button></li>`;
+    }).join('')}</ol>`,
+  };
+}
+
+let lifeFilter = 'all';
+function lifeScreen() {
+  const total = S.lifelist.length; const lived = lifeDone();
+  const slots = Array.from({ length: Math.max(150, total) }, (_, i) => S.lifelist[i]);
+  const list = S.lifelist.filter((x) => lifeFilter === 'all' || (lifeFilter === 'lived' ? x.done : !x.done));
+  return {
+    tab: 'life', title: 'Life List', action: { act: 'add-life', icon: 'plus', label: 'Add a goal' },
+    body: `
+    <section class="intro">
+      <h1 class="display">Life List</h1>
+      <p class="serif-lead">150 things you want in life. Goals, not chores.</p>
+    </section>
+    <div class="card sky-card sky-night">
+      <div class="constellation">${slots.map((x, i) => (x
+        ? `<button class="star ${x.done ? 'lived' : 'written'}" data-act="life-open" data-id="${x.id}" aria-label="${i + 1}. ${esc(x.text)}"></button>`
+        : `<button class="star empty" data-act="add-life" aria-label="Write goal ${i + 1}"></button>`)).join('')}</div>
+      <div class="legend">
+        <span><i class="lived"></i>${lived} lived</span>
+        <span><i class="written"></i>${total - lived} ahead</span>
+        <span><i class="empty"></i>${Math.max(0, 150 - total)} to dream up</span>
+      </div>
+      <p class="caption light">Dynamo wrote 256. Beat it and earn a burrito (or two tacos).</p>
+    </div>
+    <div class="tabs3" role="tablist">${[['all', 'All'], ['ahead', 'Ahead'], ['lived', 'Lived']].map(([k, l]) => `<button role="tab" aria-selected="${lifeFilter === k}" data-act="life-filter" data-f="${k}">${l}</button>`).join('')}</div>
+    <ol class="life">${list.map((x) => `
+      <li class="${x.done ? 'lived' : ''}">
+        <button class="tick" data-act="life-toggle" data-id="${x.id}" aria-label="${x.done ? 'Mark not done' : 'Mark lived'}">${icon('check')}</button>
+        <button class="life-row" data-act="life-open" data-id="${x.id}">
+          <span class="life-n">${S.lifelist.indexOf(x) + 1}</span>
+          <span class="life-t">${esc(x.text)}</span>
+          <span class="life-c">${CATEGORIES[x.cat] || ''}</span>
+        </button>
+      </li>`).join('')}</ol>
+    ${list.length ? '' : '<p class="caption center">Nothing here yet.</p>'}`,
+  };
+}
+
+function meScreen() {
+  const m = S.member; const L = level(); const p = levelProgress(); const n = itemStats(); const { streak } = habitState();
+  return {
+    tab: 'me', title: 'Me', action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
+    body: `
+    <section class="me-head">
+      <div class="ring" style="--p:${p.done / p.total}">${face({ name: m.name, photo: m.photo }, 'face-xl')}</div>
+      <h1 class="serif-xl">${esc(m.name)}</h1>
+      <p class="caption">${esc(m.city)} · AXENite since ${fmt(m.since, { month: 'long', year: 'numeric' })}</p>
+    </section>
+
+    <div class="card sky-card sky-${sky()} levels-card">
+      <p class="kicker light">Level ${L.roman} · ${L.name} · ${p.done} of ${p.total} milestones</p>
+      ${mountain({ labels: true })}
+    </div>
+    <p class="serif-quote">“Five minutes to chop down a tree? I’d spend the first two and a half sharpening my axe.”<span>The Woodsman</span></p>
+
+    <div class="numbers">
+      <div><b>${S.lifelist.length}</b><span>Life List</span></div>
+      <div><b>${m.meetingsAttended}</b><span>Meetings</span></div>
+      <div><b>${n.done + n.flearn}</b><span>Steps</span></div>
+      <div><b>${streak}</b><span>Day streak</span></div>
+    </div>
+
+    <h2 class="label">My Dream</h2>
+    <p class="serif-m">${esc(S.dream.text)}</p>
+    <h2 class="label">My Why</h2>
+    <p class="serif-m">${esc(m.why)}</p>
+    <h2 class="label">Bio</h2>
+    <p>${esc(m.bio)}</p>
+
+    <h2 class="label">My rope team · ${esc(m.circle)}</h2>
+    <ul class="team">${CIRCLE.map((c) => `
+      <li><button data-act="member" data-id="${c.id}">${face(c)}
+        <span><b>${esc(c.name)}</b><span class="caption">${esc(c.dream)}</span></span>
+        <span class="lvl">${LEVELS[c.level - 1].roman}</span>
+      </button></li>`).join('')}</ul>
+
+    <dl class="facts">
+      <div><dt>Personality</dt><dd>${esc(m.type)} · ${esc(m.typeName)}</dd></div>
+      <div><dt>Circle</dt><dd>Tuesdays, 7 PM</dd></div>
+      <div><dt>Roles served</dt><dd>${Object.entries(m.roles).map(([r, c]) => `${r} ×${c}`).join(', ')}</dd></div>
+      <div><dt>Accountability Buddies</dt><dd class="muted">${icon('lock')} Opens at Level III</dd></div>
+    </dl>`,
+  };
+}
+
+function meEditScreen() {
+  const m = S.member;
+  const f = (name, label, value, rows = 0) => `<label class="field"><span>${label}</span>${rows ? `<textarea name="${name}" rows="${rows}">${esc(value)}</textarea>` : `<input name="${name}" value="${esc(value)}">`}</label>`;
+  return {
+    tab: 'me', title: 'Edit', back: '#/profile',
+    body: `
+    <form class="form" data-form="profile">
+      ${f('name', 'Name', m.name)}${f('city', 'City', m.city)}${f('bio', 'Bio', m.bio, 3)}
+      ${f('dream', 'My Dream', S.dream.text, 2)}${f('why', 'Why', m.why, 2)}${f('how', 'How', m.how, 2)}${f('what', 'What', m.what, 2)}
+      <div class="row2">${f('type', 'Personality type', m.type)}${f('typeName', 'Type name', m.typeName)}</div>
+      <button class="btn btn-ink" type="submit">Save</button>
+    </form>`,
+  };
+}
+
+function levelScreen(n) {
+  const L = LEVELS[n - 1]; if (!L) return null;
+  const cur = S.levels.current;
+  return {
+    tab: 'me', title: `Level ${L.roman}`, back: '#/profile',
+    body: `
+    <section class="intro level-intro ${n > cur ? 'ahead' : ''}">
+      <span class="roman">${L.roman}</span>
+      <h1 class="display">${L.name}</h1>
+      <p class="serif-lead">${L.tag}</p>
+    </section>
+    <figure class="principle left"><blockquote>${esc(L.quote[0])}</blockquote><figcaption>${esc(L.quote[1])}</figcaption></figure>
+    ${n > cur ? `<p class="notice">${icon('lock')} Pass Level ${LEVELS[cur - 1].roman}’s gate, ${LEVELS[cur - 1].gate}, to begin.</p>` : ''}
+    <ol class="milestones">${L.milestones.map((ms, i) => {
+      const done = n < cur || S.levels.done.includes(`${n}-${i}`);
+      return `<li class="${done ? 'done' : ''} ${ms.gate ? 'gate' : ''}">
+        ${n === cur ? `<button class="tick" data-act="ms" data-k="${n}-${i}" aria-label="${done ? 'Mark not done' : 'Mark done'}">${icon('check')}</button>` : `<span class="tick">${done ? icon('check') : ''}</span>`}
+        <div>
+          <p class="ms-name">${esc(ms.name)}${ms.gate ? '<span class="gate-seal">Gate</span>' : ''}</p>
+          ${ms.about ? `<p>${esc(ms.about)}</p>` : ''}
+          ${ms.watch ? `<p class="ms-k"><b>Watch</b>${esc(ms.watch)}</p>` : ''}
+          ${ms.source ? `<p class="ms-k"><b>Read</b>${esc(ms.source)}</p>` : ''}
+          <p class="ms-k"><b>Do</b>${esc(ms.do)}</p>
+        </div>
+      </li>`;
+    }).join('')}</ol>
+    ${n === cur && n < 5 && gateDone(n) ? `<button class="btn btn-red btn-wide" data-act="level-up">Climb to Level ${LEVELS[n].roman} · ${LEVELS[n].name}</button>` : ''}`,
+  };
+}
+
+function route() {
+  const [a, b, c] = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
+  if (!a) return todayScreen();
+  if (a === 'goals') return pathScreen();
+  if (a === 'goal' && b === 'yearly' && c === 'edit') return yearlyEditScreen();
+  if (a === 'goal' && b === 'yearly') return yearlyScreen();
+  if (a === 'goal' && b === 'item') return itemScreen();
+  if (a === 'goal' && b === 'habit') return habitScreen();
+  if (a === 'goal' && b === 'dream') return dreamScreen();
+  if (a === 'monthly') return monthlyScreen();
+  if (a === 'history') return historyScreen();
+  if (a === 'life') return lifeScreen();
+  if (a === 'profile' && b === 'edit') return meEditScreen();
+  if (a === 'profile') return meScreen();
+  if (a === 'level') return levelScreen(Number(b)) || todayScreen();
+  return todayScreen();
+}
+
+// ---- Rendering --------------------------------------------------------------
+
+const TABS = [['today', '#/', 'Today'], ['path', '#/goals', 'Path'], ['life', '#/life', 'Life List'], ['me', '#/profile', 'Me']];
+let justStamped = false;
+
+function render({ keepScroll = false } = {}) {
+  const scr = route(); const y = window.scrollY;
+  const bar = scr.hero ? '' : `
+    <header class="bar">
+      ${scr.back ? `<a class="bar-btn" href="${scr.back}" aria-label="Back">${icon('back')}</a>` : '<span class="bar-btn"></span>'}
+      <span class="bar-title">${esc(scr.title || '')}</span>
+      ${scr.action ? (scr.action.href
+        ? `<a class="bar-btn" href="${scr.action.href}" aria-label="${scr.action.label}">${icon(scr.action.icon)}</a>`
+        : `<button class="bar-btn" data-act="${scr.action.act}" aria-label="${scr.action.label}">${icon(scr.action.icon)}</button>`)
+        : '<span class="bar-btn"></span>'}
+    </header>`;
+  $('#app').innerHTML = `${bar}<main class="page ${scr.hero ? 'page-hero' : ''}">${scr.body}</main>`;
+  $('#tabs').innerHTML = TABS.map(([k, href, label]) => `
+    <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>${icon(k === 'today' ? 'today' : k === 'path' ? 'path' : k === 'life' ? 'stars' : 'me')}<span>${label}</span></a>`).join('');
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+// ---- Overlays ---------------------------------------------------------------
+
+function sheet(html, onSubmit) {
+  const root = $('#sheet-root');
+  root.innerHTML = `<div class="scrim" data-act="close"></div>
+    <div class="sheet" role="dialog" aria-modal="true"><span class="grip"></span>
+      <button class="sheet-x" data-act="close" aria-label="Close">${icon('x')}</button>${html}</div>`;
+  root.classList.add('open');
+  const form = $('form', root);
+  if (form && onSubmit) form.addEventListener('submit', (e) => { e.preventDefault(); onSubmit(new FormData(form)); });
+}
+function closeSheet() { const r = $('#sheet-root'); r.classList.remove('open'); r.innerHTML = ''; }
+
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach((t) => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2600);
+}
+
+// The seal: a red stamp pressed onto the moment.
+function seal(word, line = '') {
+  const el = document.createElement('div'); el.className = 'seal-pop';
+  el.innerHTML = `<div class="seal">${MARK}<b>${esc(word)}</b></div>${line ? `<p>${esc(line)}</p>` : ''}`;
+  document.body.appendChild(el);
+  if (navigator.vibrate) navigator.vibrate(18);
+  setTimeout(() => el.classList.add('out'), 1500);
+  setTimeout(() => el.remove(), 1900);
+}
+
+// Five quiet minutes: a breathing guide and a timer. Finishing marks the habit.
+function zen() {
+  const el = document.createElement('div'); el.className = `zen sky-${sky()}`;
+  el.innerHTML = `
+    <button class="zen-x" data-z="close" aria-label="Close">${icon('x')}</button>
+    <p class="kicker light">Five quiet minutes</p>
+    <p class="zen-habit">${esc(S.habit.text)}</p>
+    <div class="breath"><span></span><b>Breathe in</b></div>
+    <p class="zen-time">5:00</p>
+    <button class="btn btn-glass" data-z="done">I’m done</button>`;
+  document.body.appendChild(el);
+  const t0 = Date.now(); const word = $('.breath b', el); const time = $('.zen-time', el);
+  const tick = () => {
+    const s = Math.floor((Date.now() - t0) / 1000); const left = Math.max(0, 300 - s);
+    time.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    word.textContent = Math.floor(s / 4) % 2 ? 'Breathe out' : 'Breathe in';
+    if (left === 0) finish();
+  };
+  const iv = setInterval(tick, 250);
+  const close = () => { clearInterval(iv); el.classList.add('out'); setTimeout(() => el.remove(), 450); };
+  function finish() {
+    close();
+    const { doneToday, streak } = habitState();
+    if (!doneToday) { S.habit.streak = streak + 1; S.habit.lastDone = isoDay(today()); save(); }
+    render({ keepScroll: true });
+    seal('Done', `${S.habit.streak} days in a row`);
+  }
+  el.addEventListener('click', (e) => { const z = e.target.closest('[data-z]'); if (!z) return; if (z.dataset.z === 'close') close(); else finish(); });
+}
+
+// ---- Actions ----------------------------------------------------------------
+
+const SUGGEST = ['Write one section of my business plan', 'Bake for Saturday’s market and ask 5 customers for feedback', 'Ask one café owner what they wish they’d known'];
+
+const ACTIONS = {
+  close: closeSheet,
+
+  report() {
+    sheet(`
+      <form class="form">
+        <p class="kicker">Report back</p>
+        <h2 class="sheet-title">How did it go?</h2>
+        <p class="serif-s">${esc(S.item.text)}</p>
+        <div class="choices">
+          <label class="choice c-done"><input type="radio" name="o" value="done" required><b>Done</b><span>I did it.</span></label>
+          <label class="choice c-flearn"><input type="radio" name="o" value="flearn"><b>Flearned</b><span>It didn’t work, and I learned something.</span></label>
+          <label class="choice c-foid"><input type="radio" name="o" value="foid"><b>Foided</b><span>I avoided it. Honest is better than perfect.</span></label>
+        </div>
+        <label class="field"><span>A line for your circle (optional)</span><textarea name="note" rows="2"></textarea></label>
+        <button class="btn btn-ink" type="submit">Seal it</button>
+      </form>`, (fd) => {
+      const o = String(fd.get('o') || ''); if (!OUTCOMES[o]) return;
+      S.item.outcome = o; S.item.note = String(fd.get('note') || '').trim(); save();
+      closeSheet(); justStamped = true; render({ keepScroll: true });
+      if (o === 'foid') toast('Foided is still an outcome. Make next week’s step smaller.');
+      else seal(OUT_LABEL[o], o === 'done' ? 'Your circle will hear about this.' : 'That’s where learning happens.');
+    });
+  },
+
+  commit() {
+    sheet(`
+      <form class="form">
+        <p class="kicker">Commit</p>
+        <h2 class="sheet-title">Next week, I will…</h2>
+        <p class="caption">One step toward your Yearly goal. In your control, stated positively. You’ll say it aloud in circle.</p>
+        <label class="field"><textarea name="text" rows="3" required placeholder="Write one section of my business plan"></textarea></label>
+        <div class="suggest">${SUGGEST.map((s) => `<button type="button" class="pill" data-act="suggest">${esc(s)}</button>`).join('')}</div>
+        <button class="btn btn-ink" type="submit">I commit</button>
+      </form>`, (fd) => {
+      const text = String(fd.get('text') || '').trim(); if (!text) return;
+      S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
+      S.item = { text, set: isoDay(today()), outcome: null, note: '' };
+      save(); closeSheet(); render({ keepScroll: true }); toast('Committed. Your Scribe has it.');
+    });
+  },
+
+  suggest(btn) { const ta = $('#sheet-root textarea'); ta.value = btn.textContent; ta.focus(); },
+
+  zen,
+
+  'edit-habit'() {
+    sheet(`
+      <form class="form">
+        <p class="kicker">Daily</p><h2 class="sheet-title">Your five minutes</h2>
+        <p class="caption">Meditate, read, journal, floss. Small enough to do every day.</p>
+        <label class="field"><input name="text" required value="${esc(S.habit.text)}"></label>
+        <button class="btn btn-ink" type="submit">Save</button>
+      </form>`, (fd) => {
+      const text = String(fd.get('text') || '').trim(); if (!text) return;
+      if (text !== S.habit.text) { S.habit.text = text; S.habit.streak = 0; S.habit.lastDone = ''; }
+      save(); closeSheet(); render({ keepScroll: true });
+    });
+  },
+
+  log() {
+    const y = S.yearly; const unit = y.metric.label.replace(/s$/, '').toLowerCase();
+    sheet(`
+      <form class="form">
+        <p class="kicker">${esc(y.metric.label)} · ${y.metric.done} of ${y.metric.target}</p>
+        <h2 class="sheet-title">Log one ${esc(unit)}</h2>
+        <label class="field"><span>What happened? (optional)</span><input name="note" placeholder="Sold 40 loaves"></label>
+        <button class="btn btn-ink" type="submit">Log it</button>
+      </form>`, (fd) => {
+      y.metric.done += 1; const note = String(fd.get('note') || '').trim();
+      y.log.unshift({ date: isoDay(today()), text: `${y.metric.label.replace(/s$/, '')} ${y.metric.done}${note ? `: ${note}` : ''}` });
+      save(); closeSheet(); render({ keepScroll: true });
+      if (y.metric.done === y.metric.target) seal('Summit', 'You reached this year’s goal.');
+      else toast(`${y.metric.target - y.metric.done} to go. One step at a time.`);
+    });
+  },
+
+  month(btn) {
+    const i = Number(btn.dataset.i); const g = S.monthly[i]; const [m, theme, prompt] = MONTHS[i]; const mi = monthIdx();
+    sheet(`
+      <form class="form">
+        <p class="kicker">${fmt(new Date(today().getFullYear(), i, 1), { month: 'long' })} · ${theme}</p>
+        <h2 class="sheet-title">${prompt}</h2>
+        <label class="field"><span>My goal</span><input name="goal" value="${esc(g.goal)}" placeholder="Choose one from your Life List"></label>
+        ${i <= mi ? `<div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="o" value="${k}" ${g.outcome === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>` : ''}
+        <button class="btn btn-ink" type="submit">Save</button>
+      </form>`, (fd) => {
+      g.goal = String(fd.get('goal') || '').trim();
+      if (fd.get('o')) g.outcome = String(fd.get('o'));
+      save(); closeSheet(); render({ keepScroll: true });
+    });
+  },
+
+  member(btn) {
+    const c = CIRCLE.find((x) => x.id === btn.dataset.id); if (!c) return; const L = LEVELS[c.level - 1];
+    sheet(`
+      <div class="form member">
+        <div class="member-head">${face(c, 'face-xl')}<div><h2 class="sheet-title">${esc(c.name)}</h2><p class="caption">${esc(c.city)} · Level ${L.roman}, ${L.name}</p></div></div>
+        <div><p class="kicker">Dream</p><p class="serif-m">${esc(c.dream)}</p></div>
+        <div><p class="kicker">This week, ${esc(c.name.split(' ')[0])} will</p><p class="serif-m">${esc(c.item)}</p></div>
+        <div class="last">Last week ${stampSmall(c.last)}</div>
+        <p>${esc(c.bio)}</p>
+        <button class="btn btn-red" data-act="hi5" data-name="${esc(c.name.split(' ')[0])}">Send a high five</button>
+      </div>`);
+  },
+
+  hi5(btn) { closeSheet(); seal('High five', `Sent to ${btn.dataset.name}.`); },
+
+  'life-filter'(btn) { lifeFilter = btn.dataset.f; render({ keepScroll: true }); },
+
+  'life-toggle'(btn) {
+    const x = S.lifelist.find((l) => l.id === Number(btn.dataset.id)); if (!x) return;
+    x.done = !x.done; save(); closeSheet(); render({ keepScroll: true });
+    if (x.done) seal('Lived', x.text);
+  },
+
+  'life-open'(btn) {
+    const x = S.lifelist.find((l) => l.id === Number(btn.dataset.id)); if (!x) return;
+    sheet(`
+      <div class="form">
+        <p class="kicker">Life List · No. ${S.lifelist.indexOf(x) + 1} · ${CATEGORIES[x.cat] || ''}</p>
+        <h2 class="sheet-title serif">${esc(x.text)}</h2>
+        <button class="btn ${x.done ? 'btn-quiet' : 'btn-red'}" data-act="life-toggle" data-id="${x.id}">${x.done ? 'Not lived yet' : `${icon('check')} I lived this`}</button>
+        <button class="btn btn-quiet" data-act="life-month" data-id="${x.id}">Make it my ${fmt(today(), { month: 'long' })} goal</button>
+        <button class="btn btn-quiet danger" data-act="life-remove" data-id="${x.id}">Remove from my list</button>
+      </div>`);
+  },
+
+  'life-month'(btn) {
+    const x = S.lifelist.find((l) => l.id === Number(btn.dataset.id)); if (!x) return;
+    S.monthly[monthIdx()].goal = x.text; save(); closeSheet(); render({ keepScroll: true });
+    toast(`Your ${fmt(today(), { month: 'long' })} goal is set.`);
+  },
+
+  'life-remove'(btn) { S.lifelist = S.lifelist.filter((l) => l.id !== Number(btn.dataset.id)); save(); closeSheet(); render({ keepScroll: true }); },
+
+  'add-life'() {
+    sheet(`
+      <form class="form">
+        <p class="kicker">Life List · No. ${S.lifelist.length + 1}</p>
+        <h2 class="sheet-title">What do you want in life?</h2>
+        <p class="caption">Unlimited time, money and ability. What would you do?</p>
+        <label class="field"><input name="text" required placeholder="Learn to sail"></label>
+        <label class="field"><span>Kind of goal</span><select name="cat">${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        <button class="btn btn-ink" type="submit">Add it</button>
+      </form>`, (fd) => {
+      const text = String(fd.get('text') || '').trim(); if (!text) return;
+      const id = Math.max(0, ...S.lifelist.map((l) => l.id)) + 1;
+      S.lifelist.push({ id, text, cat: String(fd.get('cat')), done: false });
+      save(); closeSheet(); render({ keepScroll: true });
+      toast(S.lifelist.length >= 150 ? 'That’s 150. You did it.' : `${150 - S.lifelist.length} more to 150.`);
+    });
+  },
+
+  ms(btn) {
+    const k = btn.dataset.k; const i = S.levels.done.indexOf(k);
+    if (i >= 0) S.levels.done.splice(i, 1); else S.levels.done.push(k);
+    save(); render({ keepScroll: true });
+  },
+
+  'level-up'() {
+    S.levels.current = Math.min(5, S.levels.current + 1); save();
+    location.hash = `#/level/${S.levels.current}`;
+    seal(`Level ${level().roman}`, `Welcome to ${level().name}.`);
+  },
+
+  versions() {
+    sheet(`
+      <div class="form">
+        <p class="kicker">AXEN prototype</p>
+        <h2 class="sheet-title">You’re in D · Zen</h2>
+        <p class="caption">Same member, four designs. D is Claude’s own take. Sample data only: nothing you type leaves this phone.</p>
+        <div class="vpick">${Object.entries(VERSIONS).map(([v, name]) => `
+          <a class="vopt ${v === VERSION ? 'current' : ''}" href="/${v}/${location.hash}"><b>${v.toUpperCase()}</b><span>${name}</span></a>`).join('')}</div>
+        <button class="btn btn-quiet" data-act="reset">Reset this demo</button>
+        <a class="btn btn-quiet" href="/">All versions</a>
+      </div>`);
+  },
+
+  reset() {
+    if (!confirm('Reset this demo to the sample member? Your changes in this version will be lost.')) return;
+    resetState(); closeSheet(); location.hash = '#/'; render(); toast('Demo reset.');
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = ACTIONS[el.dataset.act]; if (!fn) return;
+  e.preventDefault(); fn(el);
+});
+
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('form[data-form]'); if (!form) return;
+  e.preventDefault();
+  const fd = new FormData(form); const v = (k) => String(fd.get(k) ?? '').trim();
+  if (form.dataset.form === 'profile') {
+    Object.assign(S.member, { name: v('name') || S.member.name, city: v('city'), bio: v('bio'), why: v('why'), how: v('how'), what: v('what'), type: v('type'), typeName: v('typeName') });
+    S.dream.text = v('dream') || S.dream.text; save(); location.hash = '#/profile'; toast('Saved.');
+  }
+  if (form.dataset.form === 'yearly') {
+    const y = S.yearly;
+    ['W', 'O1', 'O2', 'P'].forEach((k) => { y.woop[k] = v(k); });
+    ['S', 'M', 'A', 'R', 'T'].forEach((k) => { y.smart[k] = v(k); });
+    y.text = v('text') || y.text; y.metric.label = v('label') || y.metric.label;
+    y.metric.target = Math.max(1, Number(v('target')) || y.metric.target);
+    save(); location.hash = '#/goal/yearly'; toast('Saved.');
+  }
+});
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+window.addEventListener('hashchange', () => { closeSheet(); render(); });
+
+// ---- Boot -------------------------------------------------------------------
+
+function splash() {
+  const el = $('#splash'); if (!el) return;
+  if (document.documentElement.classList.contains('no-splash')) { el.remove(); return; }
+  try { sessionStorage.setItem('axen-splash', '1'); } catch (e) { /* private mode */ }
+  const done = () => { el.classList.add('hide'); setTimeout(() => el.remove(), 600); };
+  el.addEventListener('click', done, { once: true });
+  setTimeout(done, 2100);
+}
+
+splash();
+document.title = `AXEN ${VERSION.toUpperCase()} · ${VERSIONS[VERSION]}`;
+const tag = $('#vtag');
+tag.innerHTML = `<b>${VERSION.toUpperCase()}</b>`; tag.dataset.act = 'versions';
+tag.setAttribute('aria-label', `Version ${VERSION.toUpperCase()}, ${VERSIONS[VERSION]}. Switch version`);
+save();
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

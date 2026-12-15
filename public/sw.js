@@ -1,12 +1,13 @@
 // AXEN prototype service worker. Network first, so testers always get the
 // latest build when online; the cache only steps in when they're offline.
-const CACHE = 'axen-v2';
+const CACHE = 'axen-v3';
 const CORE = [
   '/', '/start.css',
-  '/a/', '/a/style.css', '/b/', '/b/style.css', '/c/', '/c/style.css',
-  '/shared/app.js', '/shared/data.js', '/shared/base.css', '/shared/img/wordmark.png',
+  '/a/', '/a/style.css', '/b/', '/b/style.css', '/c/', '/c/style.css', '/d/', '/d/style.css', '/d/app.js',
+  '/shared/app.js', '/shared/core.js', '/shared/data.js', '/shared/base.css', '/shared/img/wordmark.png',
   '/shared/fonts/BarlowCondensed-600.woff2', '/shared/fonts/BarlowCondensed-700.woff2',
   '/shared/fonts/BarlowCondensed-800.woff2', '/shared/fonts/Montserrat-300-700.woff2',
+  '/shared/fonts/InstrumentSerif-normal.woff2', '/shared/fonts/InstrumentSerif-italic.woff2',
 ];
 
 self.addEventListener('install', (e) => {

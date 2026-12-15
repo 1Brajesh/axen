@@ -11,7 +11,7 @@ const out = path.join(root, '.shots');
 mkdirSync(out, { recursive: true });
 
 const screens = ['', 'goals', 'goal/yearly', 'goal/item', 'goal/habit', 'goal/dream', 'monthly', 'history', 'life', 'profile', 'level/2', 'goal/yearly/edit'];
-const versions = (process.env.VERSIONS || 'a,b,c').split(',');
+const versions = (process.env.VERSIONS || 'a,b,c,d').split(',');
 const full = process.env.FULL !== '0';
 
 const browser = await chromium.launch({ channel: 'chrome' });

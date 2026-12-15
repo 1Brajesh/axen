@@ -14,7 +14,11 @@ const looks = {
   a: { bg: '#DD0419', fg: '#ffffff' },
   b: { bg: '#ffffff', fg: '#DD0419', rule: true },
   c: { bg: 'radial-gradient(circle at 50% 35%, #2a1416, #0f1012 70%)', fg: 'url(#g)', grad: true },
+  // D: the A as a white peak against a dawn sky.
+  d: { bg: 'linear-gradient(180deg, #6f6aa8 0%, #e58f8f 55%, #f7c79a 100%)', fg: '#ffffff' },
 };
+// Only some versions: ONLY=d npm run icons
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 
 function page(look, size, markHeight) {
   let svg = A(look.fg);
@@ -31,6 +35,7 @@ function page(look, size, markHeight) {
 
 const browser = await chromium.launch({ channel: 'chrome' });
 for (const [v, look] of Object.entries(looks)) {
+  if (only && !only.includes(v)) continue;
   const dir = path.join(root, 'public', v, 'icons');
   mkdirSync(dir, { recursive: true });
   const jobs = [['icon-192.png', 192, 0.62], ['icon-512.png', 512, 0.62], ['apple-touch-icon.png', 180, 0.62], ['maskable-512.png', 512, 0.5]];

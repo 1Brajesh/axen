@@ -1,0 +1,17 @@
+{
+  "id": "/d/",
+  "name": "AXEN D · Zen",
+  "short_name": "AXEN D",
+  "description": "AXEN prototype, version D (Zen): Claude's own take. Sample data only.",
+  "start_url": "/d/",
+  "scope": "/d/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f2ea",
+  "theme_color": "#f6f2ea",
+  "icons": [
+    { "src": "/d/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/d/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/d/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

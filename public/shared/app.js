@@ -1,44 +1,13 @@
-// AXEN prototype app. One app, three styles: each version's index.html sets
-// <html data-version="a|b|c"> and loads its own style.css. The screens are the same.
+// AXEN prototype app for versions A, B and C. One app, three styles: each version's
+// index.html sets <html data-version="a|b|c"> and loads its own style.css. Version D has its own app (d/app.js).
 import {
   MISSION, PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS,
-  CIRCLE, CLUB, ATTENDING, STATE_VERSION, seed, nextMeeting,
+  CIRCLE, CLUB, ATTENDING, nextMeeting,
 } from './data.js';
-
-const VERSION = document.documentElement.dataset.version || 'a';
-const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb' };
-const KEY = `axen-demo-${VERSION}`;
-
-// ---- State (saved on this phone only) ---------------------------------------
-
-let S = load();
-function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.version === STATE_VERSION) return s;
-  } catch (e) { /* fall through to a fresh demo */ }
-  return seed();
-}
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
-function reset() { localStorage.removeItem(KEY); S = seed(); save(); }
-
-// ---- Helpers ----------------------------------------------------------------
-
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const $ = (sel, root = document) => root.querySelector(sel);
-const today = () => new Date();
-const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const parseDay = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmt = (d, opts) => new Intl.DateTimeFormat('en-US', opts).format(typeof d === 'string' ? parseDay(d) : d);
-const shortDate = (d) => fmt(d, { month: 'short', day: 'numeric' });
-const pct = (a, b) => Math.max(0, Math.min(100, Math.round((a / b) * 100)));
-const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-const firstName = () => S.member.name.split(/\s+/)[0] || 'there';
-const monthIdx = () => today().getMonth();
-const daysLeftInYear = () => {
-  const t = today(); const end = new Date(t.getFullYear(), 11, 31);
-  return Math.max(0, Math.round((end - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5));
-};
+import {
+  VERSION, VERSIONS, S, save, resetState as reset, esc, $, today, isoDay, fmt, shortDate, pct, initials,
+  firstName, monthIdx, daysLeftInYear, MARK, itemStats, habitState, habitDays, lifeDone, level, levelProgress, gateDone,
+} from './core.js';
 
 const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -57,8 +26,6 @@ const ICON = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
-// The AXEN "A": no crossbar, a bar beneath. Traced from the logo files.
-const MARK = '<svg class="mark" viewBox="0 0 281 589" aria-hidden="true"><path d="M110 0h61l110 498h-71L140 143 71 498H0z"/><rect x="71" y="522" width="139" height="67"/></svg>';
 
 const bar = (done, target, label = '') => `
   <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemax="${target}" ${label ? `aria-label="${esc(label)}"` : ''}>
@@ -70,44 +37,6 @@ const face = (p, cls = '') => p.photo || p.id
 // The words-are-cheap lockup from the 2019 Facebook covers.
 const AXW = '<p class="axw" role="img" aria-label="AXEN is greater than words"><span class="wordmark"></span><b>&gt;</b><b>Words</b></p>';
 const chip = (outcome) => outcome ? `<span class="chip chip-${outcome}">${OUTCOMES[outcome].label}</span>` : '';
-
-// ---- Derived numbers --------------------------------------------------------
-
-function itemStats() {
-  const all = S.history.concat(S.item.outcome ? [S.item] : []);
-  const n = { done: 0, flearn: 0, foid: 0 };
-  all.forEach((h) => { if (n[h.outcome] !== undefined) n[h.outcome] += 1; });
-  return n;
-}
-function habitState() {
-  const t = isoDay(today());
-  const y = new Date(today()); y.setDate(y.getDate() - 1);
-  const doneToday = S.habit.lastDone === t;
-  const alive = doneToday || S.habit.lastDone === isoDay(y);
-  return { doneToday, streak: alive ? S.habit.streak : 0 };
-}
-function habitDays(n) {
-  // Which of the last n days were inside the current streak.
-  const { doneToday, streak } = habitState();
-  const out = [];
-  for (let i = n - 1; i >= 0; i -= 1) {
-    const d = new Date(today()); d.setDate(d.getDate() - i);
-    const offset = doneToday ? i : i - 1; // days back from the streak's last day
-    out.push({ d, on: offset >= 0 && offset < streak, today: i === 0 });
-  }
-  return out;
-}
-function lifeDone() { return S.lifelist.filter((x) => x.done).length; }
-function level() { return LEVELS[S.levels.current - 1]; }
-function levelProgress(n = S.levels.current) {
-  const L = LEVELS[n - 1];
-  const done = L.milestones.filter((_, i) => S.levels.done.includes(`${n}-${i}`)).length;
-  return { done, total: L.milestones.length };
-}
-function gateDone(n = S.levels.current) {
-  const i = LEVELS[n - 1].milestones.findIndex((m) => m.gate);
-  return S.levels.done.includes(`${n}-${i}`);
-}
 
 // ---- Shared pieces ----------------------------------------------------------
 
