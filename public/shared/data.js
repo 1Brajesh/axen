@@ -448,3 +448,43 @@ export function seedChats(now = Date.now()) {
     ],
   };
 }
+
+// ---- The club: monthly club goal and club wins (demo) -------------------------
+// Each month the whole club works toward one shared goal that fits the month's theme.
+// Totals and people are made up. [goal, unit, target, club total so far, how to help]
+export const CLUB_GOALS = [
+  ['Walk 10,000 miles together', 'miles', 10000, 6420, 'Log the miles you walk, run or ride.'],
+  ['Write 1,000 thank-you notes', 'notes', 1000, 640, 'Write one to someone who helped you.'],
+  ['Practice 2,000 hours of new skills', 'hours', 2000, 1310, 'Log the hours you practice.'],
+  ['300 members finish a 30-day challenge', 'finishers', 300, 182, 'Log it when you finish yours.'],
+  ['Make 500 things', 'things made', 500, 318, 'Anything counts: a song, a shelf, a cake.'],
+  ['Take 1,000 steps toward our dreams', 'dream steps', 1000, 655, 'Log each real step toward your Dream.'],
+  ['Save $50,000 together', 'dollars saved', 50000, 31800, 'Log what you put aside this month.'],
+  ['Finish 400 one-day goals', 'one-day goals', 400, 251, 'Log it the day you finish.'],
+  ['Log 9,000 habit days', 'habit days', 9000, 5720, 'Each day you keep a habit counts.'],
+  ['Do 500 brave things', 'brave things', 500, 297, 'Log each thing that scared you.'],
+  ['Finish 1,000 goals of any kind', 'goals', 1000, 604, 'Any goal you finish counts.'],
+  ['Collect 600 toys for the holiday toy drive', 'toys', 600, 412, 'Bring toys to your circle; Facilitators drop them off.'],
+];
+export const WIN_KINDS = { level: 'Level up', yearly: 'Yearly AXEN Goal', life: 'Life List', monthly: 'Monthly goal', dream: 'Dream step', other: 'Win' };
+export function seedClub(now = Date.now()) {
+  const h = (n) => now - n * 3600e3;
+  return {
+    joined: false, mine: 0,
+    log: [
+      { name: 'Ana Ruiz', where: 'Circle 8', n: 6, note: 'Our tamale customers chipped in!', at: h(5) },
+      { name: 'Marcus Lee', where: 'Virtual Circle 4', n: 3, note: '', at: h(20) },
+      { name: 'Priya Shah', where: 'Circle 7', n: 10, note: 'Office collection box worked.', at: h(44) },
+    ],
+    people: 186,
+    wins: [
+      { wid: 'w1', who: 'caleb', kind: 'level', at: h(6), text: 'Reached Level III · Leverage. Found a mentor who has driven every scenic byway in the South.', fives: 24 },
+      { wid: 'w2', name: 'Priya Shah', where: 'Circle 7 · Miami', kind: 'yearly', at: h(19), text: 'Launched my Kickstarter and hit 120% of the target. Yearly AXEN Goal: done!', fives: 61 },
+      { wid: 'w3', name: 'Leah Kim', where: 'Circle 3 · alumni', kind: 'life', at: h(30), text: 'Crossed off my Life List: ordered a whole dinner in Spanish.', fives: 37 },
+      { wid: 'w4', name: 'Tom Becker', where: 'Virtual Circle 9 · Omaha, NE', kind: 'monthly', at: h(54), text: 'Sold pottery at my first craft fair. That was my Fear month goal, a few weeks late.', fives: 29 },
+      { wid: 'w5', name: 'Ana Ruiz', where: 'Circle 8 · Fort Lauderdale', kind: 'dream', at: h(80), text: 'Got my cottage food license. The tamale business is official.', fives: 48 },
+      { wid: 'w6', name: 'Marcus Lee', where: 'Virtual Circle 4 · Denver, CO', kind: 'level', at: h(120), text: 'Reached Level IV · Identity. Took the AXEN Profile and finally understood why I procrastinate.', fives: 33 },
+    ],
+    fived: [],
+  };
+}

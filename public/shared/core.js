@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, CLUB_GOALS, MONTHS } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb', d: 'Zen' };
@@ -408,3 +408,36 @@ export function waDecline(cid) { const c = chatGet(cid); c.wa.them = false; c.wa
 export function chatBlock(cid, on) { const c = chatGet(cid); c.blocked = on; save(); }
 export function forgetNumber() { chats().myNumber = ''; save(); }
 export const circleBadge = () => unread() + chatUnreadTotal();
+
+// ---- The club: monthly club goal and club wins (demo) ------------------------
+
+export function club() {
+  if (!S.club) { S.club = seedClub(); save(); }
+  return S.club;
+}
+// This month's club goal. The total includes what Maya logged.
+export function clubGoal() {
+  const m = today().getMonth(); const [text, unit, target, base, how] = CLUB_GOALS[m]; const X = club();
+  const total = base + X.mine;
+  return { month: MONTHS[m], text, unit, target, total, how, pct: Math.min(100, Math.round((total / target) * 100)), people: X.people + (X.joined ? 1 : 0), joined: X.joined, mine: X.mine, log: X.log };
+}
+export function clubJoin(on) { club().joined = on; save(); }
+export function clubLog(n, note) {
+  const X = club(); X.joined = true; X.mine += n;
+  X.log.unshift({ me: true, name: S.member.name, where: '', n, note, at: Date.now() }); save();
+}
+export const winsList = () => club().wins.slice().sort((a, b) => b.at - a.at);
+export function winFive(wid) {
+  const X = club(); const w = X.wins.find((x) => x.wid === wid); const on = !X.fived.includes(wid);
+  X.fived = on ? [...X.fived, wid] : X.fived.filter((x) => x !== wid); w.fives += on ? 1 : -1; save(); return on;
+}
+export function winShare(kind, text) { club().wins.unshift({ wid: `m${Date.now()}`, mine: true, who: 'maya', kind, at: Date.now(), text, fives: 0 }); save(); }
+export function winRemove(wid) { club().wins = club().wins.filter((w) => w.wid !== wid); save(); }
+// Things Maya could share: her Level, Life List items she crossed off, monthly goals she finished.
+export function winOptions() {
+  const L = LEVELS[S.levels.current - 1]; const shared = club().wins.filter((w) => w.mine).map((w) => w.text);
+  const opts = [['level', `Reached Level ${L.roman} · ${L.name}.`]];
+  S.lifelist.filter((x) => x.done).slice(-4).reverse().forEach((x) => opts.push(['life', `Crossed off my Life List: ${x.text}`]));
+  S.monthly.forEach((m, i) => { if (m.outcome === 'done' && m.goal) opts.push(['monthly', `Finished my ${MONTHS[i][1]} month goal: ${m.goal}`]); });
+  return opts.filter(([, t]) => !shared.includes(t)).slice(0, 6);
+}

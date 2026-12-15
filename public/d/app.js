@@ -4,7 +4,7 @@
 // small rituals (a pledge, a seal, five quiet minutes) that make progress feel good.
 // Same handbook content and sample member as A–C (shared/data.js, shared/core.js).
 import {
-  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, CHAT_DAYS, nextMeeting,
+  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, CHAT_DAYS, WIN_KINDS, nextMeeting,
 } from '/shared/data.js';
 import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
@@ -19,6 +19,7 @@ import {
   myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
   chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
   waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
+  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions,
 } from '/shared/core.js';
 
 // ---- Small pieces -----------------------------------------------------------
@@ -262,6 +263,8 @@ function todayScreen() {
         <p class="serif-s">${esc(S.monthly[mi].goal || 'Choose this month’s goal from your Life List.')}</p>
         <p class="caption">${mo[2]}</p>
       </a>
+
+      ${clubGoalCard()}
 
       <h2 class="label">Your rope team · ${esc(myCircle().name)}</h2>
       ${ropeTeam()}
@@ -630,7 +633,7 @@ function levelScreen(n) {
 
 const ROLE_TAG = (id) => (id === 'barry' || (isLead() && id === 'maya') ? 'Facilitator' : roleOf(id)[0] || '');
 function circleNav(k) {
-  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : [])];
+  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['club', '#/club', 'Club'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : [])];
   const n = { thread: unread(), messages: chatUnreadTotal() };
   return `<nav class="tabs3 subnav" aria-label="Circle">${items.map(([key, href, label]) => `<a href="${href}" ${key === k ? 'aria-current="page"' : ''}>${label}${key !== k && n[key] ? ` <span class="count">${n[key]}</span>` : ''}</a>`).join('')}</nav>`;
 }
@@ -682,6 +685,68 @@ function threadScreen() {
         <li><button data-act="member" data-id="${m.id}"><span class="rl-name">${esc(m.name.split(' ')[0])}</span><span class="rl-item">${esc(m.item)}</span>${stampSmall(m.last)}</button></li>`).join('')}</ul>
       <div class="meet card"><span class="meet-where">${icon(virt ? 'video' : 'pin')}<span><b>${virt ? 'On video' : esc(c.place)}</b>${esc(circleWhen(c))}</span></span></div>
     </div>`)}`,
+  };
+}
+
+// The club: this month's club goal and club wins.
+const fmtN = (n) => n.toLocaleString('en-US');
+const cbar = (pct) => `<div class="cbar" role="img" aria-label="${pct}%"><span style="width:${pct}%"></span></div>`;
+
+function clubGoalCard() {
+  const g = clubGoal();
+  return `
+      <a class="card club-card" href="#/club">
+        <p class="kicker">The whole club · ${g.month[1]}</p>
+        <p class="serif-s">${esc(g.text)}</p>
+        ${cbar(g.pct)}
+        <p class="caption"><b>${fmtN(g.total)}</b> of ${fmtN(g.target)} ${esc(g.unit)} · ${fmtN(g.people)} members${g.joined ? ' · you’re in' : ''}</p>
+      </a>`;
+}
+
+function winHtml(w) {
+  const p = w.who ? person(w.who) : { name: w.name, initials: true };
+  const where = w.mine ? 'You' : w.who ? `${myCircle().name} · your rope team` : w.where;
+  const on = club().fived.includes(w.wid);
+  return `
+  <li class="card win win-${w.kind}">
+    <div class="post-top">${face(p)}<div><b>${esc(p.name)}</b><span class="caption">${esc(where)} · ${ago(w.at)}</span></div></div>
+    <p class="kicker win-kind">${WIN_KINDS[w.kind]}</p>
+    <p class="post-text serif-m">${esc(w.text)}</p>
+    <div class="post-foot">
+      ${w.mine ? `<span class="post-btn">🙌 <b>${w.fives}</b></span><button class="post-btn" data-act="win-remove" data-id="${w.wid}">Remove</button>`
+        : `<button class="post-btn ${on ? 'on' : ''}" data-act="win-five" data-id="${w.wid}" aria-pressed="${on}">🙌 <b>${w.fives}</b> ${on ? 'You high-fived' : 'High five'}</button>`}
+    </div>
+  </li>`;
+}
+
+function clubScreen() {
+  const g = clubGoal();
+  return {
+    tab: 'circle', title: 'The club', wide: true,
+    body: `
+    <section class="intro"><p class="kicker">${fmt(today(), { month: 'long' })} · ${g.month[1]}</p><h1 class="serif-xl">All of us, <em>together.</em></h1></section>
+    ${circleNav('club')}
+    ${cols(`
+      <div class="card club-goal">
+        <p class="kicker">This month’s club goal</p>
+        <p class="serif-l">${esc(g.text)}</p>
+        <div class="club-num"><b>${fmtN(g.total)}</b><span>of ${fmtN(g.target)} ${esc(g.unit)}</span></div>
+        ${cbar(g.pct)}
+        <p class="caption">${g.pct}% · ${fmtN(g.people)} members taking part. ${esc(g.how)}</p>
+        ${g.joined
+          ? `<p class="club-mine">${icon('check')} You’re in${g.mine ? ` · you added <b>${fmtN(g.mine)}</b>` : ''}</p>
+             <button class="btn btn-red" data-act="club-log">${icon('plus')} Log what you did</button>`
+          : `<button class="btn btn-red" data-act="club-join">I’m in</button>`}
+      </div>
+      <h2 class="label">Latest from the club</h2>
+      <ul class="club-log">${g.log.slice(0, 5).map((l) => `
+        <li>${face(l.me ? { name: S.member.name, photo: S.member.photo } : { name: l.name, initials: true })}<p><b>${l.me ? 'You' : esc(l.name)}</b> added ${fmtN(l.n)} ${esc(g.unit)}${l.where ? ` <span class="caption">· ${esc(l.where)}</span>` : ''}${l.note ? `<span class="note">“${esc(l.note)}”</span>` : ''}</p><time class="caption">${ago(l.at)}</time></li>`).join('')}</ul>
+    `, `
+      <div class="wins-head"><h2 class="label">Club wins</h2><button class="btn btn-quiet" data-act="win-share">${icon('plus')} Share a win</button></div>
+      <p class="caption wins-note">Big moments members chose to share with the whole club. No comments, just high fives.</p>
+      <ul class="wins">${winsList().map(winHtml).join('')}</ul>
+      <p class="caption center">Demo: these people and totals are made up.</p>
+    `)}`,
   };
 }
 
@@ -1165,6 +1230,7 @@ function route() {
   if (a === 'thread') return threadScreen();
   if (a === 'ask') return askScreen();
   if (a === 'messages') return messagesScreen();
+  if (a === 'club') return clubScreen();
   if (a === 'chat') return chatScreen(b) || messagesScreen();
   if (a === 'meeting') return meetingScreen() || todayScreen();
   return todayScreen();
@@ -1577,6 +1643,44 @@ const ACTIONS = {
       </form>`, (fd) => { setSkills(String(fd.get('skills')).split(',').map((x) => x.trim()).filter(Boolean)); closeSheet(); render({ keepScroll: true }); });
   },
 
+  'club-join'() { clubJoin(true); render({ keepScroll: true }); seal('In', 'You’re part of this month’s club goal.'); },
+  'club-log'() {
+    const g = clubGoal();
+    sheet(`
+      <form class="form">
+        <p class="kicker">Club goal · ${g.month[1]}</p>
+        <h2 class="sheet-title">${esc(g.text)}</h2>
+        <label class="field"><span>How many ${esc(g.unit)}?</span><input name="n" type="number" inputmode="numeric" min="1" max="100000" required value="1"></label>
+        <label class="field"><span>A short note (optional)</span><input name="note" maxlength="120" placeholder="What did you do?"></label>
+        <p class="caption">${esc(g.how)} Everyone in the club sees it in Latest from the club.</p>
+        <button class="btn btn-ink" type="submit">Add it</button>
+      </form>`, (fd) => {
+      const n = Math.max(1, Math.round(Number(fd.get('n')) || 1)); const before = clubGoal().total;
+      clubLog(n, String(fd.get('note') || '').trim()); closeSheet(); render({ keepScroll: true });
+      const after = clubGoal();
+      if (before < after.target && after.total >= after.target) seal('Summit', 'The club reached its goal!'); else seal(`+${fmtN(n)}`, `${fmtN(after.total)} of ${fmtN(after.target)} ${after.unit}`);
+    });
+  },
+  'win-five'(btn) { const on = winFive(btn.dataset.id); render({ keepScroll: true }); if (on) toast('High five sent 🙌'); },
+  'win-remove'(btn) { if (!confirm('Remove this win from the club?')) return; winRemove(btn.dataset.id); render({ keepScroll: true }); },
+  'win-share'() {
+    const opts = winOptions();
+    sheet(`
+      <form class="form">
+        <p class="kicker">Share a win with the whole club</p>
+        <h2 class="sheet-title">What are you proud of?</h2>
+        <div class="pick">${opts.map(([k, t], i) => `<label class="pick-row"><input type="radio" name="w" value="${i}" ${i === 0 ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+          <label class="pick-row"><input type="radio" name="w" value="other" ${opts.length ? '' : 'checked'}><span>Something else</span></label></div>
+        <label class="field"><span>In your words (for “Something else”, or to add a line)</span><textarea name="text" rows="2" maxlength="240" placeholder="Sold my first loaf to a stranger!"></textarea></label>
+        <p class="caption">Every AXEN member will see this with your name and photo. Members can high-five it but can’t comment.</p>
+        <button class="btn btn-ink" type="submit">Share it</button>
+      </form>`, (fd) => {
+      const w = String(fd.get('w')); const extra = String(fd.get('text') || '').trim();
+      if (w === 'other' && !extra) { toast('Write a line about your win first.'); return; }
+      const [kind, text] = w === 'other' ? ['other', extra] : opts[Number(w)];
+      winShare(kind, w === 'other' || !extra ? text : `${text} ${extra}`); closeSheet(); render(); seal('Shared', 'The whole club can see it.');
+    });
+  },
   dm(btn) { closeSheet(); location.hash = `#/chat/${chatFor(btn.dataset.id).cid}`; },
   'chat-new'() {
     sheet(`

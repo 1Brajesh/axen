@@ -15,6 +15,7 @@
 - **Admins and roles** (2026-12-15): Claude's proposal, not yet confirmed: everyone is a member, and some also hold a role with a scope (weekly circle roles → Facilitator of a circle → city lead → club admin). The user asked to build **Facilitator tools only**, behind a demo "View as" switch. City lead and club admin tools aren't built.
 - **Messaging** (2026-12-15): Claude advised against friends/following and club-wide DMs (a small committed circle is the point, and moderation is costly). The user asked for mockups of a **circle thread** and **Ask the club**. Ask Facilitators what their circles use between meetings today (WhatsApp?).
 - **Messages** (2026-12-15): the user chose a **stripped-down chat**: text only, no notifications, no retention promise (the mockup says deleted after 90 days), with **Switch to WhatsApp** and **Block**. Claude added Report and the rule that both people must agree before numbers are shared. Phone numbers are asked for only when someone switches, never at sign-up.
+- **Club-wide posting** (2026-12-15): the circle thread stays circle-only. Claude advised against a general club feed; the user asked for **club wins** (shared by choice, high fives only, no comments) and a **monthly club goal**.
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
 ## How it works
@@ -39,6 +40,8 @@
 - **Messages** (`#/messages`, `#/chat/<id>`): who you can message is people in your circle (New message, or Message on a member's card) and anyone whose Ask the club offer you accepted, or who accepted yours (Accept opens the chat; offering help gets a demo "accepted" chat after 5 seconds). Text only, a 1,000-character limit, a demo reply after 2.5 seconds.
 - **Switch to WhatsApp:** tap it, enter your number (country code filled in, "Remember it" ticked), and the other person sees "… wants to switch to WhatsApp" with Share mine too / Not now. Once both share, both get **Chat on WhatsApp** (a `wa.me` link; a toast in the demo). Peter's chat starts with his request; Marian's is already switched; others agree after 3.5 seconds. The saved number shows at the bottom of Messages with Forget my number. Numbers are fictional 555-01xx.
 - ··· in a chat: Switch to WhatsApp, Block (they aren't told) and Report (reason, "also block"). The Circle tab's red count adds up unread posts and messages. Data: `seedChats()` (`S.chats`); logic in `core.js` (`chatList`, `chatSend`, `waShare`, `waTheyAgree`, ...).
+
+- **Club** (`#/club`, in the Circle tab's sub-nav: Thread · Messages · Club · Ask · Facilitator): this month's **club goal** (`CLUB_GOALS` in `data.js`, one per month to fit the month's theme; December is a 600-toy drive), with progress, members taking part, **I'm in**, **Log what you did** (a number and a note), and *Latest from the club*. Home/Today shows a club goal card. **Club wins:** shared by choice, high fives only. *Share a win* offers Maya's Level, Life List items she crossed off and monthly goals she finished, or "Something else"; her own wins can be removed. Data: `seedClub()` (`S.club`); logic in `core.js` (`clubGoal`, `clubLog`, `winsList`, `winShare`, `winOptions`).
 
 ## Facilitator tools (A–D)
 
@@ -86,6 +89,7 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: Club section: monthly club goal (with a Home card) and club wins.
 - 2026-12-15: Messages mockup: simple text chat, Switch to WhatsApp when both agree, block and report.
 - 2026-12-15: Circle tab with a circle thread and Ask the club (mockups); Facilitator tools moved under it.
 - 2026-12-15: Facilitator tools behind View as: Facilitator (My circle tab, join requests, gate sign-off, check-ins, roles, circle code, settings, meeting mode).
