@@ -1,16 +1,16 @@
 {
   "id": "/b/",
-  "name": "AXEN B · Handbook",
+  "name": "AXEN B · Garden",
   "short_name": "AXEN B",
-  "description": "AXEN prototype, version B (Handbook). Sample data only.",
+  "description": "AXEN prototype, version B (Garden). Sample data only.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/b/",
   "scope": "/b/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#fbf6f1",
+  "theme_color": "#fbf6f1",
   "categories": [
     "productivity",
     "lifestyle"

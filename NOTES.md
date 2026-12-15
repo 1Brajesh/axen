@@ -16,6 +16,7 @@
 - **Messaging** (2026-12-15): Claude advised against friends/following and club-wide DMs (a small committed circle is the point, and moderation is costly). The user asked for mockups of a **circle thread** and **Ask the club**. Ask Facilitators what their circles use between meetings today (WhatsApp?).
 - **Messages** (2026-12-15): the user chose a **stripped-down chat**: text only, no notifications, no retention promise (the mockup says deleted after 90 days), with **Switch to WhatsApp** and **Block**. Claude added Report and the rule that both people must agree before numbers are shared. Phone numbers are asked for only when someone switches, never at sign-up.
 - **Club-wide posting** (2026-12-15): the circle thread stays circle-only. Claude advised against a general club feed; the user asked for **club wins** (shared by choice, high fives only, no comments) and a **monthly club goal**.
+- **B is now Garden** (2026-12-15): the user asked for something uplifting, flowers, a feminine vibe, and chose Claude's "Garden" direction with the growth idea. B was "Handbook" (white, condensed type, rules) before.
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
 ## How it works
@@ -70,6 +71,12 @@
 - On Android and desktop Chrome, the app catches `beforeinstallprompt` and shows an **Install the app** button on the welcome screen and in the version sheet. iPhone has no such prompt, so the sheet explains Share → Add to Home Screen.
 - Checked with Chrome's own installability check (`Page.getInstallabilityErrors`): no errors for any version. It still needs a real Android phone for a final check.
 
+## Version B · Garden
+
+- Style only, in `b/style.css` (plus a petals element the shared high five adds, hidden in A and C). Fonts: Cormorant Garamond (headings) and Jost (text) in `shared/fonts/`.
+- **Growth:** Levels are buds on one stem that open into blooms (done and current); Done chips have a bloom, Flearned a sprout, Foided a seed; progress bars are a vine ending in a flower; Life List items you've done become blooms; a high five opens a flower and bursts petals.
+- Flowers: garlands on Home, the opening screen and welcome; a sprig on the meeting and Yearly cards; a climbing vine on the side menu on wide screens. They're SVGs in `b/img/`, drawn by a script (flower = rounded petals around a centre; leaves placed along curves). The script lived in Claude's scratchpad; ask Claude to regenerate them rather than editing by hand.
+
 ## Version D · Zen
 - The idea: AXEN = Action + the Zen of that action. Calm warm paper (`#f6f2ea`), ink, and the brand red used only like a seal, for moments that matter. Instrument Serif (italic) for intentions and quotes, with the brand's Barlow Condensed and Montserrat.
 - **Today:** a hero whose sky follows the time of day (dawn, day, dusk, night with stars), a mountain whose trail shows Maya's Level as "you are here", and a greeting. Below it:
@@ -89,6 +96,7 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: B restyled as Garden (cream, blush, sage, Cormorant Garamond + Jost, line-drawn flowers; growth details); new B icons.
 - 2026-12-15: Club section: monthly club goal (with a Home card) and club wins.
 - 2026-12-15: Messages mockup: simple text chat, Switch to WhatsApp when both agree, block and report.
 - 2026-12-15: Circle tab with a circle thread and Ask the club (mockups); Facilitator tools moved under it.

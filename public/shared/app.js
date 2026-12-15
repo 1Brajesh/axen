@@ -1252,7 +1252,8 @@ function toast(msg) {
 function highFive(text = 'High five!') {
   const el = document.createElement('div');
   el.className = 'hi5';
-  el.innerHTML = `<div class="hi5-inner">${MARK}<b>${esc(text)}</b></div>`;
+  // Petals are drawn only by version B (Garden); the other versions hide them.
+  el.innerHTML = `<i class="petals" aria-hidden="true">${Array.from({ length: 12 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</i><div class="hi5-inner">${MARK}<b>${esc(text)}</b></div>`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1600);
 }

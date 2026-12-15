@@ -39,9 +39,9 @@ h2 { font-size: 26px; margin: 0 0 8px; }
 .v-a .swatch { background: #f2f2f6; }
 .v-a .swatch i:nth-child(1) { background: #DD0419; }
 .v-a .swatch i:nth-child(2) { margin: 8px 6px; border-radius: 4px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.v-b .swatch { background: #fff; border-top: 4px solid #DD0419; grid-template-rows: 18px 1fr; }
-.v-b .swatch i:nth-child(1) { margin: 6px 6px 0; background: #161616; width: 60%; height: 8px; }
-.v-b .swatch i:nth-child(2) { margin: 8px 6px; background: repeating-linear-gradient(#fff 0 8px, #ddd 8px 9px); }
+.v-b .swatch { background: #fbf6f1; grid-template-rows: 1fr 22px; }
+.v-b .swatch i:nth-child(1) { background: url(/b/img/bloom.svg) center / 34px no-repeat; }
+.v-b .swatch i:nth-child(2) { background: url(/b/img/garland.svg) center / auto 100% no-repeat; }
 .v-c .swatch { background: #0f1012; grid-template-rows: 1fr 1fr; }
 .v-c .swatch i:nth-child(1) { margin: 10px auto 0; width: 34px; height: 20px; background: linear-gradient(#ff2338, #ff7a1a); clip-path: polygon(0 100%, 34% 30%, 46% 48%, 62% 0, 100% 100%); }
 .v-c .swatch i:nth-child(2) { margin: 6px; border-radius: 6px; background: linear-gradient(140deg, #e3021a, #ff8a1a); }

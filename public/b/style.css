@@ -1,169 +1,246 @@
-/* B · Handbook: the printed member handbook. White page, bold condensed type, hairlines, a few red accents. */
+/* B · Garden: soft and uplifting. Warm cream, blush and sage, a rose-red accent (AXEN red, softened),
+   an elegant serif, and line-drawn flowers. The idea underneath is growth: Levels are buds that open
+   on one stem, Done is a bloom, Flearned a sprout, Foided a seed to plant again, progress is a vine,
+   and a high five is a burst of petals. The drawings are in /b/img/ (made by a script, see NOTES.md). */
+
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/shared/fonts/CormorantGaramond-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400 700; font-display: swap; src: url(/shared/fonts/CormorantGaramond-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Jost'; font-weight: 300 600; font-display: swap; src: url(/shared/fonts/Jost-300-600.woff2) format('woff2'); }
+
 :root {
-  --bg: #fff;
-  --surface: #fff;
-  --surface-2: #f1f1f1;
-  --text: #161616;
-  --muted: #707070;
-  --line: #e4e4e4;
-  --accent: var(--red);
-  --top-bg: #fff;
-  --top-ink: #161616;
-  --tab-bg: #fff;
-  --tab-ink: #8c8c8c;
-  --tab-active: #161616;
-  --radius: 0px;
-  --radius-sm: 2px;
-  --shadow: none;
-  --done: #161616;
-  --flearn: var(--red);
-  --foid: #9a9a9a;
+  --rose: #c8304a;
+  --rose-2: #dc5f74;
+  --blush: #f7e1df;
+  --sage: #7d9a77;
+  --sage-ink: #557350;
+  --bg: #fbf6f1;
+  --surface: #fffdfb;
+  --surface-2: #f6ebe6;
+  --text: #3d2f2d;
+  --muted: #8f7d77;
+  --line: #eedfd8;
+  --accent: var(--rose);
+  --accent-2: var(--rose-2);
+  --on-accent: #fff;
+  --top-bg: rgba(251, 246, 241, .92);
+  --top-ink: var(--text);
+  --tab-bg: rgba(255, 253, 251, .94);
+  --tab-ink: #a8958e;
+  --tab-active: var(--rose);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(120, 70, 60, .05), 0 12px 28px -18px rgba(150, 80, 70, .35);
+  --font-head: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Jost', 'Avenir Next', system-ui, sans-serif;
+  --done: #4f8a57;
+  --flearn: #c27a2c;
+  --foid: #9a887e;
 }
 
-/* The red rule across the top of every page, like the handbook cover. */
-#top { border-top: 6px solid var(--red); }
-.top-inner { grid-template-columns: 48px 1fr 48px; height: 58px; }
-.top-title { font-size: 26px; font-weight: 800; text-align: left; }
-.top-sub { text-align: left; padding-left: 52px; }
-.wordmark { justify-self: start; height: 30px; background: var(--red); }
-#top.no-back .top-inner { grid-template-columns: 1fr 48px; padding-left: 16px; }
-#top.no-back .top-inner > .top-btn:first-child { display: none; }
-#top.no-back .top-sub { padding-left: 16px; }
+body { font-size: 15.5px; font-weight: 400; }
+::selection { background: var(--blush); }
 
-.screen { gap: 0; padding-top: 8px; }
-.screen > * + * { margin-top: 0; }
-
-/* Cards become ruled sections. */
-.card, .stats-4, .rung a, .history li, .months button, .lvl a, .milestones li, .life, .acro {
-  border-radius: 0; box-shadow: none; background: transparent;
+/* The serif, everywhere the other versions use bold condensed capitals. */
+.top-title, .section, .big, .statement, .hello-title, .meeting-date b, .streak b, .stat b, .rung-type, .acro dt b,
+.timeline b, .m-name, .avatar span, .hero-name, .lvl-num, .lvl-name, .lvl-big, .level-name, .ms-name, .sheet-title,
+.vopt b, .hi5-inner b, .welcome-line, .auth-title, .circ-name, .code-big, .mtg-clock, .club-goal-title, #splash p, .face-initials, .count {
+  text-transform: none; letter-spacing: 0; font-weight: 600; font-family: var(--font-head);
 }
-.card { padding: 18px 0; border-top: 1px solid var(--line); }
-.hello { padding: 10px 0 20px; }
-.hello-title { font-size: 52px; }
-.hello-title::after, .section::after, .hero-name::after, .level-name::after {
-  content: ''; display: block; width: 48px; height: 3px; background: var(--red); margin-top: 10px;
-}
-.hello-sub { font-weight: 500; }
-.section { font-size: 30px; margin: 30px 0 12px; }
-.statement { font-size: 30px; }
-.eyebrow { letter-spacing: .16em; font-size: 10.5px; }
-.card-title { font-size: 17px; }
-.item-text { font-size: 20px; }
-.principle, .mission { border-top: 1px solid var(--line); padding: 18px 0; }
-.mission p:not(.eyebrow):not(.formula) { font-weight: 300; font-size: 19px; line-height: 1.35; }
-.hint { margin: 6px 0; }
-
-/* Buttons: square, black, condensed caps. */
-.btn { border-radius: var(--radius-sm); font: 700 16px/1 var(--font-head); text-transform: uppercase; letter-spacing: .06em; }
-.btn-primary { background: #161616; color: #fff; }
-.btn-ghost { background: transparent; box-shadow: inset 0 0 0 1.5px #161616; }
-.btn-done { background: transparent; box-shadow: inset 0 0 0 1.5px #161616; color: #161616; }
-.btn-outcome { border-width: 1.5px; }
-.chip { border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
-.chip-now { background: var(--red); box-shadow: none; color: #fff; }
-.meeting-date { border-radius: 0; background: transparent; color: var(--red); border-left: 3px solid var(--red); width: 50px; }
-.meeting-date b { font-size: 34px; }
-.progress { height: 4px; border-radius: 0; }
-.progress span { border-radius: 0; }
-.dot, .cell, .mm { border-radius: 0; }
-.seg { border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--line); padding: 0; }
-.seg button { border-radius: 0; font: 700 16px/1 var(--font-head); text-transform: uppercase; letter-spacing: .06em; padding: 12px; }
-.seg button[aria-selected="true"] { background: transparent; color: #161616; box-shadow: inset 0 -3px 0 var(--red); }
-
-/* Goal types read like the handbook's table. */
-.ladder { gap: 0; border-top: 2px solid #161616; }
-.rung a { grid-template-columns: 92px 1fr 20px; grid-template-areas: "type text chev" "type meta chev"; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: start; }
-.rung-type { font-size: 20px; padding-top: 2px; }
-.rung-text { margin-top: 0; }
-.rung .chev { align-self: center; }
-
-.stats { padding: 18px 0; }
-.stats-4 { border-top: 2px solid #161616; border-bottom: 1px solid var(--line); padding: 16px 0; margin-top: 8px; }
-.stat b { font-size: 36px; }
-
-.acro { gap: 0; background: transparent; border-top: 2px solid #161616; }
-.acro > div { background: transparent; border-bottom: 1px solid var(--line); padding: 12px 0; grid-template-columns: 110px 1fr; }
-.acro dt { flex-direction: row; align-items: center; gap: 10px; }
-.acro dt b { font-size: 30px; width: 22px; }
-
-.history { gap: 0; border-top: 2px solid #161616; }
-.history li { border-left: 0; border-bottom: 1px solid var(--line); padding: 14px 0; }
-.months { gap: 0; border-top: 2px solid #161616; }
-.months button { border-bottom: 1px solid var(--line); padding: 14px 0; }
-.months .is-now button { box-shadow: none; background: linear-gradient(90deg, rgba(221,4,25,.06), transparent); }
-.life { border-top: 2px solid #161616; }
-.life li { padding-left: 0; }
-.tick .ic, .tick b { border-radius: 0; border-width: 1.5px; border-color: #161616; }
-.is-done > .tick .ic { background: #161616; border-color: #161616; }
-.tag { color: var(--red); }
-.timeline li::before { border-radius: 0; }
-
-/* Profile: left-aligned like a title page. */
-.hero { align-items: flex-start; text-align: left; flex-direction: column; padding: 10px 0 16px; }
-.avatar { width: 84px; height: 84px; border-radius: 0; background: none; }
-.avatar span { width: 84px; height: 84px; border-radius: 0; border: 0; background: var(--red); color: #fff; font-size: 34px; }
-.hero-name { font-size: 46px; }
-.badge { border-radius: 0; background: transparent; color: var(--red); padding: 0; font: 700 18px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; }
-.block { border-top: 1px solid var(--line); padding: 16px 0; }
-.facts { gap: 0; border-top: 2px solid #161616; }
-.facts > div { border-bottom: 1px solid var(--line); padding: 12px 0; display: grid; grid-template-columns: 130px 1fr; gap: 10px; }
-.facts dt { color: #161616; font: 800 16px/1.2 var(--font-head); letter-spacing: .02em; }
-
-/* Levels: the handbook's "sharpen the axe" table. */
-.levels { gap: 0; border-top: 2px solid #161616; }
-.lvl a { padding: 16px 0; border-bottom: 1px solid var(--line); grid-template-columns: 56px 1fr auto; }
-.lvl-num { font-size: 44px; text-align: left; }
+.top-title { font-size: 25px; font-style: italic; font-weight: 500; }
+.top-sub { font-size: 12.5px; letter-spacing: .02em; }
+.section { font-size: 28px; line-height: 1.1; display: flex; align-items: center; gap: 8px; }
+.section::before { content: ''; flex: none; width: 20px; height: 20px; background: url(/b/img/sprout.svg) center / contain no-repeat; }
+.hello-title { font-size: 46px; font-weight: 500; line-height: 1; }
+.hello-title::first-line { font-style: italic; }
+.statement { font-size: 30px; font-weight: 500; line-height: 1.15; }
+.big, .stat b { font-size: 40px; font-weight: 500; }
+.card-title { font-family: var(--font-head); font-size: 22px; font-weight: 600; line-height: 1.15; }
+.item-text { font-family: var(--font-head); font-size: 25px; font-weight: 600; line-height: 1.15; }
+.eyebrow { letter-spacing: .14em; font-size: 10.5px; font-weight: 500; color: var(--rose); }
+.hint, .meta { color: var(--muted); }
+.statement-s { font-family: var(--font-head); font-size: 20px; font-weight: 600; line-height: 1.2; }
+.sheet-title { font-size: 32px; font-weight: 500; }
+.hero-name { font-size: 40px; font-weight: 500; }
+.level-name { font-size: 44px; font-weight: 500; }
 .lvl-name { font-size: 24px; }
-.lvl.is-current a { box-shadow: none; background: linear-gradient(90deg, rgba(221,4,25,.06), transparent 70%); }
-.lvl.is-locked { opacity: .45; }
-.lvl-big { font-size: 96px; }
-.level-name { font-size: 48px; }
-.milestones { gap: 0; border-top: 2px solid #161616; }
-.milestones li { border-bottom: 1px solid var(--line); padding: 10px 0 14px; grid-template-columns: 44px 1fr; }
-.notice { border-radius: 0; background: transparent; border-left: 3px solid var(--red); }
-.quote { border-left-width: 4px; }
+.ms-name { font-size: 22px; }
+.rung-type { font-size: 22px; font-style: italic; color: var(--rose); }
+.m-name { font-size: 24px; }
+.acro dt b { font-size: 30px; }
+.timeline b { font-size: 22px; }
+.code-big { font-size: 40px; letter-spacing: .04em; }
+.club-goal-title { font-size: 30px; font-weight: 500; line-height: 1.1; }
+.count { font-family: var(--font-body); font-weight: 600; font-size: 12px; }
+.face-initials { font-size: 19px; background: var(--blush); color: var(--rose); }
 
-.field input, .field textarea, .field select { border-radius: 0; border-width: 0 0 1.5px; padding-left: 0; background: transparent; }
-.sheet { border-radius: 0; border-top: 6px solid var(--red); }
-.vopt { border-radius: 0; }
+/* Cards: soft paper with a blush edge. */
+.card { border: 1px solid var(--line); }
+.card-link:active, .card-link:hover { border-color: #e9c9c6; }
+.lead, .hello { position: relative; }
+/* A garland under the greeting on Home. */
+.hello { padding-bottom: 64px; }
+.hello::after {
+  content: ''; position: absolute; left: -8px; right: -8px; bottom: -4px; height: 72px; pointer-events: none;
+  background: url(/b/img/garland.svg) center bottom / auto 100% no-repeat;
+}
+.hello .eyebrow { color: var(--sage-ink); }
+.hello-sub { font-weight: 400; }
+/* A sprig in the corner of a few special cards. */
+.card-yearly, .card-meeting { position: relative; overflow: hidden; }
+.card-yearly::after, .card-meeting::after {
+  content: ''; position: absolute; right: -18px; bottom: -18px; width: 92px; height: 92px; pointer-events: none; opacity: .55;
+  background: url(/b/img/sprig.svg) center / contain no-repeat;
+}
+.card-meeting::after { top: -22px; bottom: auto; transform: scaleY(-1); opacity: .4; }
+.meeting-date { background: var(--blush); color: var(--rose); border-radius: 18px; }
+.meeting-date b { font-size: 32px; font-weight: 600; }
 
-#tabs a { font: 700 12px/1 var(--font-head); text-transform: uppercase; letter-spacing: .08em; position: relative; }
-#tabs a.active::before { content: ''; position: absolute; top: -1px; left: 25%; right: 25%; height: 3px; background: var(--red); }
-#tabs a.active .ic { color: var(--red); }
+/* Buttons: soft pills. */
+.btn { font-weight: 500; letter-spacing: .01em; font-size: 15px; }
+.btn-primary { background: linear-gradient(180deg, var(--rose-2), var(--rose)); box-shadow: 0 8px 18px -10px rgba(200, 48, 74, .7); }
+.btn-ghost { background: var(--surface); box-shadow: inset 0 0 0 1.5px #ecd2cd; color: var(--text); }
+.btn-done { background: #eaf2e6; color: var(--done); }
+.chip { letter-spacing: .06em; font-weight: 600; text-transform: uppercase; background: var(--surface-2); }
+.chip-now { background: var(--rose); }
 
-.hi5-inner { border-radius: 0; }
+/* Done is a bloom, Flearned a sprout, Foided a seed. */
+.chip-done, .chip-flearn, .chip-foid { display: inline-flex; align-items: center; gap: 4px; padding-left: 5px; }
+.chip-done::before, .chip-flearn::before, .chip-foid::before, .btn-outcome::before {
+  content: ''; flex: none; width: 16px; height: 16px; background: center / contain no-repeat;
+}
+.chip-done::before, .out-done::before { background-image: url(/b/img/bloom.svg); }
+.chip-flearn::before, .out-flearn::before { background-image: url(/b/img/sprout.svg); }
+.chip-foid::before, .out-foid::before { background-image: url(/b/img/seed.svg); }
+.btn-outcome { border-width: 1.5px; border-radius: 99px; font-weight: 500; gap: 5px; }
+.btn-outcome::before { width: 18px; height: 18px; }
+label.btn-outcome:has(input:checked), .btn-outcome.is-on { background: currentColor; }
+label.btn-outcome:has(input:checked) { color: #fff; }
+label.out-done:has(input:checked) { background: var(--done); border-color: var(--done); }
+label.out-flearn:has(input:checked) { background: var(--flearn); border-color: var(--flearn); }
+label.out-foid:has(input:checked) { background: var(--foid); border-color: var(--foid); }
 
-/* Welcome: a white title page with the red rule. */
-.welcome { --welcome-bg: #fff; --welcome-ink: #161616; --welcome-mark: var(--red); --welcome-btn: #161616; --welcome-btn-ink: #fff; --welcome-line: #161616; --welcome-accent: var(--red); border-top: 8px solid var(--red); }
-.welcome-line::after, .auth-title::after { content: ''; display: block; width: 48px; height: 3px; background: var(--red); margin-top: 12px; }
-.welcome-line { font-size: 56px; }
-.code-box { border-radius: 0; border-width: 0 0 2px; border-color: #161616; background: transparent; }
-.code-box:focus { box-shadow: none; border-color: var(--red); }
-.photo-ph { border-radius: 0; }
+/* Progress is a vine that ends in a flower. */
+.progress { height: 12px; background: #f0e4dd; overflow: visible; }
+.progress span {
+  position: relative; min-width: 12px;
+  background: url(/b/img/vine.svg) left center / 56px 14px repeat-x, linear-gradient(90deg, #b3caa9, var(--sage));
+}
+.progress span::after {
+  content: ''; position: absolute; right: -11px; top: 50%; width: 24px; height: 24px; transform: translateY(-50%);
+  background: url(/b/img/bloom.svg) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgba(150, 80, 70, .25));
+}
+.lvl-prog .progress { height: 8px; }
+.lvl-prog .progress span::after { width: 18px; height: 18px; right: -8px; }
+
+/* Levels: buds along one stem, opening as you grow. */
+.levels { position: relative; gap: 6px; }
+.levels::before { content: ''; position: absolute; left: 33px; top: 28px; bottom: 28px; width: 2px; border-radius: 2px; background: linear-gradient(var(--sage), #c9d8c2); }
+.lvl a { position: relative; grid-template-columns: 44px 1fr auto; background: transparent; box-shadow: none; border: 0; }
+.lvl-num {
+  display: grid; place-items: end center; height: 60px; padding-bottom: 0; font-size: 15px; font-style: italic; color: var(--sage-ink);
+  background: url(/b/img/bud.svg) center top / 40px no-repeat; position: relative; z-index: 1;
+}
+.lvl.is-done .lvl-num, .lvl.is-current .lvl-num { background-image: url(/b/img/bloom.svg); background-size: 42px; color: var(--rose); }
+.lvl.is-current a { background: var(--surface); border: 1px solid #ecd2cd; box-shadow: var(--shadow); }
+.lvl.is-current .lvl-num { background-size: 46px; }
+.lvl.is-locked { opacity: .6; }
+.lvl.is-locked .lvl-num { filter: saturate(.5); }
+.lvl-gate small { color: var(--sage-ink); }
+.lvl-big { display: inline-grid; place-items: end center; height: 118px; min-width: 110px; padding-bottom: 0; font-size: 34px; font-style: italic; font-weight: 500; background: url(/b/img/bloom.svg) center top / 88px no-repeat; }
+.lvl-locked .lvl-big { background-image: url(/b/img/bud.svg); }
+
+.mm, .dot, .cell { border-radius: 50%; }
+
+/* Life List and milestones: a seed to tick, a bloom when done. */
+.tick .ic { border-radius: 50%; border-color: #dcc9c2; }
+.is-done > .tick .ic { background: url(/b/img/bloom.svg) center / 140% no-repeat; border-color: transparent; stroke: transparent; transform: scale(1.15); }
+.tick b { border-radius: 50%; }
+.life li.is-done .life-text, .life .is-done .life-text { color: var(--muted); }
+
+/* The high five: a flower that opens, and a burst of petals. */
+.hi5-inner { background: var(--surface); color: var(--text); border: 1px solid #ecd2cd; box-shadow: 0 24px 60px -24px rgba(150, 70, 60, .5); border-radius: 30px; position: relative; }
+.hi5-inner .mark { display: none; }
+.hi5-inner::before { content: ''; width: 86px; height: 86px; background: url(/b/img/bloom.svg) center / contain no-repeat; animation: open .7s cubic-bezier(.2, .9, .3, 1.3) both; }
+.hi5-inner b { font-size: 34px; font-style: italic; font-weight: 500; color: var(--rose); }
+.hi5 .petals { display: block; position: absolute; left: 50%; top: 50%; }
+.hi5 .petals i {
+  position: absolute; left: -9px; top: -12px; width: 18px; height: 24px; background: url(/b/img/petal.svg) center / contain no-repeat;
+  animation: petal 1.4s cubic-bezier(.15, .7, .3, 1) both; animation-delay: calc(var(--k) * 25ms);
+  --a: calc(var(--k) * 30deg);
+}
+@keyframes open { from { transform: scale(.2) rotate(-60deg); opacity: 0; } }
+@keyframes petal {
+  0% { transform: rotate(var(--a)) translateY(0) scale(.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: rotate(calc(var(--a) + 40deg)) translateY(-190px) scale(1); opacity: 0; }
+}
+
+/* Top bar, tabs and the version badge. */
+#top { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(238, 223, 216, .7); }
+.wordmark { background: var(--rose); }
+#tabs { border-top: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#tabs a { font-weight: 500; letter-spacing: .02em; }
+#tabs a.active .ic { color: var(--rose); }
+#tabs a.active span::after { content: ''; display: block; width: 12px; height: 12px; margin: 2px auto -14px; background: url(/b/img/bloom.svg) center / contain no-repeat; }
+#vtag { background: var(--rose); box-shadow: 0 6px 16px -6px rgba(200, 48, 74, .7); }
+#vtag b { font-family: var(--font-head); font-style: italic; font-weight: 600; font-size: 21px; }
+
+/* Segmented controls and sub-menus: blush pills. */
+.seg, .subnav { background: var(--surface-2); }
+.seg button[aria-selected="true"], .subnav a[aria-current] { background: var(--surface); color: var(--rose); box-shadow: 0 2px 8px -3px rgba(150, 70, 60, .35); }
+.seg button, .subnav a { font-weight: 500; }
+
+/* Forms and sheets. */
+.field span { font-weight: 500; letter-spacing: .02em; }
+.field input, .field textarea, .field select { background: #fffaf7; border-color: var(--line); }
+.sheet { background: var(--bg); border-radius: 30px 30px 0 0; }
+.sheet::before { content: ''; position: absolute; right: 54px; top: -2px; width: 120px; height: 60px; background: url(/b/img/garland.svg) right top / auto 120% no-repeat; opacity: .5; pointer-events: none; transform: scaleY(-1); }
+.notice { background: #fdf0ee; border-radius: var(--radius-sm); }
+.quote { border-left-color: var(--sage); font-family: var(--font-head); font-size: 21px; font-style: italic; }
+.code-box { background: var(--surface); border-color: var(--line); border-radius: 16px; font-family: var(--font-head); }
+.code-box:focus { border-color: var(--rose); box-shadow: 0 0 0 4px var(--blush); }
+
+/* Chat, thread and club touches. */
+.msg-me p { background: linear-gradient(180deg, var(--rose-2), var(--rose)); }
+.post.is-new { box-shadow: inset 3px 0 0 var(--rose-2), var(--shadow); }
+.club-goal-title, .card-club .card-title { font-style: italic; }
+.card-club { box-shadow: var(--shadow); border-color: #ecd2cd; }
+.card-lead { box-shadow: var(--shadow); border-color: #ecd2cd; }
+
+/* Opening screen and welcome: cream, garlands, the rose wordmark. */
+#splash { background: var(--bg); color: var(--rose); }
+#splash .wordmark { background: var(--rose); }
+#splash p { font-size: 30px; font-style: italic; font-weight: 500; color: var(--text); }
+#splash::before, #splash::after { content: ''; position: absolute; left: 50%; width: min(620px, 140vw); height: 160px; transform: translateX(-50%); background: url(/b/img/garland.svg) center / contain no-repeat; animation: rise 1s .1s both; }
+#splash::before { top: 6%; transform: translateX(-50%) scaleX(-1); }
+#splash::after { bottom: 6%; }
+.welcome {
+  --welcome-bg: var(--bg); --welcome-ink: var(--text); --welcome-mark: var(--rose); --welcome-btn: var(--rose);
+  --welcome-btn-ink: #fff; --welcome-line: #e3c3be; --welcome-accent: var(--rose);
+  position: relative; overflow: hidden;
+}
+.welcome::before { content: ''; position: absolute; right: -70px; top: 150px; width: 250px; height: 250px; background: url(/b/img/sprig.svg) center / contain no-repeat; transform: scaleX(-1) rotate(180deg); opacity: .9; pointer-events: none; }
+.welcome::after { content: ''; position: absolute; left: -40px; right: -40px; bottom: 0; height: 120px; background: url(/b/img/garland.svg) center bottom / auto 100% no-repeat; opacity: .55; pointer-events: none; }
+.welcome > * { position: relative; z-index: 1; }
+.welcome .axw { color: var(--rose); }
+.welcome-tag { font-family: var(--font-head); font-style: italic; font-size: 20px; letter-spacing: 0; }
+.welcome-line { font-size: 58px; font-weight: 500; line-height: 1; }
+.welcome-line::first-line { font-style: italic; }
+.welcome .btn-join { background: linear-gradient(180deg, var(--rose-2), var(--rose)); color: #fff; }
+.welcome .btn-member, .welcome .btn-install { background: var(--surface); color: var(--text); }
+.welcome-fine { color: var(--muted); }
+.welcome-body { padding-bottom: 70px; }
+.auth-title { font-size: 44px; font-weight: 500; }
+.axw b { font-family: var(--font-body); font-weight: 300; text-transform: uppercase; }
+.circ, .req-card { border-color: var(--line); }
 
 @media (min-width: 768px) {
-  #tabs a.active::before { top: 22%; bottom: 22%; left: 0; right: auto; width: 3px; height: auto; }
-  .welcome-line { font-size: 64px; }
+  /* The side menu becomes a climbing vine. */
+  #tabs::after { content: ''; position: absolute; left: 50%; bottom: 16px; width: 64px; height: 330px; transform: translateX(-50%); background: url(/b/img/vine-tall.svg) center bottom / contain no-repeat; opacity: .8; pointer-events: none; }
+  #tabs a.active span::after { display: none; }
+  #tabs a.active { background: var(--blush); }
+  .hello::after { left: auto; right: 0; width: 520px; }
+  .welcome-line { font-size: 68px; }
+  .welcome::before { width: 380px; height: 380px; top: 120px; right: -40px; }
 }
-.circ, .req-card { border-radius: 0; box-shadow: none; border: 0; border-top: 2px solid #161616; padding: 14px 0; background: transparent; }
-.code-shortcut { border-radius: 0; background: transparent; border-left: 3px solid var(--red); }
-.chip-virtual { color: #2f5fc4; }
-.request, .todo, .card-meet-lead, .invite, .mtg-item, .mtg-timer { border-top: 1px solid var(--line); }
-.card-lead { box-shadow: none; border-left: 4px solid var(--red); padding-left: 14px; }
-.count { border-radius: 0; }
-.pick-row { border-radius: 0; }
-.att i { border-radius: 0; }
-.mtg-steps span { border-radius: 0; }
-.subnav { border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--line); padding: 0; }
-.subnav a { border-radius: 0; font: 700 15px/1 var(--font-head); text-transform: uppercase; letter-spacing: .05em; padding: 12px 4px; }
-.subnav a[aria-current] { background: transparent; color: #161616; box-shadow: inset 0 -3px 0 var(--red); }
-.post, .ask { border-top: 1px solid var(--line); }
-.post.is-new { box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
-.ask.is-match { box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
-.kind span, .post-kind, .post-btn, .offers li, .tab-badge { border-radius: 0; }
-.msg p, .chat-compose input, .wa, .chat-about, .chat-blocked { border-radius: 0; }
-.msg-me p { background: #161616; }
-.chat-compose .btn { border-radius: 0; }
-.msg-them p { background: #f1f1f1; box-shadow: none; }
-.card-club { box-shadow: none; border-left: 4px solid var(--red); padding-left: 14px; }
-.win { border-top: 1px solid var(--line); }
+@media (max-height: 720px) and (min-width: 768px) { #tabs::after { display: none; } }

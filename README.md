@@ -9,7 +9,7 @@ It comes in four designs. A, B and C share their screens and data and change onl
 | Version | Path | Look |
 |---|---|---|
 | A · Classic | `/a/` | Red header bars and white cards, from the 2019 app designs |
-| B · Handbook | `/b/` | White pages, bold condensed type and thin rules, like the member handbook |
+| B · Garden | `/b/` | Soft and uplifting: cream, blush and sage, a serif, line-drawn flowers; goals grow like a garden |
 | C · The Climb | `/c/` | Dark, red-to-orange, with Levels shown as a path up a mountain |
 | D · Zen | `/d/` | Claude's own design: warm paper, a mountain whose sky follows the time of day, a weekly pledge sealed with a red stamp, five quiet minutes with a breathing guide, and the Life List as a night sky |
 

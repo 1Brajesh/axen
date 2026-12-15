@@ -3,7 +3,7 @@
 import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, CLUB_GOALS, MONTHS } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
-export const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb', d: 'Zen' };
+export const VERSIONS = { a: 'Classic', b: 'Garden', c: 'The Climb', d: 'Zen' };
 const KEY = `axen-demo-${VERSION}`;
 
 // ---- State (saved on this phone only) ---------------------------------------
