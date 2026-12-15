@@ -116,16 +116,16 @@ export const LEVELS = [
 
 // Maya's circle (circles are 4–5 people, per the handbook).
 export const CIRCLE = [
-  { id: 'peter', name: 'Peter Avis', city: 'Miami, FL', level: 1, dream: 'Start my own business.',
+  { id: 'peter', name: 'Peter Avis', city: 'Miami, FL', vcity: 'Austin, TX', level: 1, dream: 'Start my own business.',
     item: 'Register my business name with the state.', last: 'done',
     bio: 'Recent college grad and barista, saving up to start my own business. Shoot me a message if you want to shoot some hoops.' },
-  { id: 'marian', name: 'Marian Howell', city: 'Hollywood, FL', level: 3, dream: 'Become a scuba diving pro.',
+  { id: 'marian', name: 'Marian Howell', city: 'Hollywood, FL', vcity: 'Denver, CO', level: 3, dream: 'Become a scuba diving pro.',
     item: 'Book my open-water certification dive.', last: 'flearn',
     bio: 'Marine biology nerd. Happiest 30 feet under.' },
-  { id: 'caleb', name: 'Caleb Gregory', city: 'Fort Lauderdale, FL', level: 2, dream: 'Visit all 50 U.S. states.',
+  { id: 'caleb', name: 'Caleb Gregory', city: 'Fort Lauderdale, FL', vcity: 'Portland, OR', level: 2, dream: 'Visit all 50 U.S. states.',
     item: 'Plan a road-trip route through the Carolinas.', last: 'done',
     bio: 'DJ on weekends, map collector always. 23 states down.' },
-  { id: 'walter', name: 'Walter Burns', city: 'Boca Raton, FL', level: 1, dream: 'Become an extra on a TV show.',
+  { id: 'walter', name: 'Walter Burns', city: 'Boca Raton, FL', vcity: 'Chicago, IL', level: 1, dream: 'Become an extra on a TV show.',
     item: 'Sign up with two casting agencies.', last: 'foid',
     bio: 'Accountant by day. Community theater by night.' },
 ];
@@ -136,6 +136,22 @@ export const CLUB = [
   { id: 'cameron', name: 'Cameron Watts', dream: 'Read “War and Peace.”' },
 ];
 export const ATTENDING = 14;
+
+// ---- Circles -----------------------------------------------------------------
+// In-person circles meet in a city. Virtual circles meet on video, and anyone can join
+// any of them, wherever they live. Virtual times are set in the Facilitator's time zone
+// (tz, wd = weekday 0–6 from Sunday, h, m) and shown in each person's own time zone.
+// Places and circles are made up.
+export const CIRCLES = [
+  { id: 'c3', name: 'Circle 3', kind: 'person', city: 'Fort Lauderdale, FL', place: 'Riverside Library, community room', day: 'Tuesdays', time: '7:00 PM', facilitator: 'barry', size: 5, spots: 1 },
+  { id: 'c8', name: 'Circle 8', kind: 'person', city: 'Fort Lauderdale, FL', place: 'Flagler Village co-working loft', day: 'Thursdays', time: '7:30 PM', facilitator: 'cameron', size: 3, spots: 2 },
+  { id: 'c7', name: 'Circle 7', kind: 'person', city: 'Miami, FL', place: 'Little Havana community center', day: 'Wednesdays', time: '6:30 PM', facilitator: 'barry', size: 4, spots: 1 },
+  { id: 'v12', name: 'Virtual Circle 12', kind: 'virtual', tz: 'America/New_York', wd: 2, h: 19, m: 0, facilitator: 'barry', size: 5, spots: 1 },
+  { id: 'v4', name: 'Virtual Circle 4', kind: 'virtual', tz: 'America/Los_Angeles', wd: 6, h: 9, m: 0, facilitator: 'cameron', size: 3, spots: 2 },
+  { id: 'v9', name: 'Virtual Circle 9', kind: 'virtual', tz: 'America/Chicago', wd: 1, h: 18, m: 30, facilitator: 'cameron', size: 4, spots: 1 },
+];
+// Maya's circle: in person by default. The version sheet can switch the demo to virtual.
+export const MY_CIRCLE = { person: 'c3', virtual: 'v12' };
 
 // ---- The sample member ------------------------------------------------------
 

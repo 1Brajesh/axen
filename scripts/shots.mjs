@@ -12,7 +12,7 @@ const out = path.join(root, '.shots');
 mkdirSync(out, { recursive: true });
 
 const screens = ['', 'goals', 'goal/yearly', 'goal/item', 'goal/habit', 'goal/dream', 'monthly', 'history', 'life', 'profile', 'level/2', 'goal/yearly/edit'];
-const authScreens = ['welcome', 'signin', 'signup', 'code', 'setup'];
+const authScreens = ['welcome', 'signin', 'signup', 'code', 'setup', 'circle', 'requested'];
 const versions = (process.env.VERSIONS || 'a,b,c,d').split(',');
 const full = process.env.FULL !== '0';
 const SIZES = {
@@ -59,7 +59,8 @@ for (const size of sizes) {
         // The code and setup screens need a sign-in or sign-up in progress.
         await a.page.goto(`${base}/${v}/#/welcome`);
         await a.page.evaluate(([v, s]) => {
-          const p = s === 'setup' || s === 'code' ? { mode: s === 'setup' ? 'signup' : 'signin', email: 'maya@example.com', name: 'Maya Torres' } : null;
+          const signup = ['setup', 'circle', 'requested'].includes(s);
+          const p = signup || s === 'code' ? { mode: signup ? 'signup' : 'signin', email: 'maya@example.com', name: 'Maya Torres', city: 'Fort Lauderdale, FL', circle: 'v12' } : null;
           if (p) sessionStorage.setItem(`axen-pending-${v}`, JSON.stringify(p)); else sessionStorage.removeItem(`axen-pending-${v}`);
         }, [v, s]);
         await a.page.goto(`${base}/${v}/#/${s}`);

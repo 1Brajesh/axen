@@ -8,6 +8,7 @@
 - **Focus:** goal tracking and the user profile. Not built yet: meeting mode, the people search ("Swarm"), worksheets beyond WOOP + SMART, the glossary.
 - **Hosting:** Cloudflare, at axen.brajesh.com.
 - **Responsive** (2026-12-15): every version works on phones, tablets and computers, and installs as an app on Android (and iPhone, and desktop Chrome/Edge).
+- **Circles: in person or virtual** (2026-12-15): AXEN exists in some cities, and virtual circles may be offered. **Anyone can join any virtual circle**, wherever they live (the user's decision). How joining works (open vs invite) is still undecided, so sign-up uses "Ask to join" (a Facilitator confirms) plus an optional circle code to skip the wait.
 - **Sign in by email code** (2026-12-15): the screens are shown, but nothing is sent yet. Testers see the welcome screen the first time they open each version. Sign-up asks for name and email, then the code, then photo, city and an optional **circle code from their Facilitator** ("no code? we'll help you find a circle"). Claude picked these defaults; the user didn't specify how members join, so check with Facilitators.
 - **Version D · Zen** (2026-12-15) is Claude's own design. The user asked for an app that captures the creators' vision and is elegant, beautiful and inspirational, so D is free to change the screens and not only the style.
 
@@ -28,7 +29,10 @@
 - Routes `#/welcome`, `#/signin`, `#/signup`, `#/code`, `#/setup`, in both apps. If you're not signed in, any other route goes to `#/welcome`. If you are, the sign-in routes go to Today/Home. The guard is `authRedirect()` in `core.js`.
 - "Signed in" is a flag in `localStorage` (`axen-auth-<v>`), one per version, so it's separate from the demo data and a reset keeps you signed in. The sign-in in progress (mode, email, name) is in `sessionStorage` (`axen-pending-<v>`).
 - The code screen has six boxes. Typing moves along, backspace goes back, and pasting or the phone's autofill (`autocomplete="one-time-code"`) fills all six. **Any 6 digits work.** "Send a new code" unlocks after 30 seconds.
-- After sign-up, the app shows Maya's sample account (a toast says so). A chosen photo previews on the device only.
+- Sign-up steps: name + email → code → **About you** (photo, name, city) → **Find your circle** → **Request sent** (or "You're in" with a code) → Maya's sample account (a toast says so). A chosen photo previews on the device only.
+- **Find your circle** (`#/circle`): a circle-code shortcut (any code joins Circle 3), then two tabs. *Near me* searches in-person circles by city (made-up circles in Fort Lauderdale and Miami); any other city shows "No AXEN circle in … yet" with *See virtual circles* and *Tell me when AXEN comes to …*. *Virtual* lists every virtual circle, soonest first, with times in the viewer's own time zone.
+- Circles are `CIRCLES` in `data.js`. Virtual circles store their meeting time in the Facilitator's time zone; `nextVirtual()` / `circleWhen()` in `core.js` convert it with `Intl`.
+- **Maya's circle** is in person (Circle 3, Riverside Library) by default. The version sheet has *Maya's circle meets: In person / On video* (`S.member.circleKind`). On video, Home/Today shows **Join video call** (it says the call opens 10 minutes before), the circle becomes Virtual Circle 12, and members show cities from around the U.S. (`vcity`). In person, the place shows with a map link (a demo toast).
 - **Sign out** is at the bottom of the profile page and in the version sheet.
 
 ## Tablets and computers
@@ -60,4 +64,5 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: sign-up now ends with Find your circle (in person by city, or any virtual circle), Ask to join / circle code, and a Request sent screen. Maya's circle can be switched to virtual (Join video call).
 - 2026-12-15: all versions are responsive (tablet/desktop rail and two columns), installable on Android with install screenshots and an Install button, and have welcome, sign-up and sign-in (email code) screens.

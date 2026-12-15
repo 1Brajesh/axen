@@ -113,3 +113,5 @@
 @media (min-width: 768px) {
   #tabs { border-right-color: var(--line); }
 }
+.chip-virtual { background: rgba(110,150,255,.16); color: #9db7ff; }
+.circ { background: var(--surface); }

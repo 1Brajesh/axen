@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, MY_CIRCLE } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb', d: 'Zen' };
@@ -86,7 +86,7 @@ export function gateDone(n = S.levels.current) {
 
 const AUTH_KEY = `axen-auth-${VERSION}`;
 const PENDING_KEY = `axen-pending-${VERSION}`;
-export const AUTH_ROUTES = ['welcome', 'signin', 'signup', 'code', 'setup'];
+export const AUTH_ROUTES = ['welcome', 'signin', 'signup', 'code', 'setup', 'circle', 'requested'];
 export const signedIn = () => { try { return localStorage.getItem(AUTH_KEY) === '1'; } catch (e) { return true; } };
 export const signIn = () => { localStorage.setItem(AUTH_KEY, '1'); sessionStorage.removeItem(PENDING_KEY); };
 export const signOut = () => localStorage.removeItem(AUTH_KEY);
@@ -101,7 +101,7 @@ export function authRedirect(route) {
   if (!signedIn() && !isAuth) return 'welcome';
   if (signedIn() && isAuth) return '';
   if (route === 'code' && !pending()) return 'signin';
-  if (route === 'setup' && pending()?.mode !== 'signup') return 'signup';
+  if (['setup', 'circle', 'requested'].includes(route) && pending()?.mode !== 'signup') return 'signup';
   return null;
 }
 
@@ -191,3 +191,51 @@ document.addEventListener('change', (e) => {
   const label = input.closest('.photo-pick').querySelector('.photo-label');
   if (label) label.textContent = 'Change photo';
 });
+
+// ---- Circles: in person or virtual ------------------------------------------
+
+export const isVirtual = () => S.member.circleKind === 'virtual';
+export const myCircle = () => CIRCLES.find((c) => c.id === MY_CIRCLE[isVirtual() ? 'virtual' : 'person']);
+// Where a circle member lives: virtual circles bring people from all over.
+export const memberCity = (c) => (isVirtual() && c.vcity ? c.vcity : c.city);
+export const facilitator = (c) => CLUB.find((p) => p.id === c.facilitator);
+// This device's time zone, e.g. "EST" or "GMT+5:30".
+export const tzAbbr = (d = new Date()) => new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value || '';
+
+function zoneParts(date, tz) {
+  const o = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    .formatToParts(date).forEach((p) => { o[p.type] = p.value; });
+  return o;
+}
+// The next time a virtual circle meets, as a real moment in time.
+export function nextVirtual(c, now = new Date()) {
+  for (let i = 0; i < 9; i += 1) {
+    const p = zoneParts(new Date(now.getTime() + i * 864e5), c.tz);
+    if (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) !== c.wd) continue;
+    const guess = Date.UTC(+p.year, +p.month - 1, +p.day, c.h, c.m);
+    const q = zoneParts(new Date(guess), c.tz);
+    const offset = Date.UTC(+q.year, +q.month - 1, +q.day, +q.hour % 24, +q.minute) - guess;
+    const at = new Date(guess - offset);
+    if (at.getTime() > now.getTime() - 90 * 60e3) return at;
+  }
+  return now;
+}
+// "Tuesdays, 7:00 PM" for in person; for virtual, in this device's time zone: "Tuesdays, 7:00 PM EST".
+export function circleWhen(c) {
+  if (c.kind !== 'virtual') return `${c.day}, ${c.time}`;
+  const d = nextVirtual(c);
+  return `${fmt(d, { weekday: 'long' })}s, ${fmt(d, { hour: 'numeric', minute: '2-digit' })} ${tzAbbr(d)}`;
+}
+// Circles for the sign-up search. In person: by city. Virtual: all, soonest first.
+export function findCircles(kind, city = '') {
+  const list = CIRCLES.filter((c) => c.kind === kind);
+  if (kind === 'virtual') return list.sort((a, b) => nextVirtual(a) - nextVirtual(b));
+  const q = city.toLowerCase().replace(/[^a-z ]/g, ' ').trim();
+  if (!q) return list;
+  const words = q.split(/\s+/).filter((w) => w.length > 2 || w === 'fl');
+  return list.filter((c) => {
+    const hay = `${c.city} florida`.toLowerCase();
+    return words.length && words.every((w) => hay.includes(w));
+  });
+}

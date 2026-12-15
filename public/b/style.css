@@ -145,3 +145,6 @@
   #tabs a.active::before { top: 22%; bottom: 22%; left: 0; right: auto; width: 3px; height: auto; }
   .welcome-line { font-size: 64px; }
 }
+.circ, .req-card { border-radius: 0; box-shadow: none; border: 0; border-top: 2px solid #161616; padding: 14px 0; background: transparent; }
+.code-shortcut { border-radius: 0; background: transparent; border-left: 3px solid var(--red); }
+.chip-virtual { color: #2f5fc4; }

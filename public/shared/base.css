@@ -482,3 +482,31 @@ input, textarea, select { font: inherit; color: inherit; }
   #tabs .rail-logo .wordmark { height: 28px; }
 }
 @keyframes dialog { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+
+/* ---- Find your circle ---- */
+.seg .ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.code-shortcut { margin: 6px 0 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.code-shortcut summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent); list-style-position: inside; }
+.code-shortcut[open] summary { margin-bottom: 10px; }
+.inline-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.inline-form .btn { min-height: 46px; }
+.circs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.circ { background: var(--surface); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.circ-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.circ-name { font: 800 22px/1.1 var(--font-head); text-transform: uppercase; }
+.chip-virtual { background: color-mix(in srgb, #3b6fd8 14%, transparent); color: #2f5fc4; }
+.circ .meta { margin-top: 4px; }
+.circ-foot { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.circ-foot .face { width: 36px; height: 36px; }
+.circ-fac { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.circ-fac b { color: var(--text); font-weight: 600; }
+.circ-foot .btn { min-height: 38px; padding: 8px 14px; font-size: 13px; }
+.circ-empty { display: flex; flex-direction: column; gap: 8px; }
+.circ-empty .btn-block { margin-top: 2px; }
+.req-face { align-self: flex-start; margin-bottom: 8px; }
+.req-face .face-xl { width: 72px; height: 72px; }
+.req-card { margin: 6px 0; border: 1px solid var(--line); }
+.place-link { display: flex; text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.btn-video { margin-top: 10px; }
+.circ .meta, .req-card .meta { flex-wrap: nowrap; align-items: flex-start; }
+.circ .meta .ic, .req-card .meta .ic { margin-top: 2px; }

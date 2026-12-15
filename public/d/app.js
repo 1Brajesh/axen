@@ -4,7 +4,7 @@
 // small rituals (a pledge, a seal, five quiet minutes) that make progress feel good.
 // Same handbook content and sample member as A–C (shared/data.js, shared/core.js).
 import {
-  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, nextMeeting,
+  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, nextMeeting,
 } from '/shared/data.js';
 import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
@@ -12,6 +12,7 @@ import {
   lifeDone, level, levelProgress, gateDone,
   signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
   canInstall, promptInstall, onInstallChange, isStandalone, isIOS, WIDE,
+  isVirtual, myCircle, memberCity, facilitator, circleWhen, findCircles, tzAbbr,
 } from '/shared/core.js';
 
 // ---- Small pieces -----------------------------------------------------------
@@ -33,6 +34,8 @@ const ICON = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
   download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
   camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3z"/>',
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const face = (p, cls = '') => `<img class="face ${cls}" src="/shared/img/people/${p.photo || p.id}.jpg" alt="${esc(p.name)}" loading="lazy">`;
@@ -124,7 +127,8 @@ function weekStrip() {
     const diff = dayDiff(d, t);
     return `<span class="seg ${diff > 0 ? 'past' : diff === 0 ? 'now' : ''}"><i></i>${fmt(d, { weekday: 'narrow' })}</span>`;
   }).join('');
-  const when = until === 0 ? 'Circle meets tonight, 7 PM' : until === 1 ? 'Circle meets tomorrow, 7 PM' : `Circle meets in ${until} days · ${fmt(m, { weekday: 'long' })} 7 PM`;
+  const where = isVirtual() ? ' · on video' : '';
+  const when = until === 0 ? `Circle meets tonight, 7 PM${where}` : until === 1 ? `Circle meets tomorrow, 7 PM${where}` : `Circle meets in ${until} days · ${fmt(m, { weekday: 'long' })} 7 PM${where}`;
   return `<div class="week">${segs}</div><p class="caption">${when}</p>`;
 }
 
@@ -186,8 +190,13 @@ function habitCard() {
 }
 
 function ropeTeam() {
+  const c = myCircle(); const virt = isVirtual();
   return `
   <section class="rope">
+    <div class="meet">
+      <span class="meet-where">${icon(virt ? 'video' : 'pin')}<span><b>${virt ? 'On video' : esc(c.place)}</b>${esc(circleWhen(c))}</span></span>
+      ${virt ? `<button class="btn btn-red meet-btn" data-act="video">Join call</button>` : `<button class="btn btn-quiet meet-btn" data-act="map">Map</button>`}
+    </div>
     <div class="rope-line">
       ${face({ name: S.member.name, photo: S.member.photo }, 'face-me')}
       ${CIRCLE.map((c) => `<button data-act="member" data-id="${c.id}" aria-label="${esc(c.name)}">${face(c)}</button>`).join('')}
@@ -237,7 +246,7 @@ function todayScreen() {
         <p class="caption">${mo[2]}</p>
       </a>
 
-      <h2 class="label">Your rope team · ${esc(S.member.circle)}</h2>
+      <h2 class="label">Your rope team · ${esc(myCircle().name)}</h2>
       ${ropeTeam()}
       </div></div>
 
@@ -534,16 +543,16 @@ function meScreen() {
     <h2 class="label">Bio</h2>
     <p>${esc(m.bio)}</p>
 
-    <h2 class="label">My rope team · ${esc(m.circle)}</h2>
+    <h2 class="label">My rope team · ${esc(myCircle().name)}</h2>
     <ul class="team">${CIRCLE.map((c) => `
       <li><button data-act="member" data-id="${c.id}">${face(c)}
-        <span><b>${esc(c.name)}</b><span class="caption">${esc(c.dream)}</span></span>
+        <span><b>${esc(c.name)}</b><span class="caption">${isVirtual() ? `${esc(c.vcity)} · ` : ''}${esc(c.dream)}</span></span>
         <span class="lvl">${LEVELS[c.level - 1].roman}</span>
       </button></li>`).join('')}</ul>
 
     <dl class="facts">
       <div><dt>Personality</dt><dd>${esc(m.type)} · ${esc(m.typeName)}</dd></div>
-      <div><dt>Circle</dt><dd>Tuesdays, 7 PM</dd></div>
+      <div><dt>Circle</dt><dd>${esc(myCircle().name)} · ${isVirtual() ? 'Virtual, on video' : `In person, ${esc(myCircle().place)}`} · ${esc(circleWhen(myCircle()))}</dd></div>
       <div><dt>Roles served</dt><dd>${Object.entries(m.roles).map(([r, c]) => `${r} ×${c}`).join(', ')}</dd></div>
       <div><dt>Accountability Buddies</dt><dd class="muted">${icon('lock')} Opens at Level III</dd></div>
     </dl>
@@ -698,7 +707,7 @@ function setupScreen() {
   return {
     auth: true,
     body: authPage('#/signup', `
-      <p class="kicker">Join AXEN · last step</p>
+      <p class="kicker">Join AXEN · step 1 of 2</p>
       <h1 class="serif-xl">A little about <em>you.</em></h1>
       <p class="caption">Your circle will see this. You can change it any time.</p>
       <form class="form" data-form="setup">
@@ -708,12 +717,91 @@ function setupScreen() {
           <span class="photo-label">Add a photo</span>
         </label>
         <label class="field"><span>Your name</span><input name="name" autocomplete="name" required value="${esc(p.name || '')}"></label>
-        <label class="field"><span>City</span><input name="city" autocomplete="address-level2" placeholder="Fort Lauderdale, FL"></label>
-        <label class="field"><span>Circle code (optional)</span><input name="circle" autocapitalize="characters" placeholder="e.g. CIRCLE-3"></label>
-        <p class="caption">Your Facilitator gives you this. No code? Leave it blank and we’ll help you find a circle near you.</p>
-        <button class="btn btn-red" type="submit">Start climbing</button>
-        <p class="code-status">Demo: next you’ll see Maya’s sample account.</p>
+        <label class="field"><span>City</span><input name="city" autocomplete="address-level2" placeholder="Fort Lauderdale, FL" value="${esc(p.city || '')}"></label>
+        <button class="btn btn-ink" type="submit">Next: find your circle</button>
       </form>`),
+  };
+}
+
+function circleCard(c) {
+  const f = facilitator(c); const virt = c.kind === 'virtual';
+  return `
+  <li class="circ ${virt ? 'circ-virtual' : ''}">
+    <p class="kicker">${virt ? `${icon('video')} Virtual · from anywhere` : `${icon('pin')} In person · ${esc(c.city)}`}</p>
+    <p class="circ-name">${esc(c.name)}</p>
+    <p class="circ-when">${esc(circleWhen(c))}</p>
+    ${virt ? '' : `<p class="caption">${esc(c.place)}</p>`}
+    <div class="circ-foot">
+      ${face(f)}
+      <span class="circ-fac"><b>${esc(f.name)}</b><br>Facilitator · ${c.spots} spot${c.spots === 1 ? '' : 's'} open</span>
+      <button class="btn btn-ink" data-act="ask-join" data-id="${c.id}">Ask to join</button>
+    </div>
+  </li>`;
+}
+
+let circleTab = 'person';
+function circleScreen() {
+  const p = pending() || {}; const city = p.city || '';
+  const list = findCircles(circleTab, city); const near = circleTab === 'person';
+  return {
+    auth: true,
+    body: authPage('#/setup', `
+      <p class="kicker">Join AXEN · step 2 of 2</p>
+      <h1 class="serif-xl">Find your <em>rope team.</em></h1>
+      <p class="caption">A circle is 4–5 people who meet every week to report back and cheer each other on. Meet in person, or on video from anywhere.</p>
+      <details class="code-shortcut">
+        <summary>Have a circle code from a Facilitator?</summary>
+        <form class="inline-form" data-form="circle-code">
+          <label class="field"><input name="code" required autocapitalize="characters" placeholder="e.g. CIRCLE-3" aria-label="Circle code"></label>
+          <button class="btn btn-ink" type="submit">Join</button>
+        </form>
+      </details>
+      <div class="tabs3 tabs2" role="tablist">
+        <button role="tab" aria-selected="${near}" data-act="circle-tab" data-k="person">Near me</button>
+        <button role="tab" aria-selected="${!near}" data-act="circle-tab" data-k="virtual">Virtual</button>
+      </div>
+      ${near ? `
+        <form class="inline-form" data-form="circle-city">
+          <label class="field"><input name="city" value="${esc(city)}" placeholder="Your city" aria-label="Your city" autocomplete="address-level2"></label>
+          <button class="btn btn-quiet" type="submit">Search</button>
+        </form>
+        ${list.length
+          ? `<p class="caption">${city ? `${list.length} circle${list.length === 1 ? '' : 's'} near ${esc(city)}` : 'Circles that meet in person'}</p><ul class="circs">${list.map(circleCard).join('')}</ul>`
+          : `<div class="card circ-empty">
+              <p class="serif-m">No AXEN circle in ${esc(city)} <em>yet.</em></p>
+              <p class="caption">AXEN meets in person in a few cities so far. A virtual circle works from anywhere.</p>
+              <button class="btn btn-ink" data-act="circle-tab" data-k="virtual">${icon('video')} See virtual circles</button>
+              <button class="btn btn-quiet" data-act="notify-city">Tell me when AXEN comes to ${esc(city)}</button>
+            </div>`}`
+      : `<p class="caption">Anyone can join any virtual circle, wherever you live. Times are in your time zone (${esc(tzAbbr())}).</p>
+         <ul class="circs">${list.map(circleCard).join('')}</ul>`}
+      <p class="code-status">Demo: these circles and places are made up.</p>`),
+  };
+}
+
+function requestedScreen() {
+  const p = pending() || {}; const c = CIRCLES.find((x) => x.id === p.circle) || CIRCLES[0]; const f = facilitator(c);
+  const virt = c.kind === 'virtual';
+  return {
+    auth: true,
+    body: authPage('#/circle', `
+      <p class="kicker">${p.joined ? 'You’re in' : 'Request sent'}</p>
+      <h1 class="serif-xl">${p.joined ? `Welcome to <em>${esc(c.name)}.</em>` : 'Almost <em>there.</em>'}</h1>
+      <div class="req">
+        ${face(f, 'face-xl')}
+        <p class="caption">${p.joined
+          ? `${esc(f.name)} facilitates ${esc(c.name)}. Your first meeting is ${esc(circleWhen(c))}.`
+          : `We sent your request to <b>${esc(f.name)}</b>, who facilitates ${esc(c.name)}. They’ll confirm your spot by email, usually within a day.`}</p>
+      </div>
+      <div class="card req-card">
+        <p class="kicker">${virt ? `${icon('video')} Virtual` : `${icon('pin')} ${esc(c.city)}`}</p>
+        <p class="circ-name">${esc(c.name)}</p>
+        <p class="circ-when">${esc(circleWhen(c))}</p>
+        <p class="caption">${virt ? 'Video call · join from anywhere' : esc(c.place)}</p>
+      </div>
+      ${p.joined ? '' : '<p class="serif-s center">While you wait, start your Life List and write your Dream.</p>'}
+      <button class="btn btn-red" data-act="finish-signup">Start exploring</button>
+      <p class="code-status">Demo: next you’ll see Maya’s sample account.</p>`),
   };
 }
 
@@ -724,6 +812,8 @@ function route() {
   if (a === 'signup') return signupScreen();
   if (a === 'code') return codeScreen();
   if (a === 'setup') return setupScreen();
+  if (a === 'circle') return circleScreen();
+  if (a === 'requested') return requestedScreen();
   if (!a) return todayScreen();
   if (a === 'goals') return pathScreen();
   if (a === 'goal' && b === 'yearly' && c === 'edit') return yearlyEditScreen();
@@ -928,7 +1018,7 @@ const ACTIONS = {
     const c = CIRCLE.find((x) => x.id === btn.dataset.id); if (!c) return; const L = LEVELS[c.level - 1];
     sheet(`
       <div class="form member">
-        <div class="member-head">${face(c, 'face-xl')}<div><h2 class="sheet-title">${esc(c.name)}</h2><p class="caption">${esc(c.city)} · Level ${L.roman}, ${L.name}</p></div></div>
+        <div class="member-head">${face(c, 'face-xl')}<div><h2 class="sheet-title">${esc(c.name)}</h2><p class="caption">${esc(memberCity(c))} · Level ${L.roman}, ${L.name}</p></div></div>
         <div><p class="kicker">Dream</p><p class="serif-m">${esc(c.dream)}</p></div>
         <div><p class="kicker">This week, ${esc(c.name.split(' ')[0])} will</p><p class="serif-m">${esc(c.item)}</p></div>
         <div class="last">Last week ${stampSmall(c.last)}</div>
@@ -999,6 +1089,25 @@ const ACTIONS = {
 
   resend(btn) { toast('New code sent. Check your email.'); resendTimer(btn); },
 
+  'circle-tab'(btn) { circleTab = btn.dataset.k; render({ keepScroll: true }); },
+  'notify-city'() { toast(`We’ll email you when AXEN comes to ${pending()?.city || 'your city'}.`); },
+  'ask-join'(btn) { setPending({ ...pending(), circle: btn.dataset.id, joined: false }); location.hash = '#/requested'; },
+  'finish-signup'() {
+    const name = (pending()?.name || '').split(/\s+/)[0] || 'friend';
+    signIn(); location.hash = '#/';
+    seal('Welcome', `Welcome to AXEN, ${name}.`);
+    setTimeout(() => toast('Demo: this is Maya’s sample account.'), 1900);
+  },
+  map() { toast(`Demo: this opens ${myCircle().place} in your maps app.`); },
+  video() {
+    const mins = (nextMeeting(today()) - today()) / 60e3;
+    toast(mins <= 10 ? 'Demo: this opens your circle’s video call.' : 'The call opens 10 minutes before the meeting. (Demo)');
+  },
+  'circle-kind'(btn) {
+    S.member.circleKind = btn.dataset.k; save(); closeSheet(); render();
+    toast(btn.dataset.k === 'virtual' ? 'Maya’s circle now meets on video.' : 'Maya’s circle now meets in person.');
+  },
+
   'sign-out'() {
     if (!confirm('Sign out? You’ll see the welcome screen. (Your demo data stays.)')) return;
     signOut(); closeSheet(); location.hash = '#/welcome';
@@ -1020,6 +1129,11 @@ const ACTIONS = {
         <p class="caption">Same member, four designs. D is Claude’s own take. Sample data only: nothing you type leaves this device.</p>
         <div class="vpick">${Object.entries(VERSIONS).map(([v, name]) => `
           <a class="vopt ${v === VERSION ? 'current' : ''}" href="/${v}/${location.hash}"><b>${v.toUpperCase()}</b><span>${name}</span></a>`).join('')}</div>
+        <p class="kicker">Maya’s circle meets…</p>
+        <div class="tabs3 tabs2" role="tablist">
+          <button role="tab" aria-selected="${!isVirtual()}" data-act="circle-kind" data-k="person">In person</button>
+          <button role="tab" aria-selected="${isVirtual()}" data-act="circle-kind" data-k="virtual">On video</button>
+        </div>
         ${how}
         <button class="btn btn-quiet" data-act="sign-out">Sign out (see the sign-in screens)</button>
         <button class="btn btn-quiet" data-act="reset">Reset this demo</button>
@@ -1045,11 +1159,9 @@ document.addEventListener('submit', (e) => {
   const fd = new FormData(form); const v = (k) => String(fd.get(k) ?? '').trim();
   if (form.dataset.form === 'signin') { setPending({ mode: 'signin', email: v('email') }); location.hash = '#/code'; }
   if (form.dataset.form === 'signup') { setPending({ mode: 'signup', name: v('name'), email: v('email') }); location.hash = '#/code'; }
-  if (form.dataset.form === 'setup') {
-    signIn(); location.hash = '#/';
-    seal('Welcome', `Welcome to AXEN, ${v('name').split(/\s+/)[0] || 'friend'}.`);
-    setTimeout(() => toast('Demo: this is Maya’s sample account.'), 1900);
-  }
+  if (form.dataset.form === 'setup') { setPending({ ...pending(), name: v('name'), city: v('city') }); location.hash = '#/circle'; }
+  if (form.dataset.form === 'circle-city') { setPending({ ...pending(), city: v('city') }); render({ keepScroll: true }); }
+  if (form.dataset.form === 'circle-code') { setPending({ ...pending(), circle: 'c3', joined: true }); location.hash = '#/requested'; }
   if (form.dataset.form === 'profile') {
     Object.assign(S.member, { name: v('name') || S.member.name, city: v('city'), bio: v('bio'), why: v('why'), how: v('how'), what: v('what'), type: v('type'), typeName: v('typeName') });
     S.dream.text = v('dream') || S.dream.text; save(); location.hash = '#/profile'; toast('Saved.');
