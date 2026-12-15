@@ -1,0 +1,310 @@
+// AXEN prototype: handbook content plus one sample member.
+// The handbook (AXEN_Member_Handbook.pdf) is the authority when it and the 2019 mockups disagree.
+// Everything here is made up for the demo. There is no backend.
+
+export const MISSION = 'Creating a space where, collectively, we empower one another to achieve our dreams.';
+
+export const PRINCIPLES = [
+  ['Fun', 'Have a good time.'],
+  ['Self-reliant', 'To thine own self be true.'],
+  ['Kind', 'Live the Golden Rule. Serve.'],
+  ['Curious', 'Know that you know nothing.'],
+  ['Proactive', 'Value process and outcome. Celebrate both.'],
+  ['Integral', 'Be your word.'],
+  ['Accountable', 'Your fault or not, it’s on you.'],
+  ['Honest', 'A gift to give and receive.'],
+  ['Flexible', 'Do what works.'],
+  ['Visionary', 'Today’s dreamers build tomorrow.'],
+];
+
+export const MONTHS = [
+  ['Jan', 'Health', 'Any health goal, one day to one year.'],
+  ['Feb', 'Relationships', 'Friends, family, romance.'],
+  ['Mar', 'Skill', '20 hours to basic proficiency.'],
+  ['Apr', '30-Day Challenge', 'Do or abstain, 30 days straight.'],
+  ['May', 'Creativity', 'Play. Make something.'],
+  ['Jun', 'Dream', 'Act on your biggest dream.'],
+  ['Jul', 'Financial', 'Start or finish a money goal.'],
+  ['Aug', 'One Day', 'Pick it. Finish it in a day.'],
+  ['Sep', '30-Day Challenge', 'A new habit, 30 days straight.'],
+  ['Oct', 'Fear', 'Do what scares you.'],
+  ['Nov', 'Wildcard', 'Anything goes.'],
+  ['Dec', 'Unity', 'A goal together, as a club.'],
+];
+
+export const GOAL_TYPES = {
+  dream:   { label: 'Dream',   what: 'Your life’s primary goal.',            rule: 'Write it. Share it. Break it into years.' },
+  yearly:  { label: 'Yearly',  what: 'Your AXEN Goal for this year.',        rule: 'Done by Dec 31. Feeds the Dream.' },
+  monthly: { label: 'Monthly', what: 'A themed goal from your Life List.',   rule: 'Builds momentum.' },
+  item:    { label: 'Weekly',  what: 'Your AXEN Item: one step of the Yearly goal.', rule: 'Can’t fail. You flearn or foid.' },
+  habit:   { label: 'Daily',   what: 'A habit. Meditate, read, journal, floss.', rule: '5 minutes. Every day.' },
+};
+
+export const OUTCOMES = {
+  done:   { label: 'Done',    hint: 'You did it.' },
+  flearn: { label: 'Flearned', hint: 'Failure + learning. It counts.' },
+  foid:   { label: 'Foided',  hint: 'Failure by avoiding. Make the next one smaller.' },
+};
+
+export const CATEGORIES = {
+  adventure: 'Adventure',
+  business:  'Business',
+  health:    'Health',
+  skills:    'New skills',
+  people:    'Relationships',
+  creative:  'Creative',
+  money:     'Financial',
+  growth:    'Personal growth',
+};
+
+// The five Levels. "gate" is the milestone you must finish to advance.
+export const LEVELS = [
+  {
+    n: 1, roman: 'I', name: 'Dreams', tag: 'navel gazing', desc: 'Map everything you want.', gate: '150 Life List',
+    quote: ['The dreamers of the day are dangerous men, for they may act their dream with open eyes, to make it possible.', 'T.E. Lawrence'],
+    milestones: [
+      { name: 'Life List', gate: true, about: 'Your bucket list: what you’d do with unlimited time, money and ability.', do: 'Write 150 Life Goals. Pick your Monthly Goals from them.', source: 'John Goddard’s Life List' },
+      { name: 'Three Questions', about: 'Five lifetimes: what is each one? You’re a billionaire who keeps working. At what? Your ideal day, five years out.', do: 'Answer all three. Share an excerpt in circle.' },
+      { name: '10,000 Miles', about: 'No shortcuts. Just tools and process.', watch: '“Don’t Eat the Marshmallow” (Joachim de Posada) · “The Power of Belief” (Eduardo Briceño)', do: 'Discuss where you eat the marshmallow early, and where your mindset is fixed.' },
+      { name: 'Show Up', about: '“80% of success is showing up.” (Woody Allen)', do: 'Attend 5 meetings. Serve as Time Keeper and Scribe.' },
+      { name: 'Failure Club', about: 'To speed up success, speed up failure. Go in expecting to fail, and try anyway.', do: 'Fail at something bold: ask for a discount, ask a stranger for $1, or let your circle pick.', source: 'Rejection Therapy' },
+    ],
+  },
+  {
+    n: 2, roman: 'II', name: 'Tools', tag: 'what makes us better than most monkeys', desc: 'Build better goals and systems.', gate: 'SMART Goal',
+    quote: ['Amateurs sit and wait for inspiration, the rest of us just get up and go to work.', 'Stephen King'],
+    milestones: [
+      { name: 'Start With Why', about: 'Skip the polite answer. Ask “why?” 5–10 times until you hit the real one.', watch: '“Start With Why” (Simon Sinek)', do: 'Define your Why, How, What. Share it.' },
+      { name: 'Personality Type', about: 'Not gospel: a shared language. Lighten up and have fun.', do: 'Take a free Myers-Briggs-style test (about 15 minutes). Share your type.' },
+      { name: 'SMART Goal', gate: true, about: 'Turn your dream into a goal you can discuss and track.', do: 'Complete the SMART worksheet. Refine it with your circle. Recite it at every meeting.' },
+      { name: 'Be Proactive', about: 'Focus where you have control.', source: 'The 7 Habits of Highly Effective People (Stephen Covey)', do: 'Map your Circle of Influence vs. Circle of Concern.' },
+      { name: 'The Obstacle Is the Way', about: '“What stands in the way becomes the way.” (Marcus Aurelius)', source: 'The Obstacle Is the Way (Ryan Holiday)', do: 'List 20+ obstacles to your goal. Keep it: each one is a springboard.' },
+    ],
+  },
+  {
+    n: 3, roman: 'III', name: 'Leverage', tag: 'how to be lazy and still do stuff', desc: 'People multiply effort.', gate: 'Mentor / Team',
+    quote: ['Give me a place to stand, and a lever long enough, and I will move the world.', 'Archimedes'],
+    milestones: [
+      { name: 'Mentor / Team', gate: true, about: 'People are the ultimate lever.', do: 'Find a mentor or team. Form Accountability Buddies: you + 2 members who check in weekly.' },
+      { name: 'Divergent Thinking', about: 'You’ll never have all the information, so explore every route.', do: 'Write 30+ ways to reach your outcome. Get creative.' },
+      { name: 'First Things First', about: 'Set your own priorities before the world sets them for you.', watch: '“Big Rocks” and “First Things First” (Stephen Covey)', do: 'Sort your full to-do list into the Urgent / Important quadrants. Name your big rocks.' },
+      { name: 'Pareto Principle', about: '80% of results come from 20% of causes. Less is more.', source: 'The ONE Thing (Gary Keller)', do: 'Share: what one thing makes everything else easier or unnecessary?' },
+      { name: 'Compound Effect', about: 'Easy to do, easy not to do. Small choices compound, for better or worse.', source: 'The Slight Edge (Jeff Olson)', do: 'Share: what tiny daily choice pays off big later?' },
+    ],
+  },
+  {
+    n: 4, roman: 'IV', name: 'Identity', tag: 'incense, cacao, a little woo woo', desc: 'Face what keeps you stuck.', gate: 'AXEN Profile',
+    quote: ['The unexamined life is not worth living.', 'Socrates'],
+    milestones: [
+      { name: 'AXEN Profile', gate: true, about: 'Surface the drives competing with your goals: biology, upbringing, beliefs, culture.', source: 'Immunity to Change (Robert Kegan & Lisa Laskow Lahey)', do: 'Complete the profile worksheet (ask a Facilitator). Do the book’s exercises.' },
+      { name: 'Your Story', about: 'What’s your critical flaw: the outcome you keep choosing? How will you beat it?', do: 'Storyboard your hero’s journey with the Pixar story method. Share it.' },
+      { name: 'Vision Board', about: 'Images and words of the life you’re building.', do: 'Make one. Present it. Hang it where you’ll see it daily.' },
+    ],
+  },
+  {
+    n: 5, roman: 'V', name: 'Purpose', tag: 'who are you, really?', desc: 'Name your legacy.', gate: 'Living Eulogy',
+    quote: ['When I’m old and dying, I plan to look back on my life and say, ‘wow, that was an adventure,’ not, ‘wow, I sure felt safe.’', 'Tom Preston-Werner'],
+    milestones: [
+      { name: 'Living Eulogy', gate: true, about: 'You lived to 100+. What’s your legacy?', source: 'Tuesdays with Morrie (Mitch Albom) · The Last Lecture (Randy Pausch)', do: 'Write it. Share it.' },
+      { name: 'Share Your Life List', do: 'Read all 150+ goals aloud, to AXEN or loved ones.' },
+      { name: 'Lead an AXEN', do: 'Lead a meeting with your own exercise. Or start a new AXEN with fellow Level V members.' },
+    ],
+  },
+];
+
+// ---- The sample member ------------------------------------------------------
+
+const LIFE_LIST = [
+  // [text, category, done]
+  ['Open my own bakery-café', 'business', false],
+  ['Swim with dolphins', 'adventure', false],
+  ['Go skydiving', 'adventure', false],
+  ['Run a 5K', 'health', true],
+  ['Learn conversational Spanish', 'skills', false],
+  ['Visit my grandmother’s town in Puerto Rico', 'people', true],
+  ['Bake a three-tier wedding cake', 'creative', false],
+  ['Sell bread at a farmers market', 'business', true],
+  ['Take a pastry course in Paris', 'skills', false],
+  ['Write a family cookbook', 'creative', false],
+  ['Save six months of expenses', 'money', false],
+  ['Learn to make croissants from scratch', 'skills', true],
+  ['See the Northern Lights', 'adventure', false],
+  ['Hike part of the Appalachian Trail', 'adventure', false],
+  ['Sing at an open mic night', 'growth', true],
+  ['Host a dinner for 20 people', 'people', true],
+  ['Get my food handler certificate', 'business', true],
+  ['Learn to surf', 'adventure', false],
+  ['Read 25 books in a year', 'growth', false],
+  ['Volunteer at a food bank every month for a year', 'people', false],
+  ['Teach a kids’ baking class', 'people', false],
+  ['Pay off my car', 'money', true],
+  ['Do a 30-day no-sugar challenge', 'health', true],
+  ['Learn to play the ukulele', 'skills', false],
+  ['Go on a silent meditation retreat', 'growth', false],
+  ['Travel to Japan', 'adventure', false],
+  ['Build a website for my bakery', 'business', false],
+  ['Run a half marathon', 'health', false],
+  ['Grow my own herbs and tomatoes', 'creative', true],
+  ['Take my parents on a cruise', 'people', false],
+  ['Write a business plan', 'business', false],
+  ['Learn basic bookkeeping', 'money', false],
+  ['Take a pottery class', 'creative', false],
+  ['Ride in a hot air balloon', 'adventure', false],
+  ['Go one month without social media', 'growth', false],
+  ['Make a vision board', 'growth', false],
+  ['Bake 100 loaves in one weekend', 'business', false],
+  ['Get a commercial kitchen rental', 'business', false],
+  ['Learn to dance salsa', 'skills', false],
+  ['Visit every Florida state park', 'adventure', false],
+  ['Write letters to five people who changed my life', 'people', false],
+  ['Hold a plank for 3 minutes', 'health', false],
+  ['Open a business savings account', 'money', true],
+  ['Photograph my bakes for a portfolio', 'creative', false],
+  ['Win a baking competition', 'creative', false],
+  ['Mentor someone starting a business', 'people', false],
+  ['Kayak through the mangroves', 'adventure', true],
+  ['Learn to make pan dulce like my abuela', 'skills', false],
+  ['Give a 5-minute talk to a room of strangers', 'growth', false],
+  ['Invest in an index fund', 'money', false],
+  ['Sleep under the stars in the desert', 'adventure', false],
+  ['Do a handstand', 'health', false],
+  ['Start a supper club with friends', 'people', false],
+  ['Make my own sourdough starter and keep it alive a year', 'creative', true],
+  ['Learn to drive a stick shift', 'skills', false],
+  ['Donate a month of bread to a shelter', 'people', false],
+  ['Get a bakery logo designed', 'business', false],
+  ['Meditate every day for 100 days', 'health', false],
+  ['Go to a cooking school in Italy', 'skills', false],
+  ['Take a solo trip', 'adventure', false],
+  ['Read my Life List aloud to my family', 'growth', false],
+  ['Hire my first employee', 'business', false],
+];
+
+const MONTHLY = [
+  // [goal, outcome for past months]
+  ['Walk 10,000 steps a day for a week', 'done'],
+  ['Call my sister every Sunday', 'done'],
+  ['20 hours of cake decorating practice', 'flearn'],
+  ['No takeout for 30 days', 'done'],
+  ['Design a first bakery logo', 'done'],
+  ['Bake for a pop-up at a friend’s café', 'done'],
+  ['Open a business savings account', 'done'],
+  ['Repaint the kitchen in one day', 'foid'],
+  ['Journal 5 minutes every day', 'done'],
+  ['Sing at an open mic night', 'done'],
+  ['Learn to make croissants from scratch', 'done'],
+  ['Club bake sale for the toy drive', null],
+];
+
+const HISTORY = [
+  // newest first: [text, outcome, note]
+  ['Bake 40 loaves for Saturday’s market', 'done', 'Sold out by 11am.'],
+  ['Ask the market manager for a corner booth', 'flearn', 'She said no, but the booth list opens in March. I’m on it.'],
+  ['Draft the menu section of my business plan', 'foid', 'Avoided it all week. Breaking it into smaller pieces.'],
+  ['Price out three commercial kitchen rentals', 'done', 'Cheapest is $22/hour, nights only.'],
+  ['Ask a stranger for $1 (Failure Club)', 'flearn', 'Got a no, then a yes on the second try!'],
+  ['Test two new recipes and get feedback from 5 people', 'done', 'Guava rolls won.'],
+  ['Write my Why, How, What', 'done', ''],
+  ['Serve as Scribe for my circle', 'done', ''],
+  ['Write 20 more Life List goals', 'done', 'Up to 62.'],
+  ['Get price quotes for a stand mixer', 'done', ''],
+];
+
+// Levels progress: done milestones as "level-index" (0-based index within the level).
+const MILESTONES_DONE = ['1-0', '1-1', '1-2', '1-3', '1-4', '2-0', '2-1'];
+
+// Local calendar day as YYYY-MM-DD (toISOString would shift evening times to the next UTC day).
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export function seed(now = new Date()) {
+  const year = now.getFullYear();
+  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+  // History dates: one per past weekly meeting.
+  const lastMeeting = previousMeeting(now);
+  const history = HISTORY.map(([text, outcome, note], i) => {
+    const d = new Date(lastMeeting); d.setDate(d.getDate() - 7 * (i + 1));
+    return { text, outcome, note, week: isoDay(d) };
+  });
+  return {
+    version: 1,
+    member: {
+      name: 'Maya Torres',
+      city: 'Fort Lauderdale, FL',
+      since: `${year}-08-04`,
+      bio: 'Pastry nerd, big sister, early riser. I bake for everyone I love and I want to do it for a living.',
+      why: 'I want a place where my neighbors feel at home, the way I felt in my grandmother’s kitchen.',
+      how: 'By baking honest food and opening my doors to the community.',
+      what: 'A bakery-café that doubles as a neighborhood gathering place.',
+      type: 'ENFP',
+      typeName: 'Campaigner',
+      circle: 'Circle 3',
+      meetingsAttended: 18,
+      roles: { 'Time Keeper': 3, 'Scribe': 2, 'Accountability Caller': 1 },
+      nextRole: 'Scribe',
+    },
+    dream: {
+      text: 'I own a bakery-café that feeds my neighborhood and brings people together.',
+      years: [
+        [year, 'Sell at the farmers market and write my business plan.'],
+        [year + 1, 'Rent a commercial kitchen and take catering orders.'],
+        [year + 2, 'Run a weekend pop-up with a loyal customer list.'],
+        [year + 3, 'Sign a lease and open the doors.'],
+      ],
+    },
+    yearly: {
+      text: 'I sell my bread at the Saturday farmers market 24 times and finish my bakery business plan by Dec 31.',
+      metric: { label: 'Market days', done: 17, target: 24 },
+      smart: {
+        S: 'Sell bread at the Saturday farmers market and write a full business plan.',
+        M: '24 market days. 8 business plan sections.',
+        A: 'I bake Friday nights. I write the plan Sunday mornings, one section at a time.',
+        R: 'Proof that people will pay for my bread, and a plan a bank would read.',
+        T: `Done by December 31, ${year}.`,
+      },
+      woop: {
+        W: 'Make my bakery real, not just a someday dream.',
+        O1: 'Regular customers who ask for me by name, and a plan I’m proud of.',
+        O2: 'I put off the paperwork parts because they scare me.',
+        P: 'When I want to avoid the plan, I set a 25-minute timer and write one paragraph.',
+      },
+      log: [
+        { date: isoDay(daysAgo(now, 2)), text: 'Market day 17: sold 38 loaves.' },
+        { date: isoDay(daysAgo(now, 9)), text: 'Market day 16: rain, sold 20.' },
+        { date: isoDay(daysAgo(now, 16)), text: 'Business plan: finished the pricing section (5 of 8).' },
+      ],
+    },
+    item: {
+      text: 'Email three café owners and ask each for a 20-minute coffee chat.',
+      set: isoDay(lastMeeting),
+      outcome: null,
+      note: '',
+    },
+    history,
+    habit: { text: 'Journal for 5 minutes', streak: 12, lastDone: isoDay(yesterday) },
+    monthly: MONTHLY.map(([goal, outcome]) => ({ goal, outcome })),
+    lifelist: LIFE_LIST.map(([text, cat, done], i) => ({ id: i + 1, text, cat, done })),
+    levels: { current: 2, done: MILESTONES_DONE.slice() },
+  };
+}
+
+function daysAgo(now, n) { const d = new Date(now); d.setDate(d.getDate() - n); return d; }
+
+// Weekly meetings are on Tuesdays at 7pm in this demo.
+export const MEETING_DAY = 2;
+export const MEETING_HOUR = 19;
+
+export function nextMeeting(now = new Date()) {
+  const d = new Date(now);
+  d.setHours(MEETING_HOUR, 0, 0, 0);
+  let add = (MEETING_DAY - d.getDay() + 7) % 7;
+  // A meeting lasts 90 minutes: after that it's next week's.
+  if (add === 0 && now.getTime() > d.getTime() + 90 * 60 * 1000) add = 7;
+  d.setDate(d.getDate() + add);
+  return d;
+}
+
+export function previousMeeting(now = new Date()) {
+  const d = nextMeeting(now);
+  d.setDate(d.getDate() - 7);
+  return d;
+}

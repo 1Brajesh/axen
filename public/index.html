@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AXEN prototype · pick a style</title>
+<meta name="description" content="A clickable AXEN app prototype in three styles, for Facilitator feedback. Sample data only.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#DD0419">
+<link rel="icon" href="/a/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/a/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/start.css">
+</head>
+<body>
+<main>
+  <header class="head">
+    <span class="wordmark" role="img" aria-label="AXEN"></span>
+    <p class="tagline">a get things done kind of club</p>
+  </header>
+
+  <section class="intro">
+    <p class="eyebrow">App prototype</p>
+    <h1>Pick a style</h1>
+    <p>Same app, three looks. Each one has the same screens and the same sample member, Maya. Tap around as if she were you: report her AXEN Item, log progress, tick off her Life List, check her Levels.</p>
+    <p class="small">This is a demo. Nothing is real and nothing you type leaves your phone.</p>
+  </section>
+
+  <ol class="versions">
+    <li>
+      <a class="v v-a" href="/a/">
+        <span class="swatch"><i></i><i></i><i></i></span>
+        <span class="v-body"><b>A · Classic</b><span>Red header bars and white cards. Based on the 2019 app designs.</span></span>
+        <span class="go">Open</span>
+      </a>
+    </li>
+    <li>
+      <a class="v v-b" href="/b/">
+        <span class="swatch"><i></i><i></i><i></i></span>
+        <span class="v-body"><b>B · Handbook</b><span>White pages, bold condensed type, thin rules. Like the member handbook.</span></span>
+        <span class="go">Open</span>
+      </a>
+    </li>
+    <li>
+      <a class="v v-c" href="/c/">
+        <span class="swatch"><i></i><i></i><i></i></span>
+        <span class="v-body"><b>C · The Climb</b><span>Dark and energetic. Levels are a path up the mountain.</span></span>
+        <span class="go">Open</span>
+      </a>
+    </li>
+  </ol>
+
+  <section class="install">
+    <h2>Put it on your home screen</h2>
+    <p><b>iPhone:</b> open a version in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+    <p><b>Android:</b> open a version in Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p>
+    <p>You can install all three. They show up as AXEN A, AXEN B and AXEN C. Inside any version, the small letter tag in the corner switches between them.</p>
+  </section>
+
+  <footer>
+    <p>Action + the Zen of that action = <b>AXEN</b></p>
+    <p>See you on the mountaintop.</p>
+  </footer>
+</main>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

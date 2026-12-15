@@ -1,0 +1,11 @@
+name = "axen"
+compatibility_date = "2025-02-14"
+account_id = "fcbb81142a6284761f55fc7b89c9f26d"
+workers_dev = true
+routes = [{ pattern = "axen.brajesh.com", custom_domain = true }]
+
+# The prototype is all static files in public/. No Worker code, no data stored on a server.
+[assets]
+directory = "./public"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

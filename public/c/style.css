@@ -1,0 +1,100 @@
+/* C · The Climb: dark and bold. Red-to-orange energy (from the 2019 timer screen), and Levels as a path up the mountain. */
+:root {
+  --bg: #0f1012;
+  --surface: #1a1b1f;
+  --surface-2: #2a2b31;
+  --text: #f4f4f6;
+  --muted: #9c9ca6;
+  --line: #2c2d33;
+  --accent: #ff2338;
+  --accent-2: #ff7a1a;
+  --on-accent: #fff;
+  --top-bg: rgba(15,16,18,.86);
+  --top-ink: #f4f4f6;
+  --tab-bg: rgba(20,21,24,.94);
+  --tab-ink: #74747e;
+  --tab-active: #fff;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --done: #2fd47c;
+  --flearn: #ffb020;
+  --foid: #74747e;
+  color-scheme: dark;
+}
+
+#top { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+#tabs { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+#tabs a.active .ic { color: var(--accent); filter: drop-shadow(0 0 6px rgba(255,35,56,.6)); }
+.wordmark { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+.card, .rung a, .history li, .months button, .lvl a, .milestones li, .stats-4, .life, .acro > div { border: 1px solid var(--line); }
+.acro { background: transparent; gap: 8px; border-radius: 0; overflow: visible; }
+.acro > div { border-radius: var(--radius); }
+
+/* Gradient numbers. */
+.big, .stat b, .streak b, .lvl-big, .hello-title {
+  background: linear-gradient(100deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hello-title { font-size: 56px; }
+.streak { color: var(--accent-2); }
+.btn-primary { background: linear-gradient(100deg, var(--accent), var(--accent-2)); box-shadow: 0 6px 20px rgba(255,35,56,.3); }
+.btn-ghost { background: var(--surface-2); }
+.dot.on, .cell.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.mm-done { background: var(--done); color: #0f1012; }
+
+/* The AXEN Item is the hero card: it's what you report on. */
+.card-item { background: linear-gradient(140deg, #e3021a 0%, #ff4a1c 60%, #ff8a1a 100%); border: 0; color: #fff; box-shadow: 0 14px 40px rgba(255,50,30,.28); }
+.card-item .eyebrow, .card-item .meta, .card-item .label, .card-item .hint, .card-item .note { color: rgba(255,255,255,.85); }
+.card-item .btn-outcome { color: #fff; border-color: rgba(255,255,255,.7); background: rgba(0,0,0,.12); }
+.card-item .btn-primary { background: #fff; color: #e3021a; box-shadow: none; }
+.card-item .chip { background: rgba(255,255,255,.95); }
+
+.meeting-date { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+.meeting-date span { color: var(--accent); }
+
+/* Profile: glowing ring. */
+.hero { padding-top: 18px; background: radial-gradient(60% 60% at 50% 30%, rgba(255,35,56,.22), transparent 70%); }
+.avatar { width: 124px; height: 124px; background: conic-gradient(var(--accent), var(--accent-2) calc(var(--p) * 1turn), var(--surface-2) 0); box-shadow: 0 0 40px rgba(255,35,56,.25); }
+.avatar span { width: 110px; height: 110px; background: var(--surface); color: var(--text); border-color: var(--bg); font-size: 44px; }
+.badge { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
+
+/* Levels: a zig-zag path up to the summit (Level V at the top). */
+.levels { display: flex; flex-direction: column-reverse; gap: 22px; position: relative; padding: 92px 0 8px; }
+.levels::before { content: ''; position: absolute; left: 50%; top: 70px; bottom: 30px; border-left: 2px dashed var(--surface-2); }
+.levels::after {
+  content: ''; position: absolute; top: 0; left: 50%; width: 150px; height: 74px; transform: translateX(-50%);
+  background: linear-gradient(180deg, #fff 0 18%, var(--accent) 18%, var(--accent-2));
+  clip-path: polygon(0 100%, 34% 30%, 46% 48%, 62% 0, 100% 100%);
+  filter: drop-shadow(0 0 20px rgba(255,35,56,.4));
+}
+.lvl { position: relative; width: 84%; }
+.lvl:nth-child(odd) { align-self: flex-start; }
+.lvl:nth-child(even) { align-self: flex-end; }
+.lvl a { background: var(--surface); }
+.lvl.is-current a { border-color: transparent; box-shadow: 0 0 0 2px var(--accent), 0 0 30px rgba(255,35,56,.35); }
+.lvl.is-done a { border-color: color-mix(in srgb, var(--done) 40%, var(--line)); }
+.lvl.is-done .lvl-num { color: var(--done); }
+/* Fade the card's contents, not the card, so the dashed path doesn't show through. */
+.lvl.is-locked { opacity: 1; }
+.lvl.is-locked a > * { opacity: .45; }
+.lvl { z-index: 1; }
+
+.ladder { position: relative; }
+.rung a { border-left: 4px solid var(--accent); }
+.rung-dream a { border-left-color: #fff; }
+.rung-yearly a { border-left-color: #ff2338; }
+.rung-monthly a { border-left-color: #ff4a1c; }
+.rung-item a { border-left-color: #ff6a1a; }
+.rung-habit a { border-left-color: #ff8a1a; }
+
+.tick .ic, .tick b { border-color: #3a3b42; }
+.is-done > .tick .ic { background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.tag { color: #7d7d88; }
+.seg { background: var(--surface); }
+.seg button[aria-selected="true"] { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
+
+.field input, .field textarea, .field select { background: var(--surface); }
+.sheet { background: #17181b; border-top: 1px solid var(--line); }
+.scrim { background: rgba(0,0,0,.65); }
+.toast { background: #fff; color: #0f1012; }
+.hi5-inner { background: linear-gradient(140deg, #e3021a, #ff8a1a); }

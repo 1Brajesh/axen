@@ -1,0 +1,879 @@
+// AXEN prototype app. One app, three styles: each version's index.html sets
+// <html data-version="a|b|c"> and loads its own style.css. The screens are the same.
+import {
+  MISSION, PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS,
+  seed, nextMeeting,
+} from './data.js';
+
+const VERSION = document.documentElement.dataset.version || 'a';
+const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb' };
+const KEY = `axen-demo-${VERSION}`;
+
+// ---- State (saved on this phone only) ---------------------------------------
+
+let S = load();
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.version === 1) return s;
+  } catch (e) { /* fall through to a fresh demo */ }
+  return seed();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function reset() { localStorage.removeItem(KEY); S = seed(); save(); }
+
+// ---- Helpers ----------------------------------------------------------------
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (sel, root = document) => root.querySelector(sel);
+const today = () => new Date();
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseDay = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmt = (d, opts) => new Intl.DateTimeFormat('en-US', opts).format(typeof d === 'string' ? parseDay(d) : d);
+const shortDate = (d) => fmt(d, { month: 'short', day: 'numeric' });
+const pct = (a, b) => Math.max(0, Math.min(100, Math.round((a / b) * 100)));
+const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+const firstName = () => S.member.name.split(/\s+/)[0] || 'there';
+const monthIdx = () => today().getMonth();
+const daysLeftInYear = () => {
+  const t = today(); const end = new Date(t.getFullYear(), 11, 31);
+  return Math.max(0, Math.round((end - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5));
+};
+
+const ICON = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  goals: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  list: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="m15 6-6 6 6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1 2.6 2 3 .3-3-.5-5.5.5-8z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  mountain: '<path d="m2 20 7-12 4 6 3-4 6 10z"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+};
+const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+// The AXEN "A": no crossbar, a bar beneath. Traced from the logo files.
+const MARK = '<svg class="mark" viewBox="0 0 281 589" aria-hidden="true"><path d="M110 0h61l110 498h-71L140 143 71 498H0z"/><rect x="71" y="522" width="139" height="67"/></svg>';
+
+const bar = (done, target, label = '') => `
+  <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemax="${target}" ${label ? `aria-label="${esc(label)}"` : ''}>
+    <span style="width:${pct(done, target)}%"></span>
+  </div>`;
+const chip = (outcome) => outcome ? `<span class="chip chip-${outcome}">${OUTCOMES[outcome].label}</span>` : '';
+
+// ---- Derived numbers --------------------------------------------------------
+
+function itemStats() {
+  const all = S.history.concat(S.item.outcome ? [S.item] : []);
+  const n = { done: 0, flearn: 0, foid: 0 };
+  all.forEach((h) => { if (n[h.outcome] !== undefined) n[h.outcome] += 1; });
+  return n;
+}
+function habitState() {
+  const t = isoDay(today());
+  const y = new Date(today()); y.setDate(y.getDate() - 1);
+  const doneToday = S.habit.lastDone === t;
+  const alive = doneToday || S.habit.lastDone === isoDay(y);
+  return { doneToday, streak: alive ? S.habit.streak : 0 };
+}
+function habitDays(n) {
+  // Which of the last n days were inside the current streak.
+  const { doneToday, streak } = habitState();
+  const out = [];
+  for (let i = n - 1; i >= 0; i -= 1) {
+    const d = new Date(today()); d.setDate(d.getDate() - i);
+    const offset = doneToday ? i : i - 1; // days back from the streak's last day
+    out.push({ d, on: offset >= 0 && offset < streak, today: i === 0 });
+  }
+  return out;
+}
+function lifeDone() { return S.lifelist.filter((x) => x.done).length; }
+function level() { return LEVELS[S.levels.current - 1]; }
+function levelProgress(n = S.levels.current) {
+  const L = LEVELS[n - 1];
+  const done = L.milestones.filter((_, i) => S.levels.done.includes(`${n}-${i}`)).length;
+  return { done, total: L.milestones.length };
+}
+function gateDone(n = S.levels.current) {
+  const i = LEVELS[n - 1].milestones.findIndex((m) => m.gate);
+  return S.levels.done.includes(`${n}-${i}`);
+}
+
+// ---- Shared pieces ----------------------------------------------------------
+
+function itemCard({ full = false } = {}) {
+  const it = S.item;
+  const set = it.set ? `Set ${fmt(it.set, { weekday: 'short', month: 'short', day: 'numeric' })}` : '';
+  const actions = it.outcome
+    ? `<div class="item-result">${chip(it.outcome)}${it.note ? `<p class="note">“${esc(it.note)}”</p>` : ''}</div>
+       <button class="btn btn-primary btn-block" data-act="next-item">${icon('plus')} Commit next week’s AXEN Item</button>`
+    : `<p class="label">How did it go?</p>
+       <div class="outcomes">
+         ${Object.entries(OUTCOMES).map(([k, o]) => `<button class="btn btn-outcome out-${k}" data-act="report" data-outcome="${k}">${o.label}</button>`).join('')}
+       </div>
+       ${full ? '<p class="hint">An AXEN Item can’t fail. You either do it, flearn (fail and learn), or foid (fail by avoiding).</p>' : ''}`;
+  return `
+  <article class="card card-item">
+    <p class="eyebrow">This week’s AXEN Item</p>
+    <p class="item-text">${esc(it.text)}</p>
+    <p class="meta">${icon('cal')} ${set}${set ? ' · ' : ''}report at your next meeting</p>
+    ${actions}
+  </article>`;
+}
+
+function habitCard() {
+  const { doneToday, streak } = habitState();
+  return `
+  <article class="card card-habit">
+    <a class="card-link" href="#/goal/habit">
+      <p class="eyebrow">Daily habit</p>
+      <p class="card-title">${esc(S.habit.text)}</p>
+    </a>
+    <div class="habit-row">
+      <div class="streak">${icon('flame')}<b>${streak}</b><span>day streak</span></div>
+      <button class="btn ${doneToday ? 'btn-done' : 'btn-primary'}" data-act="habit">${doneToday ? `${icon('check')} Done today` : 'Mark today done'}</button>
+    </div>
+    <div class="dots">${habitDays(7).map((x) => `<span class="dot ${x.on ? 'on' : ''} ${x.today ? 'today' : ''}" title="${shortDate(x.d)}">${fmt(x.d, { weekday: 'narrow' })}</span>`).join('')}</div>
+  </article>`;
+}
+
+function levelsList() {
+  return `<ol class="levels">${LEVELS.map((L) => {
+    const cur = S.levels.current;
+    const state = L.n < cur ? 'is-done' : L.n === cur ? 'is-current' : 'is-locked';
+    const p = levelProgress(L.n);
+    return `<li class="lvl ${state}" style="--i:${L.n}">
+      <a href="#/level/${L.n}">
+        <span class="lvl-num">${L.roman}</span>
+        <span class="lvl-body"><span class="lvl-name">${L.name}</span><span class="lvl-desc">${L.desc}</span>
+          ${L.n === cur ? `<span class="lvl-prog">${bar(p.done, p.total)}<small>${p.done} of ${p.total} milestones</small></span>` : ''}
+        </span>
+        <span class="lvl-gate"><small>${L.n < cur ? 'Passed' : 'Gate'}</small>${L.n < cur ? icon('check') : L.n > cur ? icon('lock') : ''}<span>${L.gate}</span></span>
+      </a>
+    </li>`;
+  }).join('')}</ol>`;
+}
+
+// ---- Screens ----------------------------------------------------------------
+// Each returns { title, body, tab, back?, action?, home? }.
+
+function homeScreen() {
+  const t = today();
+  const m = nextMeeting(t);
+  const days = Math.round((new Date(m.getFullYear(), m.getMonth(), m.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+  const when = days === 0 ? 'Tonight' : days === 1 ? 'Tomorrow' : fmt(m, { weekday: 'long' });
+  const y = S.yearly; const mi = monthIdx(); const mo = MONTHS[mi];
+  const pr = PRINCIPLES[Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5) % 10];
+  const L = level();
+  return {
+    tab: 'home', home: true, title: 'Home',
+    body: `
+    <section class="hello">
+      <p class="eyebrow">${fmt(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      <h1 class="hello-title">Hi, ${esc(firstName())}.</h1>
+      <p class="hello-sub"><a href="#/level/${L.n}">Level ${L.roman} · ${L.name}</a></p>
+    </section>
+
+    <article class="card card-meeting">
+      <div class="meeting-date"><span>${fmt(m, { month: 'short' })}</span><b>${m.getDate()}</b></div>
+      <div>
+        <p class="eyebrow">Next meeting</p>
+        <p class="card-title">${when}, 7:00 PM</p>
+        <p class="meta">${esc(S.member.circle)} · You’re the <b>${esc(S.member.nextRole)}</b></p>
+      </div>
+    </article>
+
+    ${itemCard()}
+
+    <a class="card card-link card-yearly" href="#/goal/yearly">
+      <p class="eyebrow">Yearly AXEN Goal · ${daysLeftInYear()} days left</p>
+      <p class="card-title">${esc(y.text)}</p>
+      ${bar(y.metric.done, y.metric.target, y.metric.label)}
+      <p class="meta"><b>${y.metric.done} of ${y.metric.target}</b> ${esc(y.metric.label.toLowerCase())}</p>
+    </a>
+
+    <a class="card card-link card-monthly" href="#/monthly">
+      <p class="eyebrow">${mo[0]} · ${mo[1]}</p>
+      <p class="card-title">${esc(S.monthly[mi].goal || 'Pick this month’s goal from your Life List')}</p>
+      <p class="meta">${mo[2]}</p>
+    </a>
+
+    ${habitCard()}
+
+    <a class="card card-link card-life" href="#/life">
+      <p class="eyebrow">Life List</p>
+      <p class="card-title"><b class="big">${S.lifelist.length}</b> of 150 goals written</p>
+      ${bar(S.lifelist.length, 150, 'Life List')}
+      <p class="meta">${lifeDone()} done so far</p>
+    </a>
+
+    <aside class="principle">
+      <p class="eyebrow">Principle of the day</p>
+      <p><b>${pr[0]}.</b> ${pr[1]}</p>
+    </aside>
+
+    <aside class="mission">
+      <p class="eyebrow">Our mission</p>
+      <p>${MISSION}</p>
+      <p class="formula">Action + the Zen of that action = <b>AXEN</b></p>
+    </aside>`,
+  };
+}
+
+function goalsScreen() {
+  const mi = monthIdx(); const n = itemStats(); const { streak } = habitState();
+  const rungs = [
+    ['dream', S.dream.text, 'Your north star'],
+    ['yearly', S.yearly.text, `${S.yearly.metric.done} of ${S.yearly.metric.target} ${S.yearly.metric.label.toLowerCase()}`],
+    ['monthly', S.monthly[mi].goal || 'Not set yet', `${MONTHS[mi][0]} · ${MONTHS[mi][1]}`],
+    ['item', S.item.text, S.item.outcome ? OUTCOMES[S.item.outcome].label : 'Due at next meeting'],
+    ['habit', S.habit.text, `${streak} day streak`],
+  ];
+  return {
+    tab: 'goals', title: 'Goals', sub: 'from dream to daily',
+    body: `
+    <ol class="ladder">
+      ${rungs.map(([k, text, meta]) => `
+      <li class="rung rung-${k}">
+        <a href="${k === 'monthly' ? '#/monthly' : `#/goal/${k}`}">
+          <span class="rung-type">${GOAL_TYPES[k].label}</span>
+          <span class="rung-text">${esc(text)}</span>
+          <span class="rung-meta">${esc(meta)}</span>
+          ${icon('right', 'chev')}
+        </a>
+      </li>`).join('')}
+    </ol>
+
+    <h2 class="section">AXEN Item record</h2>
+    <a class="card card-link stats" href="#/history">
+      <div class="stat"><b>${n.done}</b><span>Done</span></div>
+      <div class="stat"><b>${n.flearn}</b><span>Flearned</span></div>
+      <div class="stat"><b>${n.foid}</b><span>Foided</span></div>
+      ${icon('right', 'chev')}
+    </a>
+
+    <h2 class="section">Monthly goals</h2>
+    <a class="card card-link" href="#/monthly">
+      <p class="eyebrow">${S.monthly.filter((m) => m.outcome === 'done').length} of 12 done this year</p>
+      <div class="months-mini">${MONTHS.map((m, i) => `<span class="mm ${S.monthly[i].outcome ? `mm-${S.monthly[i].outcome}` : ''} ${i === mi ? 'mm-now' : ''}">${m[0][0]}</span>`).join('')}</div>
+    </a>`,
+  };
+}
+
+function dreamScreen() {
+  const m = S.member;
+  return {
+    tab: 'goals', title: 'Dream', back: '#/goals',
+    body: `
+    <section class="lead">
+      <p class="eyebrow">${GOAL_TYPES.dream.what}</p>
+      <p class="statement">${esc(S.dream.text)}</p>
+      <p class="hint">${GOAL_TYPES.dream.rule}</p>
+    </section>
+    <h2 class="section">Broken into years</h2>
+    <ol class="timeline">
+      ${S.dream.years.map(([yr, t], i) => `<li class="${i === 0 ? 'now' : ''}"><b>${yr}</b><span>${esc(t)}</span></li>`).join('')}
+    </ol>
+    <h2 class="section">Why · How · What</h2>
+    <dl class="whw">
+      <div><dt>Why</dt><dd>${esc(m.why)}</dd></div>
+      <div><dt>How</dt><dd>${esc(m.how)}</dd></div>
+      <div><dt>What</dt><dd>${esc(m.what)}</dd></div>
+    </dl>`,
+  };
+}
+
+function yearlyScreen() {
+  const y = S.yearly; const yr = today().getFullYear();
+  const SM = { S: 'Specific', M: 'Measurable', A: 'Actionable', R: 'Result-driven', T: 'Time-bound' };
+  const WO = { W: 'Wish', O1: 'Outcome', O2: 'Obstacle', P: 'Plan' };
+  return {
+    tab: 'goals', title: 'Yearly AXEN Goal', back: '#/goals', action: { href: '#/goal/yearly/edit', icon: 'edit', label: 'Edit worksheet' },
+    body: `
+    <section class="lead">
+      <p class="eyebrow">${yr} · ${daysLeftInYear()} days left</p>
+      <p class="statement">${esc(y.text)}</p>
+    </section>
+
+    <article class="card card-metric">
+      <div class="metric-top"><b class="big">${y.metric.done}</b><span>of ${y.metric.target} ${esc(y.metric.label.toLowerCase())}</span></div>
+      ${bar(y.metric.done, y.metric.target, y.metric.label)}
+      <button class="btn btn-primary btn-block" data-act="log-metric">${icon('plus')} Log one</button>
+    </article>
+
+    <h2 class="section">AXEN Goal check</h2>
+    <ul class="checks">
+      <li>${icon('check')} Positive, present tense</li>
+      <li>${icon('check')} SMART</li>
+      <li>${icon('check')} An action in my control, not just an outcome</li>
+      <li>${icon('check')} Ends Dec 31</li>
+    </ul>
+
+    <h2 class="section">SMART</h2>
+    <dl class="acro">${Object.entries(SM).map(([k, l]) => `<div><dt><b>${k}</b><span>${l}</span></dt><dd>${esc(y.smart[k])}</dd></div>`).join('')}</dl>
+
+    <h2 class="section">WOOP</h2>
+    <dl class="acro">${Object.entries(WO).map(([k, l]) => `<div><dt><b>${k[0]}</b><span>${l}</span></dt><dd>${esc(y.woop[k])}</dd></div>`).join('')}</dl>
+
+    <h2 class="section">Progress log</h2>
+    <ul class="log">${y.log.map((l) => `<li><time>${shortDate(l.date)}</time><span>${esc(l.text)}</span></li>`).join('')}</ul>
+
+    <h2 class="section">Stuck? Find the break</h2>
+    <p class="hint">No progress means one step is failing.</p>
+    <dl class="acro steps">
+      <div><dt><b>S</b><span>Situation</span></dt><dd>Is your environment in the way?</dd></div>
+      <div><dt><b>T</b><span>Technique</span></dt><dd>Is the method working?</dd></div>
+      <div><dt><b>E</b><span>Execute</span></dt><dd>Are you actually doing it?</dd></div>
+      <div><dt><b>P</b><span>Product</span></dt><dd>Is the result on target and on pace?</dd></div>
+      <div><dt><b>S</b><span>Study</span></dt><dd>What’s working, what isn’t? Loop back until refined.</dd></div>
+    </dl>`,
+  };
+}
+
+function yearlyEditScreen() {
+  const y = S.yearly;
+  const f = (name, label, value, rows = 2) => `<label class="field"><span>${label}</span><textarea name="${name}" rows="${rows}">${esc(value)}</textarea></label>`;
+  return {
+    tab: 'goals', title: 'WOOP + SMART', back: '#/goal/yearly',
+    body: `
+    <form class="form" data-form="yearly">
+      <p class="hint">Map it, then define it. Write your goal positive, present tense, and in your control.</p>
+      <h2 class="section">WOOP</h2>
+      ${f('W', 'Wish', y.woop.W)}${f('O1', 'Outcome', y.woop.O1)}${f('O2', 'Obstacle', y.woop.O2)}${f('P', 'Plan', y.woop.P)}
+      <h2 class="section">SMART</h2>
+      ${f('S', 'Specific', y.smart.S)}${f('M', 'Measurable', y.smart.M)}${f('A', 'Actionable', y.smart.A)}${f('R', 'Result-driven', y.smart.R)}${f('T', 'Time-bound', y.smart.T)}
+      <h2 class="section">My SMART goal</h2>
+      ${f('text', 'The goal, as I recite it at meetings', y.text, 3)}
+      <div class="row2">
+        <label class="field"><span>I track</span><input name="label" value="${esc(y.metric.label)}"></label>
+        <label class="field"><span>Target</span><input name="target" type="number" min="1" value="${y.metric.target}"></label>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Save worksheet</button>
+    </form>`,
+  };
+}
+
+function itemScreen() {
+  return {
+    tab: 'goals', title: 'AXEN Item', back: '#/goals',
+    body: `
+    <p class="hint lead-hint">${GOAL_TYPES.item.what} Proactive, in your control, stated positively.</p>
+    ${itemCard({ full: true })}
+    <h2 class="section">Recent items</h2>
+    ${historyList(S.history.slice(0, 3))}
+    <a class="btn btn-ghost btn-block" href="#/history">See all ${S.history.length} items</a>`,
+  };
+}
+
+function historyList(list) {
+  return `<ul class="history">${list.map((h) => `
+    <li class="h-${h.outcome}">
+      <div class="h-top"><time>Week of ${shortDate(h.week)}</time>${chip(h.outcome)}</div>
+      <p class="h-text">${esc(h.text)}</p>
+      ${h.note ? `<p class="note">${esc(h.note)}</p>` : ''}
+    </li>`).join('')}</ul>`;
+}
+
+function historyScreen() {
+  const n = itemStats();
+  return {
+    tab: 'goals', title: 'AXEN Item record', back: '#/goals',
+    body: `
+    <div class="card stats">
+      <div class="stat"><b>${n.done}</b><span>Done</span></div>
+      <div class="stat"><b>${n.flearn}</b><span>Flearned</span></div>
+      <div class="stat"><b>${n.foid}</b><span>Foided</span></div>
+    </div>
+    <p class="hint">Your Scribe records every AXEN Item. Failure is an outcome. It’s where learning happens.</p>
+    ${historyList(S.history)}`,
+  };
+}
+
+function habitScreen() {
+  const { doneToday, streak } = habitState();
+  const days = habitDays(28);
+  return {
+    tab: 'goals', title: 'Daily habit', back: '#/goals', action: { act: 'edit-habit', icon: 'edit', label: 'Change habit' },
+    body: `
+    <section class="lead">
+      <p class="eyebrow">${GOAL_TYPES.habit.rule}</p>
+      <p class="statement">${esc(S.habit.text)}</p>
+    </section>
+    <article class="card card-streak">
+      <div class="streak streak-big">${icon('flame')}<b>${streak}</b><span>day streak</span></div>
+      <button class="btn ${doneToday ? 'btn-done' : 'btn-primary'} btn-block" data-act="habit">${doneToday ? `${icon('check')} Done today` : 'Mark today done'}</button>
+    </article>
+    <h2 class="section">Last 4 weeks</h2>
+    <div class="grid28">${days.map((x) => `<span class="cell ${x.on ? 'on' : ''} ${x.today ? 'today' : ''}" title="${shortDate(x.d)}">${x.d.getDate()}</span>`).join('')}</div>`,
+  };
+}
+
+function monthlyScreen() {
+  const mi = monthIdx();
+  return {
+    tab: 'goals', title: 'Monthly goals', back: '#/goals',
+    body: `
+    <p class="hint lead-hint">Fill these in from your Life List. Tap a month to change it.</p>
+    <ul class="months">${MONTHS.map(([m, theme, prompt], i) => {
+      const g = S.monthly[i];
+      const status = i === mi ? '<span class="chip chip-now">This month</span>' : i < mi ? chip(g.outcome) || '<span class="chip">Not logged</span>' : '<span class="chip chip-plan">Planned</span>';
+      return `<li class="${i === mi ? 'is-now' : ''} ${i < mi ? 'is-past' : ''}">
+        <button data-act="month" data-i="${i}">
+          <span class="m-name">${m}</span>
+          <span class="m-body"><span class="m-theme">${theme}</span><span class="m-goal">${esc(g.goal || prompt)}</span></span>
+          ${status}
+        </button>
+      </li>`;
+    }).join('')}</ul>`,
+  };
+}
+
+let lifeFilter = 'all';
+function lifeScreen() {
+  const list = S.lifelist.filter((x) => lifeFilter === 'all' || (lifeFilter === 'done' ? x.done : !x.done));
+  return {
+    tab: 'life', title: 'Life List', sub: 'your 150 goals', action: { act: 'add-life', icon: 'plus', label: 'Add a goal' },
+    body: `
+    <article class="card card-lifehead">
+      <div class="metric-top"><b class="big">${S.lifelist.length}</b><span>of 150 written · ${lifeDone()} done</span></div>
+      ${bar(S.lifelist.length, 150, 'Life List')}
+      <p class="hint">Goals, not chores: piano lessons, yes; taxes, no. Beat Dynamo’s 256 and earn a burrito (or two tacos).</p>
+    </article>
+    <div class="seg" role="tablist">
+      ${['all', 'todo', 'done'].map((f) => `<button role="tab" aria-selected="${lifeFilter === f}" data-act="life-filter" data-f="${f}">${{ all: 'All', todo: 'To do', done: 'Done' }[f]}</button>`).join('')}
+    </div>
+    <ol class="life">${list.map((x) => `
+      <li class="${x.done ? 'is-done' : ''}">
+        <button class="tick" data-act="life-toggle" data-id="${x.id}" aria-label="${x.done ? 'Mark not done' : 'Mark done'}">${icon('check')}</button>
+        <button class="life-text" data-act="life-open" data-id="${x.id}">
+          <span class="life-n">${S.lifelist.indexOf(x) + 1}.</span>
+          <span class="life-t">${esc(x.text)}</span>
+          <span class="tag tag-${x.cat}">${CATEGORIES[x.cat] || ''}</span>
+        </button>
+      </li>`).join('')}</ol>
+    ${list.length ? '' : '<p class="empty">Nothing here yet.</p>'}`,
+  };
+}
+
+function profileScreen() {
+  const m = S.member; const L = level(); const p = levelProgress(); const n = itemStats(); const { streak } = habitState();
+  const since = fmt(m.since, { month: 'short', year: 'numeric' });
+  return {
+    tab: 'profile', title: 'Profile', action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
+    body: `
+    <section class="hero">
+      <div class="avatar" style="--p:${p.done / p.total}"><span>${esc(initials(m.name))}</span></div>
+      <h1 class="hero-name">${esc(m.name)}</h1>
+      <p class="hero-city">${esc(m.city)}</p>
+      <a class="badge" href="#/level/${L.n}">${icon('mountain')} Level ${L.roman} · ${L.name}</a>
+    </section>
+
+    <div class="stats stats-4">
+      <div class="stat"><b>${S.lifelist.length}</b><span>Life List</span></div>
+      <div class="stat"><b>${m.meetingsAttended}</b><span>Meetings</span></div>
+      <div class="stat"><b>${n.done + n.flearn}</b><span>Items done</span></div>
+      <div class="stat"><b>${streak}</b><span>Day streak</span></div>
+    </div>
+
+    <section class="block">
+      <p class="eyebrow">My Dream</p>
+      <p class="statement-s">${esc(S.dream.text)}</p>
+    </section>
+    <section class="block">
+      <p class="eyebrow">My AXEN Goal</p>
+      <p class="statement-s">${esc(S.yearly.text)}</p>
+    </section>
+    <section class="block">
+      <p class="eyebrow">Bio</p>
+      <p>${esc(m.bio)}</p>
+    </section>
+
+    <h2 class="section">Levels</h2>
+    <p class="hint">Goals are the trees. Levels are the whetstone. Finish each level’s gate to advance.</p>
+    ${levelsList()}
+
+    <h2 class="section">About me</h2>
+    <dl class="facts">
+      <div><dt>Why</dt><dd>${esc(m.why)}</dd></div>
+      <div><dt>Personality</dt><dd>${esc(m.type)} · ${esc(m.typeName)}</dd></div>
+      <div><dt>Circle</dt><dd>${esc(m.circle)} · Tuesdays 7 PM</dd></div>
+      <div><dt>AXENite since</dt><dd>${since}</dd></div>
+      <div><dt>Roles served</dt><dd>${Object.entries(m.roles).map(([r, c]) => `${r} ×${c}`).join(' · ')}</dd></div>
+      <div class="locked"><dt>Accountability Buddies</dt><dd>${icon('lock')} Unlocks at Level III</dd></div>
+    </dl>`,
+  };
+}
+
+function profileEditScreen() {
+  const m = S.member;
+  const f = (name, label, value, rows = 0) => `<label class="field"><span>${label}</span>${rows ? `<textarea name="${name}" rows="${rows}">${esc(value)}</textarea>` : `<input name="${name}" value="${esc(value)}">`}</label>`;
+  return {
+    tab: 'profile', title: 'Edit profile', back: '#/profile',
+    body: `
+    <form class="form" data-form="profile">
+      ${f('name', 'Name', m.name)}
+      ${f('city', 'City', m.city)}
+      ${f('bio', 'Bio', m.bio, 3)}
+      ${f('dream', 'My Dream', S.dream.text, 2)}
+      ${f('why', 'Why', m.why, 2)}
+      ${f('how', 'How', m.how, 2)}
+      ${f('what', 'What', m.what, 2)}
+      <div class="row2">
+        ${f('type', 'Personality type', m.type)}
+        ${f('typeName', 'Type name', m.typeName)}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Save profile</button>
+    </form>`,
+  };
+}
+
+function levelScreen(n) {
+  const L = LEVELS[n - 1]; if (!L) return null;
+  const cur = S.levels.current;
+  const canAdvance = n === cur && n < 5 && gateDone(n);
+  return {
+    tab: 'profile', title: `Level ${L.roman}`, back: '#/profile',
+    body: `
+    <section class="level-head lvl-${n < cur ? 'done' : n === cur ? 'current' : 'locked'}">
+      <span class="lvl-big">${L.roman}</span>
+      <div><h1 class="level-name">${L.name}</h1><p class="level-tag">${L.tag}</p></div>
+    </section>
+    <blockquote class="quote"><p>${esc(L.quote[0])}</p><cite>${esc(L.quote[1])}</cite></blockquote>
+    ${n > cur ? `<p class="notice">${icon('lock')} Finish Level ${LEVELS[cur - 1].roman}’s gate (${LEVELS[cur - 1].gate}) to unlock this level.</p>` : ''}
+    <ol class="milestones">${L.milestones.map((ms, i) => {
+      const done = S.levels.done.includes(`${n}-${i}`) || n < cur;
+      return `<li class="${done ? 'is-done' : ''}">
+        ${n === cur ? `<button class="tick" data-act="ms-toggle" data-k="${n}-${i}" aria-label="${done ? 'Mark not done' : 'Mark done'}">${icon('check')}</button>` : `<span class="tick">${done ? icon('check') : `<b>${i + 1}</b>`}</span>`}
+        <div class="ms-body">
+          <p class="ms-name">${esc(ms.name)} ${ms.gate ? '<span class="gate">Gate</span>' : ''}</p>
+          ${ms.about ? `<p>${esc(ms.about)}</p>` : ''}
+          ${ms.watch ? `<p class="ms-k"><b>Watch</b> ${esc(ms.watch)}</p>` : ''}
+          ${ms.source ? `<p class="ms-k"><b>Source</b> ${esc(ms.source)}</p>` : ''}
+          <p class="ms-k"><b>Do</b> ${esc(ms.do)}</p>
+        </div>
+      </li>`;
+    }).join('')}</ol>
+    ${canAdvance ? `<button class="btn btn-primary btn-block" data-act="level-up">Level up to ${LEVELS[n].roman} · ${LEVELS[n].name}</button>` : ''}`,
+  };
+}
+
+function route() {
+  const parts = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
+  const [a, b, c] = parts;
+  if (!a) return homeScreen();
+  if (a === 'goals') return goalsScreen();
+  if (a === 'goal' && b === 'dream') return dreamScreen();
+  if (a === 'goal' && b === 'yearly' && c === 'edit') return yearlyEditScreen();
+  if (a === 'goal' && b === 'yearly') return yearlyScreen();
+  if (a === 'goal' && b === 'item') return itemScreen();
+  if (a === 'goal' && b === 'habit') return habitScreen();
+  if (a === 'monthly') return monthlyScreen();
+  if (a === 'history') return historyScreen();
+  if (a === 'life') return lifeScreen();
+  if (a === 'profile' && b === 'edit') return profileEditScreen();
+  if (a === 'profile') return profileScreen();
+  if (a === 'level') return levelScreen(Number(b)) || homeScreen();
+  return homeScreen();
+}
+
+// ---- Rendering --------------------------------------------------------------
+
+const TABS = [['home', '#/', 'Home'], ['goals', '#/goals', 'Goals'], ['life', '#/life', 'Life List'], ['profile', '#/profile', 'Profile']];
+
+function render({ keepScroll = false } = {}) {
+  const scr = route();
+  const y = window.scrollY;
+  document.body.dataset.screen = (location.hash.replace(/^#\/?/, '').split('/')[0] || 'home');
+  $('#top').classList.toggle('no-back', !scr.back);
+  $('#top').innerHTML = `
+    <div class="top-inner">
+      ${scr.back ? `<a class="top-btn top-back" href="${scr.back}" aria-label="Back">${icon('back')}</a>` : '<span class="top-btn"></span>'}
+      ${scr.home ? `<span class="wordmark" role="img" aria-label="AXEN"></span>` : `<h1 class="top-title">${esc(scr.title)}</h1>`}
+      ${scr.action ? (scr.action.href
+        ? `<a class="top-btn top-action" href="${scr.action.href}" aria-label="${scr.action.label}">${icon(scr.action.icon)}</a>`
+        : `<button class="top-btn top-action" data-act="${scr.action.act}" aria-label="${scr.action.label}">${icon(scr.action.icon)}</button>`)
+        : '<span class="top-btn"></span>'}
+    </div>
+    ${scr.sub ? `<p class="top-sub">${esc(scr.sub)}</p>` : ''}`;
+  $('#view').innerHTML = `<div class="screen">${scr.body}</div>`;
+  $('#tabs').innerHTML = TABS.map(([k, href, label]) => `
+    <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>
+      ${icon({ home: 'home', goals: 'goals', life: 'list', profile: 'user' }[k])}<span>${label}</span>
+    </a>`).join('');
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+// ---- Sheets, toasts and the high five ---------------------------------------
+
+function sheet(html, onSubmit) {
+  const root = $('#sheet-root');
+  root.innerHTML = `<div class="scrim" data-act="close-sheet"></div>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <button class="sheet-x" data-act="close-sheet" aria-label="Close">${icon('x')}</button>
+      ${html}
+    </div>`;
+  root.classList.add('open');
+  const form = $('form', root);
+  if (form && onSubmit) {
+    form.addEventListener('submit', (e) => { e.preventDefault(); onSubmit(new FormData(form)); });
+  }
+  const first = $('textarea, input', root);
+  if (first) setTimeout(() => first.focus(), 250);
+}
+function closeSheet() { const r = $('#sheet-root'); r.classList.remove('open'); r.innerHTML = ''; }
+
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach((old) => old.remove());
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2400);
+}
+
+function highFive(text = 'High five!') {
+  const el = document.createElement('div');
+  el.className = 'hi5';
+  el.innerHTML = `<div class="hi5-inner">${MARK}<b>${esc(text)}</b></div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+// ---- Actions ----------------------------------------------------------------
+
+const ACTIONS = {
+  'close-sheet': closeSheet,
+
+  report(btn) {
+    const k = btn.dataset.outcome; const o = OUTCOMES[k];
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Report your AXEN Item</p>
+        <h2 class="sheet-title">${o.label}</h2>
+        <p class="hint">${o.hint}</p>
+        <label class="field"><span>${k === 'done' ? 'Anything to share with your circle?' : 'What did you learn?'} (optional)</span>
+          <textarea name="note" rows="3"></textarea></label>
+        <button class="btn btn-primary btn-block" type="submit">Save</button>
+      </form>`, (fd) => {
+      S.item.outcome = k; S.item.note = String(fd.get('note') || '').trim(); save();
+      closeSheet(); render({ keepScroll: true });
+      if (k === 'foid') toast('Foids happen. Keep showing up.');
+      else highFive(k === 'done' ? 'High five!' : 'Flearned it!');
+    });
+  },
+
+  'next-item'() {
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Commit</p>
+        <h2 class="sheet-title">Next week’s AXEN Item</h2>
+        <p class="hint">One step toward your Yearly goal. Proactive, in your control, stated positively. You’ll say it aloud in circle.</p>
+        <label class="field"><span>I will…</span><textarea name="text" rows="3" required placeholder="e.g. Write the marketing section of my business plan"></textarea></label>
+        <button class="btn btn-primary btn-block" type="submit">Commit</button>
+      </form>`, (fd) => {
+      const text = String(fd.get('text') || '').trim(); if (!text) return;
+      S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
+      S.item = { text, set: isoDay(today()), outcome: null, note: '' };
+      save(); closeSheet(); render({ keepScroll: true }); toast('Committed. Your Scribe has it.');
+    });
+  },
+
+  habit() {
+    const { doneToday, streak } = habitState();
+    if (doneToday) {
+      S.habit.streak = Math.max(0, streak - 1);
+      const y = new Date(today()); y.setDate(y.getDate() - 1); S.habit.lastDone = isoDay(y);
+    } else {
+      S.habit.streak = streak + 1; S.habit.lastDone = isoDay(today());
+    }
+    save(); render({ keepScroll: true });
+    if (!doneToday) toast(`${S.habit.streak} days in a row. Nice.`);
+  },
+
+  'edit-habit'() {
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Daily habit</p>
+        <h2 class="sheet-title">Change your habit</h2>
+        <p class="hint">Five minutes. Every day. Meditate, read, journal, floss.</p>
+        <label class="field"><span>My habit</span><input name="text" required value="${esc(S.habit.text)}"></label>
+        <button class="btn btn-primary btn-block" type="submit">Save</button>
+      </form>`, (fd) => {
+      const text = String(fd.get('text') || '').trim(); if (!text) return;
+      if (text !== S.habit.text) { S.habit.text = text; S.habit.streak = 0; S.habit.lastDone = ''; }
+      save(); closeSheet(); render({ keepScroll: true });
+    });
+  },
+
+  'log-metric'() {
+    const y = S.yearly; const label = y.metric.label.replace(/s$/, '').toLowerCase();
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">${esc(y.metric.label)}: ${y.metric.done} of ${y.metric.target}</p>
+        <h2 class="sheet-title">Log one ${esc(label)}</h2>
+        <label class="field"><span>Note (optional)</span><input name="note" placeholder="e.g. Sold 40 loaves"></label>
+        <button class="btn btn-primary btn-block" type="submit">Log it</button>
+      </form>`, (fd) => {
+      y.metric.done += 1;
+      const note = String(fd.get('note') || '').trim();
+      y.log.unshift({ date: isoDay(today()), text: `${y.metric.label.replace(/s$/, '')} ${y.metric.done}${note ? `: ${note}` : ''}` });
+      save(); closeSheet(); render({ keepScroll: true });
+      if (y.metric.done === y.metric.target) highFive('Goal reached!'); else toast(`${y.metric.done} of ${y.metric.target}. Keep going.`);
+    });
+  },
+
+  month(btn) {
+    const i = Number(btn.dataset.i); const g = S.monthly[i]; const [m, theme, prompt] = MONTHS[i];
+    const past = i < monthIdx();
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">${m} · ${theme}</p>
+        <h2 class="sheet-title">${prompt}</h2>
+        <label class="field"><span>My goal</span><input name="goal" value="${esc(g.goal)}" placeholder="Pick one from your Life List"></label>
+        ${past || i === monthIdx() ? `<p class="label">How did it go?</p>
+        <div class="outcomes radios">
+          ${Object.entries(OUTCOMES).map(([k, o]) => `<label class="btn btn-outcome out-${k}"><input type="radio" name="outcome" value="${k}" ${g.outcome === k ? 'checked' : ''}>${o.label}</label>`).join('')}
+        </div>` : ''}
+        <button class="btn btn-primary btn-block" type="submit">Save</button>
+      </form>`, (fd) => {
+      g.goal = String(fd.get('goal') || '').trim();
+      if (fd.get('outcome')) g.outcome = String(fd.get('outcome'));
+      save(); closeSheet(); render({ keepScroll: true });
+    });
+  },
+
+  'life-filter'(btn) { lifeFilter = btn.dataset.f; render({ keepScroll: true }); },
+
+  'life-toggle'(btn) {
+    const x = S.lifelist.find((l) => l.id === Number(btn.dataset.id)); if (!x) return;
+    x.done = !x.done; save(); render({ keepScroll: true });
+    if (x.done) highFive('Crossed off!');
+  },
+
+  'life-open'(btn) {
+    const x = S.lifelist.find((l) => l.id === Number(btn.dataset.id)); if (!x) return;
+    const mo = MONTHS[monthIdx()];
+    sheet(`
+      <div class="form">
+        <p class="eyebrow">Life List #${S.lifelist.indexOf(x) + 1} · ${CATEGORIES[x.cat] || ''}</p>
+        <h2 class="sheet-title">${esc(x.text)}</h2>
+        <button class="btn btn-primary btn-block" data-act="life-toggle" data-id="${x.id}" data-close="1">${x.done ? 'Mark not done' : `${icon('check')} Mark done`}</button>
+        <button class="btn btn-ghost btn-block" data-act="life-month" data-id="${x.id}">Make it my ${mo[0]} goal (${mo[1]})</button>
+        <button class="btn btn-ghost btn-danger btn-block" data-act="life-delete" data-id="${x.id}">Remove from my list</button>
+      </div>`);
+  },
+
+  'life-month'(btn) {
+    const x = S.lifelist.find((l) => l.id === Number(btn.dataset.id)); if (!x) return;
+    S.monthly[monthIdx()].goal = x.text; save(); closeSheet(); render({ keepScroll: true });
+    toast(`Set as your ${MONTHS[monthIdx()][0]} goal.`);
+  },
+
+  'life-delete'(btn) {
+    S.lifelist = S.lifelist.filter((l) => l.id !== Number(btn.dataset.id)); save(); closeSheet(); render({ keepScroll: true });
+  },
+
+  'add-life'() {
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Life List #${S.lifelist.length + 1}</p>
+        <h2 class="sheet-title">Add a goal</h2>
+        <p class="hint">What would you do with unlimited time, money and ability?</p>
+        <label class="field"><span>Goal</span><input name="text" required placeholder="e.g. Learn to sail"></label>
+        <label class="field"><span>Category</span><select name="cat">${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        <button class="btn btn-primary btn-block" type="submit">Add to my Life List</button>
+      </form>`, (fd) => {
+      const text = String(fd.get('text') || '').trim(); if (!text) return;
+      const id = Math.max(0, ...S.lifelist.map((l) => l.id)) + 1;
+      S.lifelist.push({ id, text, cat: String(fd.get('cat')), done: false });
+      lifeFilter = 'all'; save(); closeSheet(); render();
+      window.scrollTo(0, document.body.scrollHeight);
+      toast(`${S.lifelist.length} of 150.`);
+    });
+  },
+
+  'ms-toggle'(btn) {
+    const k = btn.dataset.k; const i = S.levels.done.indexOf(k);
+    if (i >= 0) S.levels.done.splice(i, 1); else S.levels.done.push(k);
+    save(); render({ keepScroll: true });
+  },
+
+  'level-up'() {
+    S.levels.current = Math.min(5, S.levels.current + 1); save();
+    location.hash = `#/level/${S.levels.current}`;
+    highFive(`Level ${level().roman}!`);
+  },
+
+  versions() {
+    sheet(`
+      <div class="form">
+        <p class="eyebrow">AXEN prototype</p>
+        <h2 class="sheet-title">You’re looking at ${VERSION.toUpperCase()} · ${VERSIONS[VERSION]}</h2>
+        <p class="hint">Same app, three styles. Switch to compare. Sample data only: nothing you type leaves this phone.</p>
+        <div class="vpick">${Object.entries(VERSIONS).map(([v, name]) => `
+          <a class="vopt v-${v} ${v === VERSION ? 'is-current' : ''}" href="/${v}/${location.hash}"><b>${v.toUpperCase()}</b><span>${name}</span></a>`).join('')}
+        </div>
+        <button class="btn btn-ghost btn-block" data-act="reset">Reset this demo</button>
+        <a class="btn btn-ghost btn-block" href="/">All versions</a>
+      </div>`);
+  },
+
+  reset() {
+    if (!confirm('Reset this demo to the sample member? Your changes in this version will be lost.')) return;
+    reset(); closeSheet(); location.hash = '#/'; render(); toast('Demo reset.');
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const fn = ACTIONS[btn.dataset.act];
+  if (!fn) return;
+  e.preventDefault();
+  fn(btn);
+  if (btn.dataset.close) closeSheet();
+});
+
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('form[data-form]');
+  if (!form) return;
+  e.preventDefault();
+  const fd = new FormData(form); const v = (k) => String(fd.get(k) ?? '').trim();
+  if (form.dataset.form === 'profile') {
+    Object.assign(S.member, { name: v('name') || S.member.name, city: v('city'), bio: v('bio'), why: v('why'), how: v('how'), what: v('what'), type: v('type'), typeName: v('typeName') });
+    S.dream.text = v('dream') || S.dream.text;
+    save(); location.hash = '#/profile'; toast('Profile saved.');
+  }
+  if (form.dataset.form === 'yearly') {
+    const y = S.yearly;
+    ['W', 'O1', 'O2', 'P'].forEach((k) => { y.woop[k] = v(k); });
+    ['S', 'M', 'A', 'R', 'T'].forEach((k) => { y.smart[k] = v(k); });
+    y.text = v('text') || y.text;
+    y.metric.label = v('label') || y.metric.label;
+    y.metric.target = Math.max(1, Number(v('target')) || y.metric.target);
+    save(); location.hash = '#/goal/yearly'; toast('Worksheet saved.');
+  }
+});
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+window.addEventListener('hashchange', () => { closeSheet(); render(); });
+
+// ---- Boot -------------------------------------------------------------------
+
+function boot() {
+  document.title = `AXEN ${VERSION.toUpperCase()} · ${VERSIONS[VERSION]}`;
+  const tag = $('#vtag');
+  tag.innerHTML = `<b>${VERSION.toUpperCase()}</b>`;
+  tag.title = `${VERSION.toUpperCase()} · ${VERSIONS[VERSION]}`;
+  tag.dataset.act = 'versions';
+  tag.setAttribute('aria-label', `Version ${VERSION.toUpperCase()}, ${VERSIONS[VERSION]}. Switch version`);
+  save();
+  render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+boot();

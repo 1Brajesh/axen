@@ -1,0 +1,32 @@
+{
+  "id": "/b/",
+  "name": "AXEN B · Handbook",
+  "short_name": "AXEN B",
+  "description": "AXEN prototype, version B (Handbook). Sample data only.",
+  "start_url": "/b/",
+  "scope": "/b/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/b/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/b/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/b/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
