@@ -161,3 +161,7 @@
 .post.is-new { box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
 .ask.is-match { box-shadow: inset 3px 0 0 var(--red); padding-left: 12px; }
 .kind span, .post-kind, .post-btn, .offers li, .tab-badge { border-radius: 0; }
+.msg p, .chat-compose input, .wa, .chat-about, .chat-blocked { border-radius: 0; }
+.msg-me p { background: #161616; }
+.chat-compose .btn { border-radius: 0; }
+.msg-them p { background: #f1f1f1; box-shadow: none; }

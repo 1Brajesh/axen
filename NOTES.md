@@ -14,6 +14,7 @@
 
 - **Admins and roles** (2026-12-15): Claude's proposal, not yet confirmed: everyone is a member, and some also hold a role with a scope (weekly circle roles → Facilitator of a circle → city lead → club admin). The user asked to build **Facilitator tools only**, behind a demo "View as" switch. City lead and club admin tools aren't built.
 - **Messaging** (2026-12-15): Claude advised against friends/following and club-wide DMs (a small committed circle is the point, and moderation is costly). The user asked for mockups of a **circle thread** and **Ask the club**. Ask Facilitators what their circles use between meetings today (WhatsApp?).
+- **Messages** (2026-12-15): the user chose a **stripped-down chat**: text only, no notifications, no retention promise (the mockup says deleted after 90 days), with **Switch to WhatsApp** and **Block**. Claude added Report and the rule that both people must agree before numbers are shared. Phone numbers are asked for only when someone switches, never at sign-up.
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
 ## How it works
@@ -35,6 +36,9 @@
 - **Circle thread:** only the circle sees it. Post types: Message, ✅ Done early, 🆘 Need a push, plus 📣 Check-in (Accountability Caller) and 📌 From the Facilitator. High fives, replies, and ··· → mute / report (toasts). On wide screens a side column shows each member's AXEN Item this week.
 - **Ask the club:** Maya's own ask (with an offer to Accept), "You can help with" skills (editable), and asks from made-up members; asks that match her skills are highlighted. *I can help* sends an offer; a new ask gets a demo offer from Priya after 4 seconds. Accepting would open a private chat (toast).
 - Data: `seedSocial()` in `data.js` (`S.social`); logic in `core.js` (`threadPosts`, `postAdd`, `askAdd`, `askMatches`, ...).
+- **Messages** (`#/messages`, `#/chat/<id>`): who you can message is people in your circle (New message, or Message on a member's card) and anyone whose Ask the club offer you accepted, or who accepted yours (Accept opens the chat; offering help gets a demo "accepted" chat after 5 seconds). Text only, a 1,000-character limit, a demo reply after 2.5 seconds.
+- **Switch to WhatsApp:** tap it, enter your number (country code filled in, "Remember it" ticked), and the other person sees "… wants to switch to WhatsApp" with Share mine too / Not now. Once both share, both get **Chat on WhatsApp** (a `wa.me` link; a toast in the demo). Peter's chat starts with his request; Marian's is already switched; others agree after 3.5 seconds. The saved number shows at the bottom of Messages with Forget my number. Numbers are fictional 555-01xx.
+- ··· in a chat: Switch to WhatsApp, Block (they aren't told) and Report (reason, "also block"). The Circle tab's red count adds up unread posts and messages. Data: `seedChats()` (`S.chats`); logic in `core.js` (`chatList`, `chatSend`, `waShare`, `waTheyAgree`, ...).
 
 ## Facilitator tools (A–D)
 
@@ -82,6 +86,7 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: Messages mockup: simple text chat, Switch to WhatsApp when both agree, block and report.
 - 2026-12-15: Circle tab with a circle thread and Ask the club (mockups); Facilitator tools moved under it.
 - 2026-12-15: Facilitator tools behind View as: Facilitator (My circle tab, join requests, gate sign-off, check-ins, roles, circle code, settings, meeting mode).
 - 2026-12-15: sign-up now ends with Find your circle (in person by city, or any virtual circle), Ask to join / circle code, and a Request sent screen. Maya's circle can be switched to virtual (Join video call).

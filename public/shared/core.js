@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb', d: 'Zen' };
@@ -352,3 +352,59 @@ export function fakeOffer(aid) {
   a.offers.push(o); save(); return o;
 }
 export function setSkills(list) { social().skills = list; save(); }
+
+// ---- Messages (demo) ---------------------------------------------------------
+
+export function chats() {
+  if (!S.chats) { S.chats = seedChats(); save(); }
+  return S.chats;
+}
+// The other person: someone in Maya's circle, or someone from Ask the club.
+export const chatWith = (c) => (c.who ? { ...person(c.who), where: 'In your circle' } : { name: c.name, where: c.where, initials: true });
+export const chatLast = (c) => c.msgs.filter((m) => m.from !== 'sys').slice(-1)[0] || c.msgs[c.msgs.length - 1];
+export const chatUnread = (c) => (c.blocked ? 0 : c.msgs.filter((m) => m.from === 'them' && m.at > c.read).length + (c.wa.them && !c.wa.me && !c.waSeen ? 1 : 0));
+export const chatList = () => chats().convos.slice().sort((a, b) => (chatLast(b)?.at || 0) - (chatLast(a)?.at || 0));
+export const chatUnreadTotal = () => chats().convos.reduce((n, c) => n + chatUnread(c), 0);
+export const chatGet = (cid) => chats().convos.find((c) => c.cid === cid);
+export function chatRead(cid) { const c = chatGet(cid); if (c && chatUnread(c)) { c.read = Date.now(); c.waSeen = true; save(); } }
+// A chat with someone in the circle: open the one there is, or start one.
+export function chatFor(id) {
+  let c = chatGet(id);
+  if (!c) { c = { cid: id, who: id, origin: 'circle', read: Date.now(), wa: { me: false, them: false }, blocked: false, msgs: [], auto: 'Hey Maya! Good to hear from you.' }; chats().convos.push(c); save(); }
+  return c;
+}
+// A chat that starts from Ask the club.
+export function chatFromAsk({ name, where, about, text, auto }) {
+  const cid = `ask-${name.split(' ')[0].toLowerCase()}`;
+  let c = chatGet(cid);
+  if (!c) {
+    c = { cid, name, where, origin: 'ask', about, read: 0, wa: { me: false, them: false }, blocked: false, auto: auto || 'Sounds good!', msgs: [] };
+    chats().convos.push(c);
+  }
+  if (text) c.msgs.push({ from: 'them', at: Date.now(), text });
+  save(); return c;
+}
+export function chatSend(cid, text) { const c = chatGet(cid); c.msgs.push({ from: 'me', at: Date.now(), text }); c.read = Date.now(); save(); }
+// The demo answers once, so the chat feels alive.
+export function chatAutoReply(cid) {
+  const c = chatGet(cid); if (!c || !c.auto || c.blocked) return false;
+  c.msgs.push({ from: 'them', at: Date.now(), text: c.auto }); c.auto = ''; save(); return true;
+}
+export function waShare(cid, number, remember) {
+  const X = chats(); const c = chatGet(cid);
+  if (remember) X.myNumber = number;
+  c.wa.me = true; c.waSeen = true;
+  c.msgs.push({ from: 'sys', at: Date.now(), text: c.wa.them ? 'You both shared your WhatsApp numbers.' : 'You offered to switch to WhatsApp.' });
+  save();
+}
+export function waTheyAgree(cid) {
+  const c = chatGet(cid); if (!c || !c.wa.me || c.wa.them || c.blocked) return false;
+  c.wa.them = true; c.theirNumber = '+1 954 555 0163';
+  c.msgs.push({ from: 'sys', at: Date.now(), text: `${chatWith(c).name.split(' ')[0]} shared their number too.` });
+  save(); return true;
+}
+export function waCancel(cid) { const c = chatGet(cid); c.wa.me = false; c.msgs.push({ from: 'sys', at: Date.now(), text: 'You took back your WhatsApp offer.' }); save(); }
+export function waDecline(cid) { const c = chatGet(cid); c.wa.them = false; c.waSeen = true; c.msgs.push({ from: 'sys', at: Date.now(), text: 'You said not now to WhatsApp.' }); save(); }
+export function chatBlock(cid, on) { const c = chatGet(cid); c.blocked = on; save(); }
+export function forgetNumber() { chats().myNumber = ''; save(); }
+export const circleBadge = () => unread() + chatUnreadTotal();

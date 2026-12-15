@@ -418,3 +418,33 @@ export function seedSocial(now = Date.now()) {
     helped: [],
   };
 }
+
+// ---- Messages (demo) -----------------------------------------------------------
+// A deliberately simple chat: text only, no notifications, deleted after 90 days.
+// You can message people in your circle, and anyone whose help offer you accepted
+// (or who accepted yours). "Switch to WhatsApp" shares numbers only when both agree.
+// Numbers are fictional 555-01xx numbers.
+export const CHAT_DAYS = 90;
+export function seedChats(now = Date.now()) {
+  const h = (n) => now - n * 3600e3;
+  return {
+    myNumber: '',
+    convos: [
+      { cid: 'peter', who: 'peter', origin: 'circle', read: h(4), wa: { me: false, them: true }, theirNumber: '+1 954 555 0142', blocked: false,
+        auto: 'Deal. Bring it Tuesday and I’ll bring mine.',
+        msgs: [
+          { from: 'them', at: h(28), text: 'Did you end up using that SCORE template?' },
+          { from: 'me', at: h(27), text: 'Yes! Halfway through the market section. It’s really helping.' },
+          { from: 'them', at: h(3), text: 'Nice. Want to swap business plans before Tuesday? I’ll read yours if you read mine.' },
+          { from: 'sys', at: h(2.9), text: 'Peter wants to switch to WhatsApp.' },
+        ] },
+      { cid: 'marian', who: 'marian', origin: 'circle', read: h(40), wa: { me: true, them: true }, theirNumber: '+1 954 555 0178', blocked: false,
+        msgs: [
+          { from: 'them', at: h(60), text: 'Saw your post about the market. Which Saturday market are you at?' },
+          { from: 'me', at: h(59), text: 'Las Olas, by the fountain. Come say hi!' },
+          { from: 'sys', at: h(58), text: 'You both shared your WhatsApp numbers.' },
+          { from: 'them', at: h(57), text: 'Perfect, I’ll message you there.' },
+        ] },
+    ],
+  };
+}

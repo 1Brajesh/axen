@@ -122,3 +122,5 @@
 .subnav { background: var(--surface); }
 .subnav a[aria-current] { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
 .tab-badge { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
+.msg-me p { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
+.wa { background: rgba(37,211,102,.08); }

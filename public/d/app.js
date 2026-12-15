@@ -4,7 +4,7 @@
 // small rituals (a pledge, a seal, five quiet minutes) that make progress feel good.
 // Same handbook content and sample member as A–C (shared/data.js, shared/core.js).
 import {
-  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, nextMeeting,
+  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, CHAT_DAYS, nextMeeting,
 } from '/shared/data.js';
 import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
@@ -17,6 +17,8 @@ import {
   MTG, mtgStart, mtgSummary, mtgSave, initials,
   roleOf, social, person, threadPosts, unread, markSeen, postAdd, postFive, postReply, ago,
   myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
+  chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
+  waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
 } from '/shared/core.js';
 
 // ---- Small pieces -----------------------------------------------------------
@@ -43,6 +45,7 @@ const ICON = {
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c3 .2 5 2.1 5 5"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+  phone: '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   chat: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/>',
   more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5v-5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.6 15a1.6 1.6 0 0 1 2.4-2l1 1"/>',
@@ -627,8 +630,9 @@ function levelScreen(n) {
 
 const ROLE_TAG = (id) => (id === 'barry' || (isLead() && id === 'maya') ? 'Facilitator' : roleOf(id)[0] || '');
 function circleNav(k) {
-  const items = [['thread', '#/thread', 'Thread'], ['ask', '#/ask', 'Ask the club'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : [])];
-  return `<nav class="tabs3 subnav ${items.length === 2 ? 'tabs2' : ''}" aria-label="Circle">${items.map(([key, href, label]) => `<a href="${href}" ${key === k ? 'aria-current="page"' : ''}>${label}${key === 'thread' && k !== 'thread' && unread() ? ` <span class="count">${unread()}</span>` : ''}</a>`).join('')}</nav>`;
+  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : [])];
+  const n = { thread: unread(), messages: chatUnreadTotal() };
+  return `<nav class="tabs3 subnav" aria-label="Circle">${items.map(([key, href, label]) => `<a href="${href}" ${key === k ? 'aria-current="page"' : ''}>${label}${key !== k && n[key] ? ` <span class="count">${n[key]}</span>` : ''}</a>`).join('')}</nav>`;
 }
 function threadLink() {
   const p = threadPosts().find((x) => x.who !== 'maya'); const n = unread();
@@ -678,6 +682,71 @@ function threadScreen() {
         <li><button data-act="member" data-id="${m.id}"><span class="rl-name">${esc(m.name.split(' ')[0])}</span><span class="rl-item">${esc(m.item)}</span>${stampSmall(m.last)}</button></li>`).join('')}</ul>
       <div class="meet card"><span class="meet-where">${icon(virt ? 'video' : 'pin')}<span><b>${virt ? 'On video' : esc(c.place)}</b>${esc(circleWhen(c))}</span></span></div>
     </div>`)}`,
+  };
+}
+
+// Messages: a deliberately simple chat. Text only, no notifications, deleted after 90 days.
+const firstOf = (p) => p.name.split(' ')[0];
+
+function messagesScreen() {
+  const X = chats();
+  return {
+    tab: 'circle', title: 'Messages',
+    body: `
+    <section class="intro"><p class="kicker">Simple chat</p><h1 class="serif-xl">Just <em>talk.</em></h1></section>
+    ${circleNav('messages')}
+    <p class="caption chat-rules">Text only, no notifications. Messages are deleted after ${CHAT_DAYS} days. For photos, calls and alerts, switch a chat to WhatsApp.</p>
+    <ul class="convos">${chatList().map((c) => { const w = chatWith(c); const last = chatLast(c); const n = chatUnread(c); return `
+      <li><a class="convo ${n ? 'is-unread' : ''}" href="#/chat/${c.cid}">${face(w)}
+        <div class="convo-body"><b>${esc(w.name)}</b><span class="caption">${c.blocked ? 'Blocked' : c.wa.me && c.wa.them ? `${icon('phone')} On WhatsApp too` : c.origin === 'ask' ? 'From Ask the club' : 'In your circle'}</span>
+          <p>${last ? `${last.from === 'me' ? 'You: ' : ''}${esc(last.text)}` : 'Say hi.'}</p></div>
+        <span class="convo-meta">${last ? ago(last.at) : ''}${n ? `<span class="count">${n}</span>` : ''}</span>
+      </a></li>`; }).join('')}</ul>
+    <button class="btn btn-quiet" data-act="chat-new">${icon('plus')} New message</button>
+    <p class="caption center">You can message people in your circle, and anyone whose help offer you accepted (or who accepted yours).</p>
+    <h2 class="label">Your WhatsApp number</h2>
+    <div class="card my-number">
+      ${X.myNumber ? `<p class="serif-m">${esc(X.myNumber)}</p><p class="caption">Saved for switching chats to WhatsApp. People only see it in a chat where you both chose to share.</p>
+        <button class="btn btn-quiet" data-act="forget-number">Forget my number</button>`
+      : '<p class="caption">Not saved. You only give it when you switch a chat to WhatsApp, and only that person sees it.</p>'}
+    </div>`,
+  };
+}
+
+function waBanner(c) {
+  const fn = firstOf(chatWith(c));
+  if (c.blocked) return '';
+  if (c.wa.me && c.wa.them) return `
+    <div class="wa wa-on"><div><b>You’re both on WhatsApp</b><span>${esc(fn)}: ${esc(c.theirNumber)}</span></div>
+      <button class="btn btn-wa" data-act="wa-open" data-id="${c.cid}">${icon('phone')} Chat on WhatsApp</button></div>`;
+  if (c.wa.them) return `
+    <div class="wa"><div><b>${esc(fn)} wants to switch to WhatsApp</b><span>Share your number too and you’ll both get a Chat on WhatsApp button.</span></div>
+      <div class="row2"><button class="btn btn-quiet" data-act="wa-decline" data-id="${c.cid}">Not now</button><button class="btn btn-wa" data-act="wa-share" data-id="${c.cid}">Share mine too</button></div></div>`;
+  if (c.wa.me) return `
+    <div class="wa"><div><b>Waiting for ${esc(fn)}</b><span>When ${esc(fn)} shares theirs, you’ll both get a Chat on WhatsApp button.</span></div>
+      <button class="btn btn-quiet" data-act="wa-cancel" data-id="${c.cid}">Take it back</button></div>`;
+  return `<button class="wa-link" data-act="wa-share" data-id="${c.cid}">${icon('phone')} Switch to WhatsApp</button>`;
+}
+
+function chatScreen(cid) {
+  const c = chatGet(cid); if (!c) return null;
+  const w = chatWith(c); const fn = firstOf(w);
+  return {
+    tab: 'circle', title: w.name, back: '#/messages', action: { act: 'chat-more', icon: 'more', label: 'More' },
+    after: () => { chatRead(cid); window.scrollTo(0, document.body.scrollHeight); },
+    body: `
+    <div class="chat">
+      <div class="chat-head">${face(w)}<div><b>${esc(w.name)}</b><span class="caption">${esc(w.where)}</span></div></div>
+      ${c.about ? `<p class="chat-about"><span class="kicker">From Ask the club</span>“${esc(c.about)}”</p>` : ''}
+      ${waBanner(c)}
+      <ol class="msgs">${c.msgs.map((m) => (m.from === 'sys'
+        ? `<li class="msg-sys">${esc(m.text)}</li>`
+        : `<li class="msg msg-${m.from}"><p>${esc(m.text)}</p><time>${ago(m.at)}</time></li>`)).join('') || `<li class="msg-sys">Say hi to ${esc(fn)}.</li>`}</ol>
+      ${c.blocked
+        ? `<div class="chat-blocked"><p>You blocked ${esc(fn)}. They can’t message you, and they aren’t told.</p><button class="btn btn-quiet" data-act="chat-unblock" data-id="${c.cid}">Unblock</button></div>`
+        : `<form class="chat-compose" data-form="chat" data-cid="${c.cid}"><input name="text" maxlength="1000" autocomplete="off" required placeholder="Message ${esc(fn)}" aria-label="Message"><button class="btn btn-ink" type="submit" aria-label="Send">${icon('send')}</button></form>
+           <p class="caption center">Text only · no notifications · deleted after ${CHAT_DAYS} days</p>`}
+    </div>`,
   };
 }
 
@@ -1095,6 +1164,8 @@ function route() {
   if (a === 'lead') return leadScreen() || todayScreen();
   if (a === 'thread') return threadScreen();
   if (a === 'ask') return askScreen();
+  if (a === 'messages') return messagesScreen();
+  if (a === 'chat') return chatScreen(b) || messagesScreen();
   if (a === 'meeting') return meetingScreen() || todayScreen();
   return todayScreen();
 }
@@ -1123,7 +1194,7 @@ function render({ keepScroll = false } = {}) {
     </header>`;
   $('#app').innerHTML = scr.auth ? scr.body : `${bar}<main class="page ${scr.hero ? 'page-hero' : ''} ${scr.wide ? 'is-wide' : ''}">${scr.body}</main>`;
   $('#tabs').innerHTML = `<a class="rail-logo" href="#/" aria-label="AXEN, Today">${MARK}</a>` + tabs().map(([k, href, label]) => `
-    <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>${icon({ today: 'today', path: 'path', life: 'stars', me: 'me', circle: 'users' }[k])}${k === 'circle' && unread() && scr.tab !== 'circle' ? `<i class="tab-badge">${unread()}</i>` : ''}<span>${label}</span></a>`).join('');
+    <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>${icon({ today: 'today', path: 'path', life: 'stars', me: 'me', circle: 'users' }[k])}${k === 'circle' && circleBadge() && scr.tab !== 'circle' ? `<i class="tab-badge">${circleBadge()}</i>` : ''}<span>${label}</span></a>`).join('');
   window.scrollTo(0, keepScroll ? y : 0);
   if (scr.after) scr.after();
 }
@@ -1295,7 +1366,7 @@ const ACTIONS = {
         ${c.last ? `<div class="last">Last week ${stampSmall(c.last)}</div>` : ''}
         ${c.bio ? `<p>${esc(c.bio)}</p>` : ''}
         ${isLead() ? `<div><p class="kicker">Attendance · last 6 meetings</p>${attDots(c.id)}</div>` : ''}
-        <button class="btn btn-red" data-act="hi5" data-name="${esc(c.name.split(' ')[0])}">Send a high five</button>
+        <div class="row2"><button class="btn btn-quiet" data-act="dm" data-id="${c.id}">${icon('chat')} Message</button><button class="btn btn-red" data-act="hi5" data-name="${esc(c.name.split(' ')[0])}">High five</button></div>
       </div>`);
   },
 
@@ -1481,9 +1552,20 @@ const ACTIONS = {
         <label class="field"><span>A short note</span><textarea name="text" rows="3" required>Hi ${esc(fn)}! ${askMatches(a).length ? `I know a bit about ${esc(askMatches(a)[0].toLowerCase())}. ` : ''}Happy to help.</textarea></label>
         <p class="caption">${esc(fn)} sees your note and decides whether to chat. Your email stays private.</p>
         <button class="btn btn-ink" type="submit">${icon('hand')} Send offer</button>
-      </form>`, () => { askOffer(a.aid); closeSheet(); render({ keepScroll: true }); toast(`Sent. If ${fn} accepts, a private chat opens.`); });
+      </form>`, () => {
+      askOffer(a.aid); closeSheet(); render({ keepScroll: true }); toast(`Sent. If ${fn} accepts, a chat opens in Messages.`);
+      setTimeout(() => {
+        chatFromAsk({ name: a.name, where: a.where, about: a.text, text: `Thank you, ${S.member.name.split(' ')[0]}! When are you free to talk?`, auto: 'Perfect, talk then!' });
+        if (/^#\/(thread|ask|messages)/.test(location.hash)) render({ keepScroll: true });
+        toast(`${fn} accepted your offer. Say hi in Messages.`);
+      }, 5000);
+    });
   },
-  'ask-accept'(btn) { const o = askAccept(btn.dataset.id, Number(btn.dataset.i)); render({ keepScroll: true }); toast(`Demo: this would open a private chat with ${o.name.split(' ')[0]}.`); },
+  'ask-accept'(btn) {
+    const a = social().asks.find((x) => x.aid === btn.dataset.id); const o = askAccept(a.aid, Number(btn.dataset.i));
+    const c = chatFromAsk({ name: o.name, where: o.where, about: a.text, text: o.text, auto: 'Great! When works for a quick call this week?' });
+    location.hash = `#/chat/${c.cid}`; toast(`You accepted ${o.name.split(' ')[0]}’s offer. Say hi!`);
+  },
   'ask-solve'(btn) { askSolve(btn.dataset.id); render({ keepScroll: true }); seal('Solved', 'Thank the people who helped.'); },
   'skills-edit'() {
     sheet(`
@@ -1494,6 +1576,65 @@ const ACTIONS = {
         <button class="btn btn-ink" type="submit">Save</button>
       </form>`, (fd) => { setSkills(String(fd.get('skills')).split(',').map((x) => x.trim()).filter(Boolean)); closeSheet(); render({ keepScroll: true }); });
   },
+
+  dm(btn) { closeSheet(); location.hash = `#/chat/${chatFor(btn.dataset.id).cid}`; },
+  'chat-new'() {
+    sheet(`
+      <p class="kicker">New message</p>
+      <h2 class="sheet-title">Someone on your rope team</h2>
+      <div class="pick">${CIRCLE.map((p) => `<button class="pick-row" data-act="dm" data-id="${p.id}">${face(p)}<span>${esc(p.name)}</span></button>`).join('')}</div>
+      <p class="caption">To message someone outside your circle, help them (or get help) through Ask the club.</p>`);
+  },
+  'chat-more'() {
+    const cid = location.hash.split('/')[2]; const c = chatGet(cid); const fn = firstOf(chatWith(c));
+    sheet(`
+      <p class="kicker">Chat with ${esc(chatWith(c).name)}</p>
+      <div class="menu">
+        ${!c.blocked && !(c.wa.me && c.wa.them) ? `<button class="btn btn-quiet" data-act="wa-share" data-id="${cid}">${icon('phone')} Switch to WhatsApp</button>` : ''}
+        <button class="btn btn-quiet" data-act="${c.blocked ? 'chat-unblock' : 'chat-block'}" data-id="${cid}">${c.blocked ? 'Unblock' : 'Block'} ${esc(fn)}</button>
+        <button class="btn btn-quiet" data-act="chat-report" data-id="${cid}">Report this chat</button>
+      </div>`);
+  },
+  'wa-share'(btn) {
+    const c = chatGet(btn.dataset.id); const fn = firstOf(chatWith(c)); const my = chats().myNumber;
+    sheet(`
+      <form class="form">
+        <p class="kicker">Switch to WhatsApp</p>
+        <h2 class="sheet-title">Share your number with ${esc(fn)}?</h2>
+        <label class="field"><span>Your WhatsApp number</span><input name="num" type="tel" inputmode="tel" autocomplete="tel" required pattern="[+0-9 ()\-]{8,}" value="${esc(my || '+1 ')}"></label>
+        <label class="check"><input type="checkbox" name="remember" checked> Remember it for next time</label>
+        <p class="caption">${c.wa.them ? `${esc(fn)} already shared theirs, so you’ll both see a Chat on WhatsApp button.` : `${esc(fn)} only sees it if they share theirs too.`} Once shared, ${esc(fn)} keeps your number, even if you block them later.</p>
+        <button class="btn btn-wa" type="submit">${icon('phone')} Share my number</button>
+      </form>`, (fd) => {
+      const theyHad = c.wa.them;
+      waShare(c.cid, String(fd.get('num')).trim(), !!fd.get('remember')); closeSheet(); render();
+      if (theyHad) { seal('Connected', `You and ${fn} are on WhatsApp.`); return; }
+      toast(`Offer sent. Waiting for ${fn}.`);
+      setTimeout(() => { if (waTheyAgree(c.cid)) { if (location.hash === `#/chat/${c.cid}`) render(); toast(`${fn} shared their number too.`); } }, 3500);
+    });
+  },
+  'wa-open'(btn) { const c = chatGet(btn.dataset.id); toast(`Demo: this opens WhatsApp with ${firstOf(chatWith(c))} (${c.theirNumber}).`); },
+  'wa-decline'(btn) { waDecline(btn.dataset.id); render(); },
+  'wa-cancel'(btn) { waCancel(btn.dataset.id); render(); toast('Taken back. Your number wasn’t shared.'); },
+  'chat-block'(btn) {
+    const c = chatGet(btn.dataset.id); const fn = firstOf(chatWith(c));
+    if (!confirm(`Block ${fn}? They won’t be able to message you, and they aren’t told.`)) return;
+    chatBlock(c.cid, true); closeSheet(); render(); toast(`${fn} is blocked.`);
+  },
+  'chat-unblock'(btn) { chatBlock(btn.dataset.id, false); closeSheet(); render(); },
+  'chat-report'(btn) {
+    const c = chatGet(btn.dataset.id); const fn = firstOf(chatWith(c));
+    sheet(`
+      <form class="form">
+        <p class="kicker">Report this chat</p>
+        <h2 class="sheet-title">What’s wrong?</h2>
+        <div class="pick">${['Spam or selling', 'Harassment or hurtful messages', 'Something else'].map((r, i) => `<label class="pick-row"><input type="radio" name="why" value="${r}" ${i === 0 ? 'checked' : ''}><span>${r}</span></label>`).join('')}</div>
+        <label class="check"><input type="checkbox" name="block" checked> Also block ${esc(fn)}</label>
+        <p class="caption">The AXEN team will read this chat. ${esc(fn)} isn’t told who reported it.</p>
+        <button class="btn btn-ink" type="submit">Send report</button>
+      </form>`, (fd) => { if (fd.get('block')) chatBlock(c.cid, true); closeSheet(); render(); toast('Thanks. The AXEN team will look at it.'); });
+  },
+  'forget-number'() { forgetNumber(); render({ keepScroll: true }); toast('Forgotten. People you already shared it with still have it.'); },
 
   'circle-tab'(btn) { circleTab = btn.dataset.k; render({ keepScroll: true }); },
   'notify-city'() { toast(`We’ll email you when AXEN comes to ${pending()?.city || 'your city'}.`); },
@@ -1571,6 +1712,10 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form === 'signin') { setPending({ mode: 'signin', email: v('email') }); location.hash = '#/code'; }
   if (form.dataset.form === 'signup') { setPending({ mode: 'signup', name: v('name'), email: v('email') }); location.hash = '#/code'; }
   if (form.dataset.form === 'setup') { setPending({ ...pending(), name: v('name'), city: v('city') }); location.hash = '#/circle'; }
+  if (form.dataset.form === 'chat') {
+    const cid = form.dataset.cid; chatSend(cid, v('text')); render();
+    setTimeout(() => { if (chatAutoReply(cid) && location.hash === `#/chat/${cid}`) render(); }, 2500);
+  }
   if (form.dataset.form === 'post') {
     const kind = v('kind') || 'msg'; postAdd(kind, v('text')); render();
     if (kind === 'done') seal('Done', 'Your rope team will see it.'); else toast(kind === 'stuck' ? 'Posted. Your rope team will rally.' : 'Posted to your rope team.');
