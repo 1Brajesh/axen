@@ -13,6 +13,7 @@
 - **Version D · Zen** (2026-12-15) is Claude's own design. The user asked for an app that captures the creators' vision and is elegant, beautiful and inspirational, so D is free to change the screens and not only the style.
 
 - **Admins and roles** (2026-12-15): Claude's proposal, not yet confirmed: everyone is a member, and some also hold a role with a scope (weekly circle roles → Facilitator of a circle → city lead → club admin). The user asked to build **Facilitator tools only**, behind a demo "View as" switch. City lead and club admin tools aren't built.
+- **Messaging** (2026-12-15): Claude advised against friends/following and club-wide DMs (a small committed circle is the point, and moderation is costly). The user asked for mockups of a **circle thread** and **Ask the club**. Ask Facilitators what their circles use between meetings today (WhatsApp?).
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
 ## How it works
@@ -28,9 +29,16 @@
 - Each version installs as its own app ("AXEN A/B/C"): the manifest's scope is `/a/` and so on. There is one service worker at `/sw.js`.
 - Brand: red `#DD0419`. Headings use Barlow Condensed 800 and body text uses Montserrat, matching the handbook. The wordmark is `shared/img/wordmark.png`, cropped from the Drive logo files and used as a CSS mask, so any color works. The "A" mark is an SVG traced from the logo.
 
+## Circle tab: thread and Ask the club (A–D)
+
+- A **Circle** tab (`#/thread`, `#/ask`) with a sub-nav: *Circle thread* · *Ask the club* · *Facilitator* (only in View as: Facilitator; that used to be its own My circle tab). The tab shows a red count of unread posts; Home/Today shows the latest post.
+- **Circle thread:** only the circle sees it. Post types: Message, ✅ Done early, 🆘 Need a push, plus 📣 Check-in (Accountability Caller) and 📌 From the Facilitator. High fives, replies, and ··· → mute / report (toasts). On wide screens a side column shows each member's AXEN Item this week.
+- **Ask the club:** Maya's own ask (with an offer to Accept), "You can help with" skills (editable), and asks from made-up members; asks that match her skills are highlighted. *I can help* sends an offer; a new ask gets a demo offer from Priya after 4 seconds. Accepting would open a private chat (toast).
+- Data: `seedSocial()` in `data.js` (`S.social`); logic in `core.js` (`threadPosts`, `postAdd`, `askAdd`, `askMatches`, ...).
+
 ## Facilitator tools (A–D)
 
-- The version sheet has **View as: Member / Facilitator** (`S.viewAs`). As Facilitator, Maya runs her own circle (Circle 3, or Virtual Circle 12 when the circle is on video). A 5th tab, **My circle** (`#/lead`), appears, and Home/Today shows a "things need you" card.
+- The version sheet has **View as: Member / Facilitator** (`S.viewAs`). As Facilitator, Maya runs her own circle (Circle 3, or Virtual Circle 12 when the circle is on video). The Circle tab gains a **Facilitator** section (`#/lead`), and Home/Today shows a "things need you" card.
 - `#/lead`: next meeting + **Start meeting**; **Join requests** (Approve → joins the roster with initials and "New"; Decline asks first); **Needs you** (sign off Caleb's Level II gate, nudge Walter, who missed 2 meetings); **This week's roles** (tap to reassign); **Roster** with dots for the last 6 meetings; **Invite** (circle code, Copy, New code); **Circle settings** (edit place or video link, Message all).
 - `#/meeting`: one person at a time: Here/Away, last week's AXEN Item, Done/Flearned/Foided, "Next week, they will…", a 2-minute Time Keeper timer (vibrates at zero), then a wrap-up with totals. Saving records attendance, and Maya's own result and next step become her AXEN Item.
 - Data: `seedLead()` in `data.js` (in `S.lead`, made on first use); logic in `core.js` (`roster`, `leadApprove`, `mtgStart`, `mtgSave`, ...). Both apps draw their own screens.
@@ -74,6 +82,7 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: Circle tab with a circle thread and Ask the club (mockups); Facilitator tools moved under it.
 - 2026-12-15: Facilitator tools behind View as: Facilitator (My circle tab, join requests, gate sign-off, check-ins, roles, circle code, settings, meeting mode).
 - 2026-12-15: sign-up now ends with Find your circle (in person by city, or any virtual circle), Ask to join / circle code, and a Request sent screen. Maya's circle can be switched to virtual (Join video call).
 - 2026-12-15: all versions are responsive (tablet/desktop rail and two columns), installable on Android with install screenshots and an Install button, and have welcome, sign-up and sign-in (email code) screens.

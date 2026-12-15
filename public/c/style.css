@@ -119,3 +119,6 @@
 .count { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
 .code-big { background: linear-gradient(100deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .mtg-clock { background: linear-gradient(100deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.subnav { background: var(--surface); }
+.subnav a[aria-current] { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
+.tab-badge { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }

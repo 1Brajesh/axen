@@ -381,3 +381,40 @@ export function seedLead(now = new Date()) {
     meetings: [],
   };
 }
+
+// ---- Circle thread and Ask the club (demo) -----------------------------------
+// A thread only the circle sees, built around AXEN Items rather than open chat,
+// and a club-wide board for asking for help. People outside the circle are made up.
+export const POST_KINDS = {
+  done: { label: 'Done early', emoji: '✅' },
+  stuck: { label: 'Needs a push', emoji: '🆘' },
+  checkin: { label: 'Check-in', emoji: '📣' },
+  note: { label: 'From the Facilitator', emoji: '📌' },
+  msg: { label: '', emoji: '' },
+};
+export const ASK_TAGS = ['Business', 'Food', 'Careers', 'Money', 'Creative', 'Health', 'Tech', 'Languages', 'Other'];
+export function seedSocial(now = Date.now()) {
+  const h = (n) => now - n * 3600e3;
+  return {
+    seen: h(20),
+    posts: [
+      { pid: 'p1', who: 'walter', kind: 'stuck', at: h(3), text: 'Stuck on the casting agencies. The second one wants a demo reel and I don’t have one.', fives: 0, replies: [{ who: 'marian', at: h(2), text: 'My cousin shoots reels on her phone. Want me to ask her?' }] },
+      { pid: 'p2', who: 'caleb', kind: 'done', at: h(9), text: 'Route planned! Six stops through the Carolinas, ending at the Outer Banks.', fives: 3, replies: [] },
+      { pid: 'p3', who: 'marian', kind: 'checkin', at: h(26), text: 'Mid-week check-in! How’s everyone’s AXEN Item going? Post a ✅ if it’s done or an 🆘 if you’re stuck.', fives: 2, replies: [] },
+      { pid: 'p4', who: 'peter', kind: 'msg', at: h(30), text: 'Found a free business-plan template from SCORE. Sharing in case it helps anyone (looking at you, Maya).', fives: 1, replies: [{ who: 'maya', at: h(29), text: 'Thank you!! Downloading it tonight.' }] },
+      { pid: 'p5', who: 'barry', kind: 'note', at: h(50), text: 'Great meeting, everyone. Next week is report-back: come ready to share your Done, Flearned or Foided.', fives: 4, replies: [] },
+    ],
+    fived: [],
+    skills: ['Baking', 'Food permits', 'Farmers markets', 'Instagram'],
+    asks: [
+      { aid: 'mine', mine: true, at: h(30), tag: 'Food', text: 'Has anyone rented a commercial kitchen? What should I watch out for in the contract?',
+        offers: [{ name: 'Dana Brooks', where: 'Circle 8 · Fort Lauderdale', text: 'I rent a shared kitchen in Wilton Manors. Happy to walk you through my contract.' }], accepted: [] },
+      { aid: 'a1', name: 'Ana Ruiz', where: 'Circle 8 · Fort Lauderdale', at: h(5), tag: 'Food', skills: ['Food permits', 'Farmers markets'], text: 'Starting a tamale side business. Who knows how Florida’s cottage food and market permits work?', offers: 1 },
+      { aid: 'a2', name: 'Priya Shah', where: 'Circle 7 · Miami', at: h(14), tag: 'Money', skills: ['Crowdfunding'], text: 'Looking for someone who has run a Kickstarter. Would you do a 20-minute call?', offers: 2 },
+      { aid: 'a3', name: 'Marcus Lee', where: 'Virtual Circle 4 · Denver, CO', at: h(28), tag: 'Careers', skills: ['Resumes', 'Nursing'], text: 'Switching into nursing. Could someone look over my resume?', offers: 0 },
+      { aid: 'a4', name: 'Tom Becker', where: 'Virtual Circle 9 · Omaha, NE', at: h(52), tag: 'Creative', skills: ['Instagram', 'Photography'], text: 'My pottery shop’s Instagram gets no reach. Anyone good with social media?', offers: 1 },
+      { aid: 'a5', name: 'Leah Kim', where: 'Circle 3 · alumni', at: h(75), tag: 'Languages', skills: ['Spanish'], text: 'Anyone want to practice Spanish together once a week? I’m a beginner.', offers: 3 },
+    ],
+    helped: [],
+  };
+}

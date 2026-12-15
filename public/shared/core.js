@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb', d: 'Zen' };
@@ -302,3 +302,53 @@ export function mtgSave() {
   return n;
 }
 export function mtgQuit() { MTG = null; }
+
+// ---- Circle thread and Ask the club (demo) ----------------------------------
+
+export function social() {
+  if (!S.social) { S.social = seedSocial(); save(); }
+  return S.social;
+}
+// Who wrote it: Maya, someone in her circle, or her Facilitator.
+export function person(id) {
+  if (id === 'maya') return { id, name: S.member.name, photo: S.member.photo, me: true };
+  return CIRCLE.find((c) => c.id === id) || CLUB.find((c) => c.id === id) || { id, name: id, initials: true };
+}
+// In "View as: Facilitator" Maya runs the circle, so the other Facilitator's posts are hidden.
+export const threadPosts = () => social().posts.filter((p) => !(isLead() && p.who === 'barry'));
+export const unread = () => threadPosts().filter((p) => p.who !== 'maya' && p.at > social().seen).length;
+export function markSeen() { if (unread()) { social().seen = Date.now(); save(); } }
+export function postAdd(kind, text) {
+  social().posts.unshift({ pid: `p${Date.now()}`, who: 'maya', kind, at: Date.now(), text, fives: 0, replies: [] });
+  social().seen = Date.now(); save();
+}
+export function postFive(pid) {
+  const X = social(); const p = X.posts.find((x) => x.pid === pid); if (!p) return false;
+  const on = !X.fived.includes(pid);
+  X.fived = on ? [...X.fived, pid] : X.fived.filter((x) => x !== pid);
+  p.fives += on ? 1 : -1; save(); return on;
+}
+export function postReply(pid, text) { const p = social().posts.find((x) => x.pid === pid); p.replies.push({ who: 'maya', at: Date.now(), text }); save(); }
+export function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now'; if (m < 60) return `${m}m`;
+  const h = Math.round(m / 60); if (h < 24) return `${h}h`;
+  const d = Math.round(h / 24); return d === 1 ? 'yesterday' : `${d}d`;
+}
+// Asks: Maya's own first, then everyone else's, newest first. A match is an ask that needs one of her skills.
+export const myAsks = () => social().asks.filter((a) => a.mine);
+export const clubAsks = () => social().asks.filter((a) => !a.mine).sort((a, b) => b.at - a.at);
+export const askMatches = (a) => (a.skills || []).filter((k) => social().skills.some((s) => s.toLowerCase() === k.toLowerCase()));
+export function askAdd(text, tag) {
+  social().asks.unshift({ aid: `m${Date.now()}`, mine: true, at: Date.now(), tag, text, offers: [], accepted: [] }); save();
+}
+export function askOffer(aid) { const X = social(); if (!X.helped.includes(aid)) { X.helped.push(aid); X.asks.find((a) => a.aid === aid).offers += 1; save(); } }
+export function askSolve(aid) { const X = social(); X.asks = X.asks.filter((a) => a.aid !== aid); save(); }
+export function askAccept(aid, i) { const a = social().asks.find((x) => x.aid === aid); a.accepted.push(i); save(); return a.offers[i]; }
+// The demo answers Maya's new ask after a few seconds, so the offer flow can be seen.
+export function fakeOffer(aid) {
+  const a = social().asks.find((x) => x.aid === aid); if (!a) return null;
+  const o = { name: 'Priya Shah', where: 'Circle 7 · Miami', text: 'I’ve been through something similar. Happy to share what I learned. Coffee or a call?' };
+  a.offers.push(o); save(); return o;
+}
+export function setSkills(list) { social().skills = list; save(); }

@@ -11,7 +11,7 @@ const base = process.argv[2] || 'http://localhost:8787';
 const out = path.join(root, '.shots');
 mkdirSync(out, { recursive: true });
 
-const screens = ['', 'goals', 'goal/yearly', 'goal/item', 'goal/habit', 'goal/dream', 'monthly', 'history', 'life', 'profile', 'level/2', 'goal/yearly/edit'];
+const screens = ['', 'goals', 'goal/yearly', 'goal/item', 'goal/habit', 'goal/dream', 'monthly', 'history', 'life', 'profile', 'level/2', 'goal/yearly/edit', 'thread', 'ask'];
 const authScreens = ['welcome', 'signin', 'signup', 'code', 'setup', 'circle', 'requested'];
 const versions = (process.env.VERSIONS || 'a,b,c,d').split(',');
 const full = process.env.FULL !== '0';

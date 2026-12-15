@@ -2,7 +2,7 @@
 // index.html sets <html data-version="a|b|c"> and loads its own style.css. Version D has its own app (d/app.js).
 import {
   MISSION, PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS,
-  CIRCLE, CLUB, ATTENDING, CIRCLES, ROLES, ROLE_HINTS, nextMeeting,
+  CIRCLE, CLUB, ATTENDING, CIRCLES, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, nextMeeting,
 } from './data.js';
 import {
   VERSION, VERSIONS, S, save, resetState as reset, esc, $, today, isoDay, fmt, shortDate, pct, initials,
@@ -12,6 +12,8 @@ import {
   isVirtual, myCircle, memberCity, facilitator, circleWhen, findCircles, tzAbbr,
   isLead, lead, roster, byId, leadCode, leadApprove, leadDecline, leadSignOff, leadNudge, leadNewCode, needsCheckIn,
   MTG, mtgStart, mtgSummary, mtgSave, mtgQuit, dayDiff,
+  roleOf, social, person, threadPosts, unread, markSeen, postAdd, postFive, postReply, ago,
+  myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
 } from './core.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -40,6 +42,9 @@ const ICON = {
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+  chat: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/>',
+  more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5v-5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.6 15a1.6 1.6 0 0 1 2.4-2l1 1"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
@@ -149,6 +154,8 @@ function homeScreen() {
         ${virt ? `<button class="btn btn-primary btn-block btn-video" data-act="video">${icon('video')} Join video call</button>` : ''}
       </div>
     </article>
+
+    ${threadCard()}
 
     ${itemCard()}
 
@@ -552,6 +559,119 @@ function levelScreen(n) {
   };
 }
 
+// ---- Circle thread and Ask the club (demo) -----------------------------------
+
+const ROLE_TAG = (id) => (id === 'barry' || (isLead() && id === 'maya') ? 'Facilitator' : roleOf(id)[0] || '');
+function circleNav(k) {
+  const items = [['thread', '#/thread', 'Circle thread'], ['ask', '#/ask', 'Ask the club'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : [])];
+  return `<nav class="seg subnav" aria-label="Circle">${items.map(([key, href, label]) => `<a href="${href}" ${key === k ? 'aria-current="page"' : ''}>${label}${key === 'thread' && k !== 'thread' && unread() ? ` <span class="count">${unread()}</span>` : ''}</a>`).join('')}</nav>`;
+}
+
+function threadCard() {
+  const p = threadPosts().find((x) => x.who !== 'maya'); if (!p) return '';
+  const who = person(p.who); const n = unread();
+  return `
+  <a class="card card-link card-thread" href="#/thread">
+    <p class="eyebrow">${icon('chat')} Circle thread${n ? ` · <b>${n} new</b>` : ''}</p>
+    <div class="thread-peek">${face(who)}<p><b>${esc(who.name.split(' ')[0])}:</b> ${esc(p.text)}</p></div>
+  </a>`;
+}
+
+function postHtml(p) {
+  const who = person(p.who); const k = POST_KINDS[p.kind]; const tag = ROLE_TAG(p.who); const mine5 = social().fived.includes(p.pid);
+  return `
+  <li class="card post post-${p.kind} ${p.at > social().seen && p.who !== 'maya' ? 'is-new' : ''}">
+    <div class="post-top">${face(who)}
+      <div><b>${esc(who.name)}${who.me ? ' (you)' : ''}</b><span class="hint">${tag ? `${tag} · ` : ''}${ago(p.at)}</span></div>
+      <button class="icon-btn" data-act="post-more" data-id="${p.pid}" aria-label="More">${icon('more')}</button>
+    </div>
+    ${k.label ? `<span class="post-kind">${k.emoji} ${k.label}</span>` : ''}
+    <p class="post-text">${esc(p.text)}</p>
+    ${p.replies.length ? `<ul class="replies">${p.replies.map((r) => { const rw = person(r.who); return `<li>${face(rw)}<p><b>${esc(rw.name.split(' ')[0])}</b> ${esc(r.text)}</p></li>`; }).join('')}</ul>` : ''}
+    <div class="post-foot">
+      <button class="post-btn ${mine5 ? 'on' : ''}" data-act="post-five" data-id="${p.pid}" aria-pressed="${mine5}">🙌 ${p.fives ? `<b>${p.fives}</b>` : 'High five'}</button>
+      <button class="post-btn" data-act="post-reply" data-id="${p.pid}">${icon('chat')} Reply</button>
+    </div>
+  </li>`;
+}
+
+function threadScreen() {
+  const c = myCircle(); const posts = threadPosts(); const virt = isVirtual();
+  return {
+    tab: 'circle', title: 'Circle', sub: c.name, wide: true,
+    after: () => setTimeout(markSeen, 1500),
+    body: `
+    ${circleNav('thread')}
+    ${cols(`
+      <form class="card composer" data-form="post">
+        <div class="composer-top">${face(S.member)}<textarea name="text" rows="2" required placeholder="Share an update with ${esc(c.name)}…"></textarea></div>
+        <div class="composer-foot">
+          <div class="kinds">${[['msg', '💬 Message'], ['done', '✅ Done early'], ['stuck', '🆘 Need a push']].map(([k, l], i) => `<label class="kind"><input type="radio" name="kind" value="${k}" ${i === 0 ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+          <button class="btn btn-primary" type="submit">${icon('send')} Post</button>
+        </div>
+      </form>
+      <ul class="stack posts">${posts.map(postHtml).join('')}</ul>
+      <p class="hint center">Only ${esc(c.name)} sees this thread. Tap ··· on a post to report it or mute someone.</p>
+    `, `<div class="wide-only">
+      <h2 class="section">This week, your circle is on</h2>
+      <ul class="circle week-items">${CIRCLE.map((m) => `
+        <li><button data-act="member" data-id="${m.id}">${face(m)}<span class="c-body"><b>${esc(m.name)}</b><span>${esc(m.item)}</span></span></button></li>`).join('')}</ul>
+      <article class="card">
+        <p class="eyebrow">Next meeting</p>
+        <p class="card-title">${circleWhen(c)}</p>
+        <p class="meta">${virt ? `${icon('video')} On video` : `${icon('pin')} ${esc(c.place)}`}</p>
+      </article></div>
+    `)}`,
+  };
+}
+
+function askHtml(a) {
+  const match = askMatches(a); const helped = social().helped.includes(a.aid);
+  return `
+  <li class="card ask ${match.length ? 'is-match' : ''}">
+    <div class="post-top">${face({ name: a.name })}<div><b>${esc(a.name)}</b><span class="hint">${esc(a.where)} · ${ago(a.at)}</span></div><span class="chip">${esc(a.tag)}</span></div>
+    <p class="post-text">${esc(a.text)}</p>
+    ${match.length ? `<p class="match">★ You know this: ${match.map(esc).join(', ')}</p>` : ''}
+    <div class="post-foot">
+      <span class="hint">${a.offers ? `${a.offers} offer${a.offers === 1 ? '' : 's'} so far` : 'No offers yet'}</span>
+      <button class="btn ${helped ? 'btn-done' : match.length ? 'btn-primary' : 'btn-ghost'}" data-act="ask-help" data-id="${a.aid}" ${helped ? 'disabled' : ''}>${helped ? `${icon('check')} Offered` : `${icon('hand')} I can help`}</button>
+    </div>
+  </li>`;
+}
+
+function askScreen() {
+  const mine = myAsks(); const X = social();
+  return {
+    tab: 'circle', title: 'Circle', sub: 'Ask the club', wide: true,
+    body: `
+    ${circleNav('ask')}
+    ${cols(`
+      <section class="ask-intro">
+        <h2 class="hello-title">Ask the club</h2>
+        <p class="hint">Stuck on something for your goal? Ask every AXEN member. People who can help offer, and you chat once you accept.</p>
+        <button class="btn btn-primary btn-block" data-act="ask-new">${icon('plus')} Ask for help</button>
+      </section>
+      ${mine.length ? `<h2 class="section">Your asks</h2><ul class="stack">${mine.map((a) => `
+        <li class="card ask ask-mine">
+          <div class="post-top"><div><b>You asked</b><span class="hint">${ago(a.at)} · ${esc(a.tag)}</span></div></div>
+          <p class="post-text">${esc(a.text)}</p>
+          ${a.offers.length ? `<ul class="offers">${a.offers.map((o, i) => `
+            <li>${face({ name: o.name })}<div><b>${esc(o.name)}</b><span class="hint">${esc(o.where)}</span><p>“${esc(o.text)}”</p></div>
+              ${a.accepted.includes(i) ? `<span class="chip chip-done">${icon('check')} Chatting</span>` : `<button class="btn btn-primary" data-act="ask-accept" data-id="${a.aid}" data-i="${i}">Accept</button>`}</li>`).join('')}</ul>`
+            : '<p class="hint">No offers yet. We’ll let you know when someone offers.</p>'}
+          <button class="btn btn-ghost btn-block" data-act="ask-solve" data-id="${a.aid}">${icon('check')} Solved: close this ask</button>
+        </li>`).join('')}</ul>` : ''}
+      <h2 class="section">You can help with</h2>
+      <div class="skills">${X.skills.map((k) => `<span class="chip">${esc(k)}</span>`).join('')}<button class="chip chip-add" data-act="skills-edit">${icon('edit')} Edit</button></div>
+      <p class="hint">Asks that need these skills are marked for you.</p>
+    `, `
+      <h2 class="section">From the club</h2>
+      <ul class="stack asks">${clubAsks().map(askHtml).join('')}</ul>
+      <p class="hint center">Demo: these people and asks are made up.</p>
+    `)}`,
+  };
+}
+
 // ---- Facilitator tools (demo: "View as: Facilitator") -------------------------
 
 const first = (p) => (p ? p.name.split(/\s+/)[0] : '');
@@ -585,8 +705,9 @@ function leadScreen() {
         <button class="btn ${done ? 'btn-done' : 'btn-primary'}" data-act="lead-nudge" data-id="${p.id}">${done ? `${icon('check')} Sent` : 'Nudge'}</button></li>`; }),
   ];
   return {
-    tab: 'lead', title: 'My circle', sub: 'Facilitator tools', wide: true,
+    tab: 'circle', title: 'Circle', sub: 'Facilitator tools', wide: true,
     body: `
+    ${circleNav('lead')}
     <section class="lead-head">
       <p class="eyebrow">You facilitate</p>
       <h1 class="hello-title">${esc(c.name)}</h1>
@@ -661,7 +782,7 @@ function meetingScreen() {
   if (i >= n) {
     const s = mtgSummary();
     return {
-      tab: 'lead', title: 'Wrap-up', back: '#/lead',
+      tab: 'circle', title: 'Wrap-up', back: '#/lead',
       body: `${steps}
       <section class="lead-head"><p class="eyebrow">Meeting wrap-up</p><h1 class="hello-title">Nice work.</h1>
         <p class="hello-sub">${s.here} of ${n} here tonight.</p></section>
@@ -680,7 +801,7 @@ function meetingScreen() {
   const tk = byId(L.roles['Time Keeper']); const sc = byId(L.roles.Scribe);
   const nxt = i < n - 1 ? byId(MTG.people[i + 1]) : null;
   return {
-    tab: 'lead', title: 'Meeting', back: '#/lead',
+    tab: 'circle', title: 'Meeting', back: '#/lead',
     after: () => { const b = $('#clock-btn'); if (b) b.textContent = clock.iv ? 'Pause' : clock.left < 120 ? 'Resume' : 'Start'; },
     body: `${steps}
     <p class="eyebrow center">Report back · ${i + 1} of ${n}</p>
@@ -926,14 +1047,16 @@ function route() {
   if (a === 'profile') return profileScreen();
   if (a === 'level') return levelScreen(Number(b)) || homeScreen();
   if (a === 'lead') return leadScreen() || homeScreen();
+  if (a === 'thread') return threadScreen();
+  if (a === 'ask') return askScreen();
   if (a === 'meeting') return meetingScreen() || homeScreen();
   return homeScreen();
 }
 
 // ---- Rendering --------------------------------------------------------------
 
-const TABS = [['home', '#/', 'Home'], ['goals', '#/goals', 'Goals'], ['life', '#/life', 'Life List'], ['profile', '#/profile', 'Profile']];
-const tabs = () => (isLead() ? [...TABS, ['lead', '#/lead', 'My circle']] : TABS);
+const TABS = [['home', '#/', 'Home'], ['goals', '#/goals', 'Goals'], ['life', '#/life', 'Life List'], ['circle', '#/thread', 'Circle'], ['profile', '#/profile', 'Profile']];
+const tabs = () => TABS;
 
 function render({ keepScroll = false } = {}) {
   // Not signed in? Start at the welcome screen. Signed in? Skip the sign-in screens.
@@ -959,7 +1082,7 @@ function render({ keepScroll = false } = {}) {
   $('#view').innerHTML = scr.auth ? scr.body : `<div class="screen ${scr.wide ? 'is-wide' : ''}">${scr.body}</div>`;
   $('#tabs').innerHTML = '<a class="rail-logo" href="#/" aria-label="AXEN home"><span class="wordmark"></span></a>' + tabs().map(([k, href, label]) => `
     <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>
-      ${icon({ home: 'home', goals: 'goals', life: 'list', profile: 'user', lead: 'users' }[k])}<span>${label}</span>
+      ${icon({ home: 'home', goals: 'goals', life: 'list', profile: 'user', circle: 'users' }[k])}${k === 'circle' && unread() && scr.tab !== 'circle' ? `<i class="tab-badge">${unread()}</i>` : ''}<span>${label}</span>
     </a>`).join('');
   window.scrollTo(0, keepScroll ? y : 0);
   if (scr.after) scr.after();
@@ -1259,6 +1382,69 @@ const ACTIONS = {
   },
   'mtg-save'() { const s = mtgSave(); location.hash = '#/lead'; highFive('Meeting saved!'); setTimeout(() => toast(`${s.here} here · ${s.done} done · ${s.flearn} flearned · ${s.foid} foided`), 1600); },
 
+  'post-five'(btn) { const on = postFive(btn.dataset.id); render({ keepScroll: true }); if (on) toast('High five sent 🙌'); },
+  'post-reply'(btn) {
+    const p = social().posts.find((x) => x.pid === btn.dataset.id); const who = person(p.who);
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Reply to ${esc(who.name.split(' ')[0])}</p>
+        <p class="note">“${esc(p.text)}”</p>
+        <label class="field"><span>Your reply</span><textarea name="text" rows="3" required placeholder="${p.kind === 'stuck' ? 'You’ve got this. Have you tried…' : 'Nice!'}"></textarea></label>
+        <button class="btn btn-primary btn-block" type="submit">${icon('send')} Reply</button>
+      </form>`, (fd) => { postReply(p.pid, String(fd.get('text')).trim()); closeSheet(); render({ keepScroll: true }); });
+  },
+  'post-more'(btn) {
+    const p = social().posts.find((x) => x.pid === btn.dataset.id); const who = person(p.who);
+    sheet(`
+      <p class="eyebrow">Post by ${esc(who.name)}</p>
+      <div class="menu">
+        ${who.me ? '<button class="btn btn-ghost btn-block" data-act="post-delete" data-id="' + p.pid + '">Delete my post</button>' : `
+        <button class="btn btn-ghost btn-block" data-act="post-mute" data-name="${esc(who.name.split(' ')[0])}">Mute ${esc(who.name.split(' ')[0])} for a week</button>
+        <button class="btn btn-ghost btn-block" data-act="post-report">Report this post</button>`}
+      </div>
+      <p class="hint">Reports go to ${isLead() ? 'the AXEN team' : 'your Facilitator and the AXEN team'}, never to the person.</p>`);
+  },
+  'post-delete'(btn) { social().posts = social().posts.filter((x) => x.pid !== btn.dataset.id); save(); closeSheet(); render({ keepScroll: true }); toast('Post deleted.'); },
+  'post-mute'(btn) { closeSheet(); toast(`Demo: ${btn.dataset.name}’s posts would be hidden for a week.`); },
+  'post-report'() { closeSheet(); toast('Demo: the report would go to the Facilitator and the AXEN team.'); },
+  'ask-new'() {
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Ask the club</p>
+        <h2 class="sheet-title">What do you need help with?</h2>
+        <label class="field"><span>Your ask</span><textarea name="text" rows="3" required placeholder="Be specific: what would help, and how much time you’re asking for."></textarea></label>
+        <label class="field"><span>Topic</span><select name="tag">${ASK_TAGS.map((t) => `<option>${t}</option>`).join('')}</select></label>
+        <p class="hint">Every AXEN member can see your ask, your first name and your circle. Nobody sees your email.</p>
+        <button class="btn btn-primary btn-block" type="submit">Post my ask</button>
+      </form>`, (fd) => {
+      askAdd(String(fd.get('text')).trim(), String(fd.get('tag'))); closeSheet(); render(); toast('Posted to the club.');
+      const aid = myAsks()[0].aid;
+      setTimeout(() => { const o = fakeOffer(aid); if (!o) return; if (location.hash === '#/ask') render({ keepScroll: true }); toast(`${o.name.split(' ')[0]} offered to help!`); }, 4000);
+    });
+  },
+  'ask-help'(btn) {
+    const a = social().asks.find((x) => x.aid === btn.dataset.id); const fn = a.name.split(' ')[0];
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">Offer to help ${esc(fn)}</p>
+        <p class="note">“${esc(a.text)}”</p>
+        <label class="field"><span>A short note</span><textarea name="text" rows="3" required>Hi ${esc(fn)}! ${askMatches(a).length ? `I know a bit about ${esc(askMatches(a)[0].toLowerCase())}. ` : ''}Happy to help.</textarea></label>
+        <p class="hint">${esc(fn)} sees your note and decides whether to chat. Your email stays private.</p>
+        <button class="btn btn-primary btn-block" type="submit">${icon('hand')} Send offer</button>
+      </form>`, () => { askOffer(a.aid); closeSheet(); render({ keepScroll: true }); toast(`Sent. If ${fn} accepts, a private chat opens.`); });
+  },
+  'ask-accept'(btn) { const o = askAccept(btn.dataset.id, Number(btn.dataset.i)); render({ keepScroll: true }); toast(`Demo: this would open a private chat with ${o.name.split(' ')[0]}.`); },
+  'ask-solve'(btn) { askSolve(btn.dataset.id); render({ keepScroll: true }); highFive('Solved!'); },
+  'skills-edit'() {
+    sheet(`
+      <form class="form">
+        <p class="eyebrow">You can help with</p>
+        <label class="field"><span>Skills, separated by commas</span><input name="skills" value="${esc(social().skills.join(', '))}"></label>
+        <p class="hint">Asks that need these are marked for you. Think of what you’d happily spend 20 minutes on.</p>
+        <button class="btn btn-primary btn-block" type="submit">Save</button>
+      </form>`, (fd) => { setSkills(String(fd.get('skills')).split(',').map((x) => x.trim()).filter(Boolean)); closeSheet(); render({ keepScroll: true }); });
+  },
+
   'circle-tab'(btn) { circleTab = btn.dataset.k; render({ keepScroll: true }); },
   'notify-city'() { toast(`We’ll email you when AXEN comes to ${pending()?.city || 'your city'}.`); },
   'ask-join'(btn) { setPending({ ...pending(), circle: btn.dataset.id, joined: false }); location.hash = '#/requested'; },
@@ -1341,6 +1527,10 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.form === 'signin') { setPending({ mode: 'signin', email: v('email') }); location.hash = '#/code'; }
   if (form.dataset.form === 'signup') { setPending({ mode: 'signup', name: v('name'), email: v('email') }); location.hash = '#/code'; }
   if (form.dataset.form === 'setup') { setPending({ ...pending(), name: v('name'), city: v('city') }); location.hash = '#/circle'; }
+  if (form.dataset.form === 'post') {
+    const kind = v('kind') || 'msg'; postAdd(kind, v('text')); render();
+    if (kind === 'done') highFive('Nice work!'); else toast(kind === 'stuck' ? 'Posted. Your circle will rally.' : 'Posted to your circle.');
+  }
   if (form.dataset.form === 'circle-city') { setPending({ ...pending(), city: v('city') }); render({ keepScroll: true }); }
   if (form.dataset.form === 'circle-code') { setPending({ ...pending(), circle: 'c3', joined: true }); location.hash = '#/requested'; }
   if (form.dataset.form === 'profile') {
