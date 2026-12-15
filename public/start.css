@@ -1,3 +1,4 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(/shared/fonts/BarlowCondensed-600.woff2) format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: swap; src: url(/shared/fonts/BarlowCondensed-800.woff2) format('woff2'); }
 @font-face { font-family: 'Montserrat'; font-weight: 300 700; font-display: swap; src: url(/shared/fonts/Montserrat-300-700.woff2) format('woff2'); }
 
@@ -9,6 +10,11 @@ p { margin: 0; }
 
 .head { margin: 0 -20px; padding: calc(36px + env(safe-area-inset-top, 0px)) 20px 28px; background: #DD0419; color: #fff; }
 .wordmark { display: block; height: 64px; aspect-ratio: 940 / 512; background: #fff; -webkit-mask: url(/shared/img/wordmark.png) left center / contain no-repeat; mask: url(/shared/img/wordmark.png) left center / contain no-repeat; }
+/* AXEN > WORDS, as on the 2019 Facebook covers. The wordmark's letters fill the top 84% of its box (the A's bar hangs below). */
+.axw { --h: 54px; display: flex; align-items: flex-start; gap: calc(var(--h) * .32); margin: 0; }
+.axw .wordmark { height: var(--h); }
+.axw b:first-of-type { font-size: calc(var(--h) * .8); }
+.axw b { font: 600 calc(var(--h) * 1.16)/0.8 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; height: calc(var(--h) * .84); display: flex; align-items: flex-end; }
 .tagline { margin-top: 8px; letter-spacing: .04em; }
 
 .intro { padding: 28px 0 8px; }

@@ -344,3 +344,42 @@ input, textarea, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---- People ---- */
+.face { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--surface-2); }
+.face-initials { display: grid; place-items: center; font: 800 18px/1 var(--font-head); background: var(--text); color: var(--bg); }
+.face-xl { width: 84px; height: 84px; }
+.avatar .avatar-img { width: 96px; height: 96px; border: 4px solid var(--bg); }
+
+.attending { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.faces { display: flex; }
+.faces .face { width: 26px; height: 26px; border: 2px solid var(--surface); margin-left: -8px; }
+.faces .face:first-child { margin-left: 0; }
+
+.circle { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.circle li + li { border-top: 1px solid var(--line); }
+.circle button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.c-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.c-body b { font-weight: 700; }
+.c-body span { font-size: 13px; color: var(--muted); }
+.c-lvl { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.member { gap: 16px; }
+.member-head { display: flex; align-items: center; gap: 14px; }
+.member-head .sheet-title { padding-right: 30px; }
+
+/* ---- AXEN > WORDS ---- */
+.axw { --h: 30px; display: flex; align-items: flex-start; gap: calc(var(--h) * .32); margin-bottom: 14px; color: var(--accent); }
+.axw .wordmark { height: var(--h); justify-self: auto; }
+.axw b:first-of-type { font-size: calc(var(--h) * .8); }
+.axw b { font: 600 calc(var(--h) * 1.16)/0.8 var(--font-head); text-transform: uppercase; height: calc(var(--h) * .84); display: flex; align-items: flex-end; }
+
+/* ---- The 2019 opening screen ---- */
+#splash {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: var(--red); color: #fff; transition: opacity .45s ease;
+}
+#splash .wordmark { height: 92px; justify-self: auto; background: #fff; animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+#splash p { font: 700 21px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; animation: rise .7s .25s cubic-bezier(.2,.8,.2,1) both; }
+#splash.hide { opacity: 0; pointer-events: none; }
+.no-splash #splash { display: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }

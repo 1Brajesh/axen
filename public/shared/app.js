@@ -2,7 +2,7 @@
 // <html data-version="a|b|c"> and loads its own style.css. The screens are the same.
 import {
   MISSION, PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS,
-  seed, nextMeeting,
+  CIRCLE, CLUB, ATTENDING, STATE_VERSION, seed, nextMeeting,
 } from './data.js';
 
 const VERSION = document.documentElement.dataset.version || 'a';
@@ -15,7 +15,7 @@ let S = load();
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.version === 1) return s;
+    if (s && s.version === STATE_VERSION) return s;
   } catch (e) { /* fall through to a fresh demo */ }
   return seed();
 }
@@ -64,6 +64,11 @@ const bar = (done, target, label = '') => `
   <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemax="${target}" ${label ? `aria-label="${esc(label)}"` : ''}>
     <span style="width:${pct(done, target)}%"></span>
   </div>`;
+const face = (p, cls = '') => p.photo || p.id
+  ? `<img class="face ${cls}" src="/shared/img/people/${p.photo || p.id}.jpg" alt="${esc(p.name)}" loading="lazy">`
+  : `<span class="face face-initials ${cls}">${esc(initials(p.name))}</span>`;
+// The words-are-cheap lockup from the 2019 Facebook covers.
+const AXW = '<p class="axw" role="img" aria-label="AXEN is greater than words"><span class="wordmark"></span><b>&gt;</b><b>Words</b></p>';
 const chip = (outcome) => outcome ? `<span class="chip chip-${outcome}">${OUTCOMES[outcome].label}</span>` : '';
 
 // ---- Derived numbers --------------------------------------------------------
@@ -185,6 +190,10 @@ function homeScreen() {
         <p class="eyebrow">Next meeting</p>
         <p class="card-title">${when}, 7:00 PM</p>
         <p class="meta">${esc(S.member.circle)} · You’re the <b>${esc(S.member.nextRole)}</b></p>
+        <div class="attending">
+          <span class="faces">${CIRCLE.concat(CLUB).map((p) => face(p)).join('')}</span>
+          <span>${ATTENDING} going</span>
+        </div>
       </div>
     </article>
 
@@ -218,6 +227,7 @@ function homeScreen() {
     </aside>
 
     <aside class="mission">
+      ${AXW}
       <p class="eyebrow">Our mission</p>
       <p>${MISSION}</p>
       <p class="formula">Action + the Zen of that action = <b>AXEN</b></p>
@@ -467,7 +477,7 @@ function profileScreen() {
     tab: 'profile', title: 'Profile', action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
     body: `
     <section class="hero">
-      <div class="avatar" style="--p:${p.done / p.total}"><span>${esc(initials(m.name))}</span></div>
+      <div class="avatar" style="--p:${p.done / p.total}">${m.photo ? face(m, 'avatar-img') : `<span>${esc(initials(m.name))}</span>`}</div>
       <h1 class="hero-name">${esc(m.name)}</h1>
       <p class="hero-city">${esc(m.city)}</p>
       <a class="badge" href="#/level/${L.n}">${icon('mountain')} Level ${L.roman} · ${L.name}</a>
@@ -496,6 +506,15 @@ function profileScreen() {
     <h2 class="section">Levels</h2>
     <p class="hint">Goals are the trees. Levels are the whetstone. Finish each level’s gate to advance.</p>
     ${levelsList()}
+
+    <h2 class="section">My circle</h2>
+    <p class="hint">${esc(m.circle)} · Tuesdays 7 PM. Tap someone to see their AXEN Item.</p>
+    <ul class="circle">${CIRCLE.map((c) => `
+      <li><button data-act="member" data-id="${c.id}">
+        ${face(c)}
+        <span class="c-body"><b>${esc(c.name)}</b><span>${esc(c.dream)}</span></span>
+        <span class="c-lvl">Level ${LEVELS[c.level - 1].roman}</span>
+      </button></li>`).join('')}</ul>
 
     <h2 class="section">About me</h2>
     <dl class="facts">
@@ -747,6 +766,25 @@ const ACTIONS = {
     });
   },
 
+  member(btn) {
+    const c = CIRCLE.find((x) => x.id === btn.dataset.id); if (!c) return;
+    const L = LEVELS[c.level - 1];
+    sheet(`
+      <div class="form member">
+        <div class="member-head">
+          ${face(c, 'face-xl')}
+          <div><h2 class="sheet-title">${esc(c.name)}</h2><p class="hint">${esc(c.city)} · Level ${L.roman} · ${L.name}</p></div>
+        </div>
+        <div><p class="eyebrow">Dream</p><p class="statement-s">${esc(c.dream)}</p></div>
+        <div><p class="eyebrow">This week’s AXEN Item</p><p class="statement-s">${esc(c.item)}</p>
+          <p class="meta">Last week: ${chip(c.last)}</p></div>
+        <div><p class="eyebrow">Bio</p><p>${esc(c.bio)}</p></div>
+        <button class="btn btn-primary btn-block" data-act="send-hi5" data-name="${esc(c.name.split(' ')[0])}">Send a high five</button>
+      </div>`);
+  },
+
+  'send-hi5'(btn) { closeSheet(); highFive(`High five, ${btn.dataset.name}!`); },
+
   'life-filter'(btn) { lifeFilter = btn.dataset.f; render({ keepScroll: true }); },
 
   'life-toggle'(btn) {
@@ -865,7 +903,19 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); });
 
 // ---- Boot -------------------------------------------------------------------
 
+// The 2019 opening screen: once per visit, tap to skip.
+function splash() {
+  const el = $('#splash');
+  if (!el) return;
+  if (document.documentElement.classList.contains('no-splash')) { el.remove(); return; }
+  try { sessionStorage.setItem('axen-splash', '1'); } catch (e) { /* private mode */ }
+  const done = () => { el.classList.add('hide'); setTimeout(() => el.remove(), 450); };
+  el.addEventListener('click', done, { once: true });
+  setTimeout(done, 1600);
+}
+
 function boot() {
+  splash();
   document.title = `AXEN ${VERSION.toUpperCase()} · ${VERSIONS[VERSION]}`;
   const tag = $('#vtag');
   tag.innerHTML = `<b>${VERSION.toUpperCase()}</b>`;

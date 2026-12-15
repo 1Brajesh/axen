@@ -112,6 +112,31 @@ export const LEVELS = [
   },
 ];
 
+// ---- Other made-up members (names and photos from the 2019 app mockups) ------
+
+// Maya's circle (circles are 4–5 people, per the handbook).
+export const CIRCLE = [
+  { id: 'peter', name: 'Peter Avis', city: 'Miami, FL', level: 1, dream: 'Start my own business.',
+    item: 'Register my business name with the state.', last: 'done',
+    bio: 'Recent college grad and barista, saving up to start my own business. Shoot me a message if you want to shoot some hoops.' },
+  { id: 'marian', name: 'Marian Howell', city: 'Hollywood, FL', level: 3, dream: 'Become a scuba diving pro.',
+    item: 'Book my open-water certification dive.', last: 'flearn',
+    bio: 'Marine biology nerd. Happiest 30 feet under.' },
+  { id: 'caleb', name: 'Caleb Gregory', city: 'Fort Lauderdale, FL', level: 2, dream: 'Visit all 50 U.S. states.',
+    item: 'Plan a road-trip route through the Carolinas.', last: 'done',
+    bio: 'DJ on weekends, map collector always. 23 states down.' },
+  { id: 'walter', name: 'Walter Burns', city: 'Boca Raton, FL', level: 1, dream: 'Become an extra on a TV show.',
+    item: 'Sign up with two casting agencies.', last: 'foid',
+    bio: 'Accountant by day. Community theater by night.' },
+];
+
+// Others at the club meeting.
+export const CLUB = [
+  { id: 'barry', name: 'Barry Fisher', dream: 'Buy a house in Ibiza.' },
+  { id: 'cameron', name: 'Cameron Watts', dream: 'Read “War and Peace.”' },
+];
+export const ATTENDING = 14;
+
 // ---- The sample member ------------------------------------------------------
 
 const LIFE_LIST = [
@@ -214,6 +239,9 @@ const HISTORY = [
 const MILESTONES_DONE = ['1-0', '1-1', '1-2', '1-3', '1-4', '2-0', '2-1'];
 
 // Local calendar day as YYYY-MM-DD (toISOString would shift evening times to the next UTC day).
+// Bump when the saved shape changes: older saved demos then restart from the sample.
+export const STATE_VERSION = 2;
+
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function seed(now = new Date()) {
@@ -226,9 +254,10 @@ export function seed(now = new Date()) {
     return { text, outcome, note, week: isoDay(d) };
   });
   return {
-    version: 1,
+    version: STATE_VERSION,
     member: {
       name: 'Maya Torres',
+      photo: 'maya',
       city: 'Fort Lauderdale, FL',
       since: `${year}-08-04`,
       bio: 'Pastry nerd, big sister, early riser. I bake for everyone I love and I want to do it for a living.',

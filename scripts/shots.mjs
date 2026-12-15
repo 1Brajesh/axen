@@ -18,6 +18,8 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const ctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
 });
+// Skip the opening screen so it doesn't cover the shots.
+await ctx.addInitScript(() => sessionStorage.setItem('axen-splash', '1'));
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
