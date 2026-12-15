@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, MY_CIRCLE } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Handbook', c: 'The Climb', d: 'Zen' };
@@ -239,3 +239,66 @@ export function findCircles(kind, city = '') {
     return words.length && words.every((w) => hay.includes(w));
   });
 }
+
+// ---- Facilitator tools (demo) ------------------------------------------------
+// "View as: Facilitator" makes Maya the Facilitator of her own circle.
+
+export const isLead = () => S.viewAs === 'facilitator';
+export function lead() {
+  if (!S.lead) { S.lead = seedLead(); save(); }
+  return S.lead;
+}
+const ME = () => ({ id: 'maya', name: S.member.name, photo: S.member.photo, city: S.member.city, vcity: S.member.city, level: S.levels.current, item: S.item.text, last: (S.history[0] || {}).outcome, dream: S.dream.text, me: true });
+// Everyone in the circle: Maya, the sample circle, and anyone she has approved.
+export function roster() {
+  const L = lead();
+  const signed = (c) => (L.signed.includes(c.id) ? c.level + 1 : c.level);
+  return [ME(), ...CIRCLE.map((c) => ({ ...c, level: signed(c) })), ...L.approved.map((r) => ({ id: r.rid, initials: true, name: r.name, city: r.city, vcity: r.vcity, level: 1, item: '', dream: r.dream, fresh: true }))];
+}
+export const byId = (id) => roster().find((p) => p.id === id);
+export const leadCode = () => lead().code[isVirtual() ? 'virtual' : 'person'];
+export function leadApprove(rid) {
+  const L = lead(); const r = L.requests.find((x) => x.rid === rid); if (!r) return null;
+  L.requests = L.requests.filter((x) => x.rid !== rid); L.approved.push(r); L.attendance[r.rid] = [];
+  save(); return r;
+}
+export function leadDecline(rid) { const L = lead(); const r = L.requests.find((x) => x.rid === rid); L.requests = L.requests.filter((x) => x.rid !== rid); save(); return r; }
+export function leadSignOff(id) { const L = lead(); L.gates = L.gates.filter((g) => g.id !== id); L.signed.push(id); save(); return byId(id); }
+export function leadNudge(id) { const L = lead(); if (!L.nudged.includes(id)) L.nudged.push(id); save(); }
+export function leadNewCode() {
+  const L = lead(); const k = isVirtual() ? 'virtual' : 'person';
+  const word = ['RISE', 'SUMMIT', 'TRAIL', 'RIDGE', 'CAMP', 'PEAK', 'ROPE'][Math.floor(Math.random() * 7)];
+  L.code[k] = `${isVirtual() ? 'VC12' : 'C3'}-${word}${Math.floor(10 + Math.random() * 90)}`;
+  save(); return L.code[k];
+}
+// Who needs a check-in: missed the last two meetings.
+export const needsCheckIn = () => roster().filter((p) => { const a = lead().attendance[p.id] || []; return a.length >= 2 && !a[a.length - 1] && !a[a.length - 2]; });
+export const roleOf = (id) => Object.entries(lead().roles).filter(([, who]) => who === id).map(([r]) => r);
+
+// Meeting mode: one person at a time. Lives in memory until it's saved.
+export let MTG = null;
+export function mtgStart() {
+  const people = roster();
+  MTG = { i: 0, people: people.map((p) => p.id), here: Object.fromEntries(people.map((p) => [p.id, true])), out: {}, next: {}, started: Date.now() };
+  return MTG;
+}
+export function mtgSummary() {
+  const n = { here: 0, done: 0, flearn: 0, foid: 0 };
+  MTG.people.forEach((id) => { if (MTG.here[id]) n.here += 1; if (MTG.out[id]) n[MTG.out[id]] += 1; });
+  return n;
+}
+export function mtgSave() {
+  const L = lead(); const n = mtgSummary();
+  MTG.people.forEach((id) => { (L.attendance[id] ||= []).push(MTG.here[id] ? 1 : 0); L.attendance[id] = L.attendance[id].slice(-6); });
+  // Maya's own outcome is recorded too, and her next step becomes this week's AXEN Item.
+  if (MTG.out.maya && !S.item.outcome) S.item.outcome = MTG.out.maya;
+  if (MTG.next.maya && S.item.outcome) {
+    S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
+    S.item = { text: MTG.next.maya, set: isoDay(today()), outcome: null, note: '' };
+  }
+  S.member.meetingsAttended += 1;
+  L.meetings.unshift({ date: isoDay(today()), ...n, of: MTG.people.length });
+  MTG = null; save();
+  return n;
+}
+export function mtgQuit() { MTG = null; }

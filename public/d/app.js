@@ -4,7 +4,7 @@
 // small rituals (a pledge, a seal, five quiet minutes) that make progress feel good.
 // Same handbook content and sample member as A–C (shared/data.js, shared/core.js).
 import {
-  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, nextMeeting,
+  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CIRCLES, ROLES, ROLE_HINTS, nextMeeting,
 } from '/shared/data.js';
 import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
@@ -13,6 +13,8 @@ import {
   signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
   canInstall, promptInstall, onInstallChange, isStandalone, isIOS, WIDE,
   isVirtual, myCircle, memberCity, facilitator, circleWhen, findCircles, tzAbbr,
+  isLead, lead, roster, byId, leadCode, leadApprove, leadDecline, leadSignOff, leadNudge, leadNewCode, needsCheckIn,
+  MTG, mtgStart, mtgSummary, mtgSave, initials,
 } from '/shared/core.js';
 
 // ---- Small pieces -----------------------------------------------------------
@@ -36,9 +38,14 @@ const ICON = {
   camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/>',
   pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3z"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c3 .2 5 2.1 5 5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-const face = (p, cls = '') => `<img class="face ${cls}" src="/shared/img/people/${p.photo || p.id}.jpg" alt="${esc(p.name)}" loading="lazy">`;
+const face = (p, cls = '') => ((p.photo || p.id) && !p.initials
+  ? `<img class="face ${cls}" src="/shared/img/people/${p.photo || p.id}.jpg" alt="${esc(p.name)}" loading="lazy">`
+  : `<span class="face face-initials ${cls}" role="img" aria-label="${esc(p.name)}">${esc(initials(p.name))}</span>`);
 const OUT_LABEL = { done: 'Done', flearn: 'Flearned', foid: 'Foided' };
 const stampSmall = (o) => o ? `<span class="stamp stamp-${o}">${o === 'foid' ? '' : MARK}${OUT_LABEL[o]}</span>` : '';
 
@@ -228,6 +235,7 @@ function todayScreen() {
 
     <div class="flow">
       <div class="cols"><div class="col">
+      ${isLead() ? leadCard() : ''}
       ${pledgeCard()}
 
       ${habitCard()}
@@ -609,6 +617,152 @@ function levelScreen(n) {
   };
 }
 
+// ---- Facilitator tools (demo: "View as: Facilitator") -------------------------
+
+const first = (p) => (p ? p.name.split(/\s+/)[0] : '');
+const agoText = (d) => { const n = dayDiff(parseDay(d), today()); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
+const attDots = (id) => `<span class="att" aria-label="Attendance, last 6 meetings">${(lead().attendance[id] || []).map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('') || '<small>New: no meetings yet</small>'}</span>`;
+function leadTodo() { const L = lead(); return L.requests.length + L.gates.length + needsCheckIn().filter((p) => !L.nudged.includes(p.id)).length; }
+
+function leadCard() {
+  const L = lead(); const n = leadTodo();
+  return `
+  <a class="card lead-card" href="#/lead">
+    <p class="kicker">${icon('users')} You facilitate ${esc(myCircle().name)}</p>
+    <p class="serif-m">${n ? `${n} thing${n === 1 ? '' : 's'} <em>need you.</em>` : 'All <em>caught up.</em>'}</p>
+    <p class="caption">${L.requests.length} join request${L.requests.length === 1 ? '' : 's'} · ${L.gates.length} gate${L.gates.length === 1 ? '' : 's'} to sign off</p>
+  </a>`;
+}
+
+function leadScreen() {
+  if (!isLead()) return null;
+  const L = lead(); const c = myCircle(); const virt = isVirtual(); const people = roster();
+  const t = today(); const m = nextMeeting(t); const days = dayDiff(t, m);
+  const when = days === 0 ? 'Tonight' : days === 1 ? 'Tomorrow' : fmt(m, { weekday: 'long' });
+  const todo = [
+    ...L.gates.map((g) => { const p = byId(g.id); const Lv = LEVELS[g.level - 1]; return `
+      <div class="card todo">${face(p)}<div><b>Sign off ${esc(first(p))}’s gate</b><span class="caption">Finished Level ${Lv.roman}: ${esc(Lv.gate)}. This opens Level ${LEVELS[g.level].roman}.</span></div>
+        <button class="btn btn-red" data-act="lead-signoff" data-id="${p.id}">Sign off</button></div>`; }),
+    ...needsCheckIn().map((p) => { const done = L.nudged.includes(p.id); return `
+      <div class="card todo">${face(p)}<div><b>Check in with ${esc(first(p))}</b><span class="caption">Missed the last 2 meetings.</span></div>
+        <button class="btn ${done ? 'btn-quiet' : 'btn-ink'}" data-act="lead-nudge" data-id="${p.id}">${done ? `${icon('check')} Sent` : 'Nudge'}</button></div>`; }),
+  ];
+  return {
+    tab: 'lead', title: 'My circle', wide: true,
+    body: `
+    <section class="intro">
+      <p class="kicker">You facilitate</p>
+      <h1 class="display">${esc(c.name)}</h1>
+      <p class="serif-lead">${virt ? 'On video' : esc(L.venue || c.place)} · ${esc(circleWhen(c))}</p>
+    </section>
+    ${cols(`
+      <div class="card lead-meet">
+        <p class="kicker">Next meeting</p>
+        <p class="serif-xl">${when}, <em>7 PM.</em></p>
+        <p class="caption">Time Keeper ${esc(first(byId(L.roles['Time Keeper'])))} · Scribe ${esc(first(byId(L.roles.Scribe)))} · ${people.length} on the rope</p>
+        <a class="btn btn-red" href="#/meeting">${icon('play')} Start meeting</a>
+        ${L.meetings[0] ? `<p class="caption center">Last meeting: ${L.meetings[0].here} of ${L.meetings[0].of} there · ${L.meetings[0].done} done, ${L.meetings[0].flearn} flearned, ${L.meetings[0].foid} foided</p>` : ''}
+      </div>
+
+      <h2 class="label">Join requests${L.requests.length ? ` <span class="count">${L.requests.length}</span>` : ''}</h2>
+      ${L.requests.length ? L.requests.map((r) => `
+        <div class="card request">
+          <div class="request-top">${face({ name: r.name })}<div><b>${esc(r.name)}</b><span class="caption">${esc(virt ? r.vcity : r.city)} · asked ${agoText(r.asked)}</span></div></div>
+          <p class="kicker">Their dream</p><p class="serif-m">${esc(r.dream)}</p>
+          ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ''}
+          <div class="row2"><button class="btn btn-quiet" data-act="lead-decline" data-id="${r.rid}">Decline</button><button class="btn btn-ink" data-act="lead-approve" data-id="${r.rid}">${icon('check')} Approve</button></div>
+        </div>`).join('') : '<p class="caption">No requests right now. Share your circle code to invite someone.</p>'}
+
+      <h2 class="label">Needs you</h2>
+      ${todo.length ? todo.join('') : '<p class="caption">All caught up.</p>'}
+    `, `
+      <h2 class="label">This week’s roles</h2>
+      <ul class="team">${ROLES.map((r) => { const p = byId(L.roles[r]); return `
+        <li><button data-act="lead-role" data-role="${r}">${face(p)}
+          <span><b>${r}</b><span class="caption">${esc(p.name)}${p.me ? ' (you)' : ''}</span></span>${icon('right', 'chev')}
+        </button></li>`; }).join('')}</ul>
+
+      <h2 class="label">The rope · attendance</h2>
+      <ul class="team">${people.map((p) => `
+        <li>${p.me ? '<a class="team-row" href="#/profile">' : `<button data-act="member" data-id="${p.id}">`}${face(p)}
+          <span><b>${esc(p.name)}${p.me ? ' (you)' : ''}${p.fresh ? ' <span class="new">New</span>' : ''}</b>${attDots(p.id)}</span>
+          <span class="lvl">${LEVELS[p.level - 1].roman}</span>
+        ${p.me ? '</a>' : '</button>'}</li>`).join('')}</ul>
+
+      <h2 class="label">Invite</h2>
+      <div class="card invite">
+        <p class="kicker">Circle code</p>
+        <p class="code-big">${esc(leadCode())}</p>
+        <p class="caption">Give this to someone you’ve met. It lets them join without sending a request.</p>
+        <div class="row2"><button class="btn btn-ink" data-act="lead-copy">${icon('copy')} Copy</button><button class="btn btn-quiet" data-act="lead-newcode">New code</button></div>
+      </div>
+
+      <h2 class="label">Circle settings</h2>
+      <dl class="facts lead-facts">
+        <div><dt>${virt ? 'Video link' : 'Where'}</dt><dd>${esc(virt ? L.link : (L.venue || c.place))}</dd></div>
+        <div><dt>When</dt><dd>${esc(circleWhen(c))}</dd></div>
+        <div><dt>Size</dt><dd>${people.length} members · ${Math.max(0, 5 - people.length)} spot${5 - people.length === 1 ? '' : 's'} open</dd></div>
+      </dl>
+      <div class="row2"><button class="btn btn-quiet" data-act="lead-settings">${icon('edit')} Edit</button><button class="btn btn-quiet" data-act="lead-message">${icon('send')} Message all</button></div>
+    `)}`,
+  };
+}
+
+// Meeting mode: report back, one person at a time.
+let clock = { left: 120, iv: null };
+function stopClock() { clearInterval(clock.iv); clock = { left: 120, iv: null }; }
+const clockText = () => (clock.left > 0 ? `${Math.floor(clock.left / 60)}:${String(clock.left % 60).padStart(2, '0')}` : 'Time');
+
+function meetingScreen() {
+  if (!isLead()) return null;
+  if (!MTG) mtgStart();
+  const n = MTG.people.length; const i = MTG.i; const L = lead();
+  const steps = `<div class="mtg-steps">${MTG.people.map((id, j) => `<span class="${j < i ? 'done' : j === i ? 'now' : ''}"></span>`).join('')}<span class="${i >= n ? 'now' : ''}"></span></div>`;
+  if (i >= n) {
+    const s = mtgSummary();
+    return {
+      tab: 'lead', title: 'Wrap-up', back: '#/lead',
+      body: `${steps}
+      <section class="intro center"><p class="kicker">Meeting wrap-up</p><h1 class="serif-xl">Nice <em>work.</em></h1><p class="caption">${s.here} of ${n} on the rope tonight.</p></section>
+      <div class="numbers mtg-numbers"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.flearn}</b><span>Flearned</span></div><div><b>${s.foid}</b><span>Foided</span></div></div>
+      <h2 class="label">Next week, they will</h2>
+      <ol class="history">${MTG.people.map((id) => { const p = byId(id); return `
+        <li><time>${esc(p.name)}${MTG.here[id] ? '' : ' · away'}</time><p class="h-text">${esc(MTG.next[id] || '—')}</p>${stampSmall(MTG.out[id])}</li>`; }).join('')}</ol>
+      <button class="btn btn-red" data-act="mtg-save">Seal the meeting</button>
+      <button class="btn btn-quiet" data-act="mtg-prev">Back</button>`,
+    };
+  }
+  const id = MTG.people[i]; const p = byId(id); const here = MTG.here[id];
+  const tk = byId(L.roles['Time Keeper']); const sc = byId(L.roles.Scribe);
+  const nxt = i < n - 1 ? byId(MTG.people[i + 1]) : null;
+  return {
+    tab: 'lead', title: 'Meeting', back: '#/lead',
+    after: () => { const b = $('#clock-btn'); if (b) b.textContent = clock.iv ? 'Pause' : clock.left < 120 ? 'Resume' : 'Start'; },
+    body: `${steps}
+    <section class="mtg-person">
+      <p class="kicker">Report back · ${i + 1} of ${n}</p>
+      ${face(p, 'face-xl')}
+      <h1 class="serif-xl">${esc(p.name)}${p.me ? ' <em>(you)</em>' : ''}</h1>
+      <button class="here ${here ? 'is-here' : ''}" data-act="mtg-here">${here ? `${icon('check')} Here` : 'Away · tap if here'}</button>
+    </section>
+    <div class="card pledge mtg-item">
+      <p class="kicker">Last week, ${esc(first(p))} said</p>
+      <p class="pledge-text">${esc(p.item || 'Nothing yet: this is their first meeting.')}</p>
+      ${p.item ? `<p class="caption">How did it go? · Scribe: ${esc(first(sc))}</p>
+      <div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="mtg-out" value="${k}" ${MTG.out[id] === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>` : ''}
+    </div>
+    <label class="field mtg-next"><span>Next week, ${esc(first(p))} will…</span><textarea data-mtg-next rows="2" placeholder="They say it aloud; the Scribe writes it here">${esc(MTG.next[id] || '')}</textarea></label>
+    <div class="card mtg-timer">
+      <div><p class="kicker">Time Keeper · ${esc(first(tk))}</p><b class="mtg-clock ${clock.left <= 0 ? 'over' : ''}" id="clock">${clockText()}</b></div>
+      <button class="btn btn-quiet" id="clock-btn" data-act="mtg-clock">Start</button>
+    </div>
+    <div class="row2 mtg-nav">
+      <button class="btn btn-quiet" data-act="mtg-prev" ${i === 0 ? 'disabled' : ''}>Back</button>
+      <button class="btn btn-ink" data-act="mtg-next">${nxt ? `Next: ${esc(first(nxt))}` : 'Wrap up'}</button>
+    </div>`,
+  };
+}
+
 // ---- Welcome, sign in and sign up --------------------------------------------
 // A demo: no email is sent. Any 6 digits work as the code.
 
@@ -827,18 +981,22 @@ function route() {
   if (a === 'profile' && b === 'edit') return meEditScreen();
   if (a === 'profile') return meScreen();
   if (a === 'level') return levelScreen(Number(b)) || todayScreen();
+  if (a === 'lead') return leadScreen() || todayScreen();
+  if (a === 'meeting') return meetingScreen() || todayScreen();
   return todayScreen();
 }
 
 // ---- Rendering --------------------------------------------------------------
 
 const TABS = [['today', '#/', 'Today'], ['path', '#/goals', 'Path'], ['life', '#/life', 'Life List'], ['me', '#/profile', 'Me']];
+const tabs = () => (isLead() ? [...TABS, ['lead', '#/lead', 'My circle']] : TABS);
 let justStamped = false;
 
 function render({ keepScroll = false } = {}) {
   // Not signed in? Start at the welcome screen. Signed in? Skip the sign-in screens.
   const go = authRedirect(location.hash.replace(/^#\/?/, '').split('/')[0] || '');
   if (go !== null) history.replaceState(null, '', `#/${go}`);
+  if (!location.hash.startsWith('#/meeting')) stopClock();
   const scr = route(); const y = window.scrollY;
   document.body.classList.toggle('is-auth', !!scr.auth);
   const bar = scr.hero ? '' : `
@@ -851,8 +1009,8 @@ function render({ keepScroll = false } = {}) {
         : '<span class="bar-btn"></span>'}
     </header>`;
   $('#app').innerHTML = scr.auth ? scr.body : `${bar}<main class="page ${scr.hero ? 'page-hero' : ''} ${scr.wide ? 'is-wide' : ''}">${scr.body}</main>`;
-  $('#tabs').innerHTML = `<a class="rail-logo" href="#/" aria-label="AXEN, Today">${MARK}</a>` + TABS.map(([k, href, label]) => `
-    <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>${icon(k === 'today' ? 'today' : k === 'path' ? 'path' : k === 'life' ? 'stars' : 'me')}<span>${label}</span></a>`).join('');
+  $('#tabs').innerHTML = `<a class="rail-logo" href="#/" aria-label="AXEN, Today">${MARK}</a>` + tabs().map(([k, href, label]) => `
+    <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>${icon({ today: 'today', path: 'path', life: 'stars', me: 'me', lead: 'users' }[k])}<span>${label}</span></a>`).join('');
   window.scrollTo(0, keepScroll ? y : 0);
   if (scr.after) scr.after();
 }
@@ -1015,14 +1173,15 @@ const ACTIONS = {
   },
 
   member(btn) {
-    const c = CIRCLE.find((x) => x.id === btn.dataset.id); if (!c) return; const L = LEVELS[c.level - 1];
+    const c = (isLead() && byId(btn.dataset.id)) || CIRCLE.find((x) => x.id === btn.dataset.id); if (!c) return; const L = LEVELS[c.level - 1];
     sheet(`
       <div class="form member">
         <div class="member-head">${face(c, 'face-xl')}<div><h2 class="sheet-title">${esc(c.name)}</h2><p class="caption">${esc(memberCity(c))} · Level ${L.roman}, ${L.name}</p></div></div>
         <div><p class="kicker">Dream</p><p class="serif-m">${esc(c.dream)}</p></div>
-        <div><p class="kicker">This week, ${esc(c.name.split(' ')[0])} will</p><p class="serif-m">${esc(c.item)}</p></div>
-        <div class="last">Last week ${stampSmall(c.last)}</div>
-        <p>${esc(c.bio)}</p>
+        <div><p class="kicker">This week, ${esc(c.name.split(' ')[0])} will</p><p class="serif-m">${esc(c.item || 'Commits their first step at the next meeting.')}</p></div>
+        ${c.last ? `<div class="last">Last week ${stampSmall(c.last)}</div>` : ''}
+        ${c.bio ? `<p>${esc(c.bio)}</p>` : ''}
+        ${isLead() ? `<div><p class="kicker">Attendance · last 6 meetings</p>${attDots(c.id)}</div>` : ''}
         <button class="btn btn-red" data-act="hi5" data-name="${esc(c.name.split(' ')[0])}">Send a high five</button>
       </div>`);
   },
@@ -1089,6 +1248,77 @@ const ACTIONS = {
 
   resend(btn) { toast('New code sent. Check your email.'); resendTimer(btn); },
 
+  'view-as'(btn) {
+    S.viewAs = btn.dataset.k; save(); closeSheet();
+    const go = S.viewAs === 'facilitator' ? '#/lead' : '#/';
+    if (location.hash === go) render(); else location.hash = go;
+    toast(S.viewAs === 'facilitator' ? 'Viewing as a Facilitator: Maya runs her circle.' : 'Viewing as a member.');
+  },
+  'lead-approve'(btn) { const r = leadApprove(btn.dataset.id); render({ keepScroll: true }); seal('Welcome', `${first(r)} is on the rope.`); },
+  'lead-decline'(btn) {
+    const r = lead().requests.find((x) => x.rid === btn.dataset.id);
+    if (!confirm(`Decline ${first(r)}’s request? We’ll let them know kindly and suggest other circles.`)) return;
+    leadDecline(btn.dataset.id); render({ keepScroll: true }); toast(`${first(r)} will get a kind note with other circles to try.`);
+  },
+  'lead-signoff'(btn) { const p = leadSignOff(btn.dataset.id); render({ keepScroll: true }); seal(`Level ${LEVELS[p.level - 1].roman}`, `${first(p)} climbs to ${LEVELS[p.level - 1].name}.`); },
+  'lead-nudge'(btn) {
+    const p = byId(btn.dataset.id); if (lead().nudged.includes(p.id)) return;
+    leadNudge(p.id); render({ keepScroll: true }); toast(`Sent to ${first(p)}: “Missed you at circle. Want to talk this week?”`);
+  },
+  'lead-role'(btn) {
+    const role = btn.dataset.role;
+    sheet(`
+      <form class="form">
+        <p class="kicker">This week’s roles</p>
+        <h2 class="sheet-title">${role}</h2>
+        <p class="caption">${ROLE_HINTS[role]} Roles rotate, so everyone gets a turn.</p>
+        <div class="pick">${roster().map((p) => `<label class="pick-row"><input type="radio" name="who" value="${p.id}" ${lead().roles[role] === p.id ? 'checked' : ''}>${face(p)}<span>${esc(p.name)}${p.me ? ' (you)' : ''}</span></label>`).join('')}</div>
+        <button class="btn btn-ink" type="submit">Save</button>
+      </form>`, (fd) => {
+      lead().roles[role] = String(fd.get('who')); save(); closeSheet(); render({ keepScroll: true });
+      toast(`${first(byId(lead().roles[role]))} is ${role} this week.`);
+    });
+  },
+  async 'lead-copy'() {
+    try { await navigator.clipboard.writeText(leadCode()); toast(`Copied: ${leadCode()}`); } catch (e) { toast(`Your code: ${leadCode()}`); }
+  },
+  'lead-newcode'() { if (!confirm('Make a new code? The old one will stop working.')) return; leadNewCode(); render({ keepScroll: true }); toast('New code made.'); },
+  'lead-settings'() {
+    const L = lead(); const virt = isVirtual();
+    sheet(`
+      <form class="form">
+        <p class="kicker">Circle settings</p>
+        <h2 class="sheet-title">${esc(myCircle().name)}</h2>
+        <label class="field"><span>${virt ? 'Video call link' : 'Where you meet'}</span><input name="where" value="${esc(virt ? L.link : (L.venue || myCircle().place))}"></label>
+        <p class="caption">${virt ? 'Members see Join call 10 minutes before the meeting.' : 'Members see this place, with a map link.'} To change the day or time, talk with your circle first.</p>
+        <button class="btn btn-ink" type="submit">Save</button>
+      </form>`, (fd) => {
+      const v = String(fd.get('where') || '').trim(); if (virt) L.link = v || L.link; else L.venue = v;
+      save(); closeSheet(); render({ keepScroll: true }); toast('Saved.');
+    });
+  },
+  'lead-message'() {
+    sheet(`
+      <form class="form">
+        <p class="kicker">Message your circle</p>
+        <h2 class="sheet-title">To all ${roster().length - 1}</h2>
+        <label class="field"><textarea name="msg" rows="4" required placeholder="See you Tuesday! Bring one thing you flearned this week."></textarea></label>
+        <button class="btn btn-ink" type="submit">${icon('send')} Send</button>
+      </form>`, () => { closeSheet(); toast('Sent to your circle.'); });
+  },
+  'mtg-here'() { const id = MTG.people[MTG.i]; MTG.here[id] = !MTG.here[id]; render({ keepScroll: true }); },
+  'mtg-prev'() { if (MTG.i > 0) { MTG.i -= 1; stopClock(); render(); } },
+  'mtg-next'() { MTG.i += 1; stopClock(); render(); },
+  'mtg-clock'(btn) {
+    if (clock.iv) { clearInterval(clock.iv); clock.iv = null; btn.textContent = 'Resume'; return; }
+    btn.textContent = 'Pause';
+    clock.iv = setInterval(() => {
+      clock.left -= 1; const el = $('#clock'); if (el) { el.textContent = clockText(); el.classList.toggle('over', clock.left <= 0); }
+      if (clock.left <= 0) { clearInterval(clock.iv); clock.iv = null; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); const b = $('#clock-btn'); if (b) b.textContent = 'Done'; }
+    }, 1000);
+  },
+  'mtg-save'() { const s = mtgSave(); location.hash = '#/lead'; seal('Sealed', `${s.here} on the rope · ${s.done} done · ${s.flearn} flearned · ${s.foid} foided`); },
+
   'circle-tab'(btn) { circleTab = btn.dataset.k; render({ keepScroll: true }); },
   'notify-city'() { toast(`We’ll email you when AXEN comes to ${pending()?.city || 'your city'}.`); },
   'ask-join'(btn) { setPending({ ...pending(), circle: btn.dataset.id, joined: false }); location.hash = '#/requested'; },
@@ -1129,6 +1359,11 @@ const ACTIONS = {
         <p class="caption">Same member, four designs. D is Claude’s own take. Sample data only: nothing you type leaves this device.</p>
         <div class="vpick">${Object.entries(VERSIONS).map(([v, name]) => `
           <a class="vopt ${v === VERSION ? 'current' : ''}" href="/${v}/${location.hash}"><b>${v.toUpperCase()}</b><span>${name}</span></a>`).join('')}</div>
+        <p class="kicker">View as…</p>
+        <div class="tabs3 tabs2" role="tablist">
+          <button role="tab" aria-selected="${!isLead()}" data-act="view-as" data-k="member">Member</button>
+          <button role="tab" aria-selected="${isLead()}" data-act="view-as" data-k="facilitator">Facilitator</button>
+        </div>
         <p class="kicker">Maya’s circle meets…</p>
         <div class="tabs3 tabs2" role="tablist">
           <button role="tab" aria-selected="${!isVirtual()}" data-act="circle-kind" data-k="person">In person</button>
@@ -1176,6 +1411,8 @@ document.addEventListener('submit', (e) => {
   }
 });
 
+document.addEventListener('input', (e) => { if (MTG && e.target.matches('[data-mtg-next]')) MTG.next[MTG.people[MTG.i]] = e.target.value; });
+document.addEventListener('change', (e) => { if (MTG && e.target.name === 'mtg-out') MTG.out[MTG.people[MTG.i]] = e.target.value; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 window.addEventListener('hashchange', () => { closeSheet(); render(); });
 

@@ -71,7 +71,7 @@ input, textarea, select { font: inherit; color: inherit; }
 
 #tabs {
   position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   height: calc(var(--tabs-h) + var(--safe-b)); padding-bottom: var(--safe-b);
   background: var(--tab-bg); border-top: 1px solid var(--line);
 }
@@ -510,3 +510,49 @@ input, textarea, select { font: inherit; color: inherit; }
 .btn-video { margin-top: 10px; }
 .circ .meta, .req-card .meta { flex-wrap: nowrap; align-items: flex-start; }
 .circ .meta .ic, .req-card .meta .ic { margin-top: 2px; }
+
+/* ---- Facilitator tools ---- */
+.card-lead { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow); }
+.card-lead .eyebrow .ic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
+.lead-head { padding: 4px 2px 2px; }
+.lead-head .hello-sub { margin-top: 6px; }
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; margin-left: 6px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font: 800 15px/1 var(--font-head); vertical-align: 3px; }
+.stack { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.request { display: flex; flex-direction: column; gap: 10px; }
+.request-top { display: flex; align-items: center; gap: 12px; }
+.request-top b { display: block; font-size: 16px; }
+.request .statement-s .eyebrow { display: block; }
+.request .row2 .btn, .invite .row2 .btn, .settings-btns .btn { width: 100%; }
+.todo { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; }
+.todo-body b { display: block; font-size: 15px; }
+.todo-body .hint { display: block; font-size: 12.5px; line-height: 1.4; }
+.todo .btn { padding: 8px 14px; min-height: 38px; font-size: 13px; }
+.roles .chev, .roster .chev { color: var(--muted); }
+.circle a { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.att { display: flex; gap: 4px; margin-top: 4px; align-items: center; }
+.att i { width: 9px; height: 9px; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.att i.on { background: var(--done); box-shadow: none; }
+.att small { font-size: 11.5px; color: var(--muted); }
+.code-big { font: 800 40px/1 var(--font-head); letter-spacing: .06em; margin: 4px 0 8px; color: var(--accent); }
+.invite .row2, .settings-btns { margin-top: 12px; }
+.pick { display: grid; gap: 6px; }
+.pick-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--line); cursor: pointer; font-weight: 600; }
+.pick-row input { accent-color: var(--accent); width: 18px; height: 18px; }
+.pick-row .face { width: 34px; height: 34px; }
+.pick-row:has(input:checked) { border-color: var(--accent); }
+
+.mtg-steps { display: flex; gap: 6px; }
+.mtg-steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-2); }
+.mtg-steps .done { background: var(--text); }
+.mtg-steps .now { background: var(--accent); }
+.center { text-align: center; }
+.mtg-person { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.mtg-person .face-xl { width: 104px; height: 104px; }
+.mtg-person .hero-name { margin-top: 0; }
+.mtg-here { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 6px 12px; cursor: pointer; }
+.mtg-here .ic { width: 14px; height: 14px; }
+.mtg-item .outcomes { margin-top: 4px; }
+.mtg-timer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mtg-clock { display: block; font: 800 46px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.mtg-clock.over { color: var(--accent); }
+.mtg-nav .btn { width: 100%; }

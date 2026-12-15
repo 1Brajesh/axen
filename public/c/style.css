@@ -115,3 +115,7 @@
 }
 .chip-virtual { background: rgba(110,150,255,.16); color: #9db7ff; }
 .circ { background: var(--surface); }
+.card-lead { box-shadow: 0 0 0 1.5px var(--accent), 0 0 30px rgba(255,35,56,.2); }
+.count { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
+.code-big { background: linear-gradient(100deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mtg-clock { background: linear-gradient(100deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }

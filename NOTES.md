@@ -12,6 +12,9 @@
 - **Sign in by email code** (2026-12-15): the screens are shown, but nothing is sent yet. Testers see the welcome screen the first time they open each version. Sign-up asks for name and email, then the code, then photo, city and an optional **circle code from their Facilitator** ("no code? we'll help you find a circle"). Claude picked these defaults; the user didn't specify how members join, so check with Facilitators.
 - **Version D · Zen** (2026-12-15) is Claude's own design. The user asked for an app that captures the creators' vision and is elegant, beautiful and inspirational, so D is free to change the screens and not only the style.
 
+- **Admins and roles** (2026-12-15): Claude's proposal, not yet confirmed: everyone is a member, and some also hold a role with a scope (weekly circle roles → Facilitator of a circle → city lead → club admin). The user asked to build **Facilitator tools only**, behind a demo "View as" switch. City lead and club admin tools aren't built.
+- Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
+
 ## How it works
 - One app (`public/shared/app.js`) runs in all three versions. `<html data-version>` says which version it is, and each version loads its own `style.css` on top of `shared/base.css`.
 - Routing uses the URL hash (`#/goals`, `#/goal/yearly`, `#/life`, `#/profile`, `#/level/2`...). There are four tabs: Home, Goals, Life List and Profile.
@@ -24,6 +27,13 @@
 - Saved demo state has a `STATE_VERSION` in `data.js`. Bump it when the saved shape changes, so older saved demos restart from the sample.
 - Each version installs as its own app ("AXEN A/B/C"): the manifest's scope is `/a/` and so on. There is one service worker at `/sw.js`.
 - Brand: red `#DD0419`. Headings use Barlow Condensed 800 and body text uses Montserrat, matching the handbook. The wordmark is `shared/img/wordmark.png`, cropped from the Drive logo files and used as a CSS mask, so any color works. The "A" mark is an SVG traced from the logo.
+
+## Facilitator tools (A–D)
+
+- The version sheet has **View as: Member / Facilitator** (`S.viewAs`). As Facilitator, Maya runs her own circle (Circle 3, or Virtual Circle 12 when the circle is on video). A 5th tab, **My circle** (`#/lead`), appears, and Home/Today shows a "things need you" card.
+- `#/lead`: next meeting + **Start meeting**; **Join requests** (Approve → joins the roster with initials and "New"; Decline asks first); **Needs you** (sign off Caleb's Level II gate, nudge Walter, who missed 2 meetings); **This week's roles** (tap to reassign); **Roster** with dots for the last 6 meetings; **Invite** (circle code, Copy, New code); **Circle settings** (edit place or video link, Message all).
+- `#/meeting`: one person at a time: Here/Away, last week's AXEN Item, Done/Flearned/Foided, "Next week, they will…", a 2-minute Time Keeper timer (vibrates at zero), then a wrap-up with totals. Saving records attendance, and Maya's own result and next step become her AXEN Item.
+- Data: `seedLead()` in `data.js` (in `S.lead`, made on first use); logic in `core.js` (`roster`, `leadApprove`, `mtgStart`, `mtgSave`, ...). Both apps draw their own screens.
 
 ## Welcome, sign up and sign in
 - Routes `#/welcome`, `#/signin`, `#/signup`, `#/code`, `#/setup`, in both apps. If you're not signed in, any other route goes to `#/welcome`. If you are, the sign-in routes go to Today/Home. The guard is `authRedirect()` in `core.js`.
@@ -64,5 +74,6 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: Facilitator tools behind View as: Facilitator (My circle tab, join requests, gate sign-off, check-ins, roles, circle code, settings, meeting mode).
 - 2026-12-15: sign-up now ends with Find your circle (in person by city, or any virtual circle), Ask to join / circle code, and a Request sent screen. Maya's circle can be switched to virtual (Join video call).
 - 2026-12-15: all versions are responsive (tablet/desktop rail and two columns), installable on Android with install screenshots and an Install button, and have welcome, sign-up and sign-in (email code) screens.

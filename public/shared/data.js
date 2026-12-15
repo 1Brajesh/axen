@@ -353,3 +353,31 @@ export function previousMeeting(now = new Date()) {
   d.setDate(d.getDate() - 7);
   return d;
 }
+
+// ---- Facilitator tools (demo) --------------------------------------------------
+// When the demo is switched to "View as: Facilitator", Maya facilitates her own circle.
+export const ROLES = ['Time Keeper', 'Scribe', 'Accountability Caller'];
+export const ROLE_HINTS = {
+  'Time Keeper': 'Keeps each person to their time.',
+  Scribe: 'Records every AXEN Item and its outcome.',
+  'Accountability Caller': 'Checks in mid-week with anyone who’s stuck.',
+};
+export function seedLead(now = new Date()) {
+  const ago = (n) => { const d = new Date(now); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  return {
+    requests: [
+      { rid: 'sam', name: 'Sam Rivera', city: 'Miami, FL', vcity: 'Atlanta, GA', dream: 'Open a food truck.', asked: ago(2), note: 'Met Peter at a pickup game. He said you’re the best circle in town.' },
+      { rid: 'jo', name: 'Jo Park', city: 'Fort Lauderdale, FL', vcity: 'Seattle, WA', dream: 'Write and publish a children’s book.', asked: ago(0), note: '' },
+    ],
+    approved: [],
+    // Last six meetings, oldest first: 1 = there, 0 = missed.
+    attendance: { maya: [1, 1, 1, 1, 1, 1], peter: [1, 1, 1, 1, 1, 1], marian: [1, 0, 1, 1, 1, 1], caleb: [1, 1, 1, 1, 1, 1], walter: [1, 1, 1, 1, 0, 0] },
+    roles: { 'Time Keeper': 'caleb', Scribe: 'maya', 'Accountability Caller': 'marian' },
+    gates: [{ id: 'caleb', level: 2 }], // finished a Level gate, waiting for sign-off
+    signed: [],
+    nudged: [],
+    code: { person: 'CIRCLE-3', virtual: 'VC12-RISE' },
+    venue: '', link: 'meet.example.com/axen-vc12',
+    meetings: [],
+  };
+}
