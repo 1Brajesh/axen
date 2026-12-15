@@ -703,3 +703,8 @@ button.pick-row { width: 100%; text-align: left; }
 .win-life .chip, .win-dream .chip { background: color-mix(in srgb, var(--done) 16%, transparent); color: var(--done); }
 .win .post-foot { justify-content: flex-start; }
 .pick-row span { line-height: 1.35; }
+.seg2 { grid-template-columns: 1fr 1fr; }
+.ask-filter { margin: 2px 0 10px; }
+.ask-filter button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-none { list-style: none; padding: 14px 4px; }
+.ask-area { margin: -4px 2px 10px; }

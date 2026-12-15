@@ -817,3 +817,7 @@ button.pick-row { width: 100%; text-align: left; }
 .win-life .win-kind, .win-dream .win-kind { color: #2f7d4f; }
 .win .post-foot { justify-content: flex-start; margin-left: -8px; }
 @media (min-width: 768px) { .col > .wins-head:first-child { margin-top: 0; } }
+.ask-filter { margin: 0 0 14px; }
+.ask-filter button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; padding-right: 4px; letter-spacing: .08em; }
+.ask-none { list-style: none; padding: 14px 4px; }
+.ask-area { margin: -6px 4px 14px; }

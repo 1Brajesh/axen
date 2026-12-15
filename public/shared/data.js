@@ -392,6 +392,10 @@ export const POST_KINDS = {
   note: { label: 'From the Facilitator', emoji: '📌' },
   msg: { label: '', emoji: '' },
 };
+// "Near me" on Ask the club: places count as near when they're in the same area.
+export const AREAS = {
+  'South Florida': ['fort lauderdale', 'miami', 'boca raton', 'hollywood', 'plantation', 'wilton manors', 'pompano', 'west palm', 'coral springs'],
+};
 export const ASK_TAGS = ['Business', 'Food', 'Careers', 'Money', 'Creative', 'Health', 'Tech', 'Languages', 'Other'];
 export function seedSocial(now = Date.now()) {
   const h = (n) => now - n * 3600e3;
@@ -413,7 +417,8 @@ export function seedSocial(now = Date.now()) {
       { aid: 'a2', name: 'Priya Shah', where: 'Circle 7 · Miami', at: h(14), tag: 'Money', skills: ['Crowdfunding'], text: 'Looking for someone who has run a Kickstarter. Would you do a 20-minute call?', offers: 2 },
       { aid: 'a3', name: 'Marcus Lee', where: 'Virtual Circle 4 · Denver, CO', at: h(28), tag: 'Careers', skills: ['Resumes', 'Nursing'], text: 'Switching into nursing. Could someone look over my resume?', offers: 0 },
       { aid: 'a4', name: 'Tom Becker', where: 'Virtual Circle 9 · Omaha, NE', at: h(52), tag: 'Creative', skills: ['Instagram', 'Photography'], text: 'My pottery shop’s Instagram gets no reach. Anyone good with social media?', offers: 1 },
-      { aid: 'a5', name: 'Leah Kim', where: 'Circle 3 · alumni', at: h(75), tag: 'Languages', skills: ['Spanish'], text: 'Anyone want to practice Spanish together once a week? I’m a beginner.', offers: 3 },
+      { aid: 'a6', name: 'Dev Patel', where: 'Circle 8 · Fort Lauderdale', at: h(9), tag: 'Health', skills: ['Running'], text: 'Training for my first half marathon. Anyone want to do Saturday morning runs on the beach?', offers: 0 },
+      { aid: 'a5', name: 'Leah Kim', where: 'Circle 3 alumni · Fort Lauderdale', at: h(75), tag: 'Languages', skills: ['Spanish'], text: 'Anyone want to practice Spanish together once a week? I’m a beginner.', offers: 3 },
     ],
     helped: [],
   };

@@ -16,7 +16,7 @@ import {
   myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
   chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
   waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
-  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions,
+  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear,
 } from './core.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -755,6 +755,10 @@ function chatScreen(cid) {
   };
 }
 
+// Ask the club: everyone, or only asks from people in your area (South Florida for Maya).
+let askFilter = 'all';
+const askList = () => clubAsks().filter((a) => askFilter === 'all' || isNear(a));
+
 function askHtml(a) {
   const match = askMatches(a); const helped = social().helped.includes(a.aid);
   return `
@@ -783,7 +787,7 @@ function askScreen() {
       </section>
       ${mine.length ? `<h2 class="section">Your asks</h2><ul class="stack">${mine.map((a) => `
         <li class="card ask ask-mine">
-          <div class="post-top"><div><b>You asked</b><span class="hint">${ago(a.at)} · ${esc(a.tag)}</span></div></div>
+          <div class="post-top"><div><b>You asked</b><span class="hint">${ago(a.at)} · ${esc(a.tag)} · ${a.scope === 'near' ? `Near me only (${esc(myArea())})` : 'Everyone can see it'}</span></div></div>
           <p class="post-text">${esc(a.text)}</p>
           ${a.offers.length ? `<ul class="offers">${a.offers.map((o, i) => `
             <li>${face({ name: o.name })}<div><b>${esc(o.name)}</b><span class="hint">${esc(o.where)}</span><p>“${esc(o.text)}”</p></div>
@@ -796,7 +800,12 @@ function askScreen() {
       <p class="hint">Asks that need these skills are marked for you.</p>
     `, `
       <h2 class="section">From the club</h2>
-      <ul class="stack asks">${clubAsks().map(askHtml).join('')}</ul>
+      <div class="seg seg2 ask-filter" role="tablist">
+        <button role="tab" aria-selected="${askFilter === 'all'}" data-act="ask-filter" data-k="all">Everyone</button>
+        <button role="tab" aria-selected="${askFilter === 'near'}" data-act="ask-filter" data-k="near">Near me</button>
+      </div>
+      ${askFilter === 'near' ? `<p class="hint ask-area">Asks from members in ${esc(myArea())}, where you live.</p>` : ''}
+      <ul class="stack asks">${askList().map(askHtml).join('') || `<li class="hint ask-none">No asks near you yet. Switch to Everyone, or ask something yourself and choose Near me.</li>`}</ul>
       <p class="hint center">Demo: these people and asks are made up.</p>
     `)}`,
   };
@@ -1548,10 +1557,11 @@ const ACTIONS = {
         <h2 class="sheet-title">What do you need help with?</h2>
         <label class="field"><span>Your ask</span><textarea name="text" rows="3" required placeholder="Be specific: what would help, and how much time you’re asking for."></textarea></label>
         <label class="field"><span>Topic</span><select name="tag">${ASK_TAGS.map((t) => `<option>${t}</option>`).join('')}</select></label>
-        <p class="hint">Every AXEN member can see your ask, your first name and your circle. Nobody sees your email.</p>
+        <div class="field"><span>Who should see it?</span><div class="pick"><label class="pick-row"><input type="radio" name="scope" value="all" checked><span>Everyone in AXEN</span></label><label class="pick-row"><input type="radio" name="scope" value="near"><span>Near me only · ${esc(myArea())}</span></label></div></div>
+        <p class="hint">People who can see your ask also see your first name and your circle. Nobody sees your email. Pick Near me for local things, like a place or a meetup.</p>
         <button class="btn btn-primary btn-block" type="submit">Post my ask</button>
       </form>`, (fd) => {
-      askAdd(String(fd.get('text')).trim(), String(fd.get('tag'))); closeSheet(); render(); toast('Posted to the club.');
+      const scope = String(fd.get('scope') || 'all'); askAdd(String(fd.get('text')).trim(), String(fd.get('tag')), scope); closeSheet(); render(); toast(scope === 'near' ? `Posted for members near you (${myArea()}).` : 'Posted to the club.');
       const aid = myAsks()[0].aid;
       setTimeout(() => { const o = fakeOffer(aid); if (!o) return; if (location.hash === '#/ask') render({ keepScroll: true }); toast(`${o.name.split(' ')[0]} offered to help!`); }, 4000);
     });
@@ -1590,6 +1600,7 @@ const ACTIONS = {
       </form>`, (fd) => { setSkills(String(fd.get('skills')).split(',').map((x) => x.trim()).filter(Boolean)); closeSheet(); render({ keepScroll: true }); });
   },
 
+  'ask-filter'(btn) { askFilter = btn.dataset.k; render({ keepScroll: true }); },
   'club-join'() { clubJoin(true); render({ keepScroll: true }); highFive('You’re in!'); },
   'club-log'() {
     const g = clubGoal();

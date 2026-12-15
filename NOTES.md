@@ -17,6 +17,8 @@
 - **Messages** (2026-12-15): the user chose a **stripped-down chat**: text only, no notifications, no retention promise (the mockup says deleted after 90 days), with **Switch to WhatsApp** and **Block**. Claude added Report and the rule that both people must agree before numbers are shared. Phone numbers are asked for only when someone switches, never at sign-up.
 - **Club-wide posting** (2026-12-15): the circle thread stays circle-only. Claude advised against a general club feed; the user asked for **club wins** (shared by choice, high fives only, no comments) and a **monthly club goal**.
 - **B is now Garden** (2026-12-15): the user asked for something uplifting, flowers, a feminine vibe, and chose Claude's "Garden" direction with the growth idea. B was "Handbook" (white, condensed type, rules) before.
+- **One worldwide club** (2026-12-15): "the club" is every AXEN member, in every city and virtual circle. The user added a **Near me** filter on Ask the club; whether AXEN is one club or local chapters is still for the team.
+- **Idea on hold: members pick their skin** (2026-12-15). The user likes it and is reviewing it with the team; not built. Claude's suggestion if it goes ahead: a one-time "Make it yours" card on Home after sign-up (not another sign-up step) plus a Look setting in Profile; one shared set of demo data across versions; skins change the look only, so Zen would either become a true skin (shared names and screens) or not be offered. Note which skin each Facilitator picks and why.
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
 ## How it works
@@ -37,6 +39,7 @@
 - A **Circle** tab (`#/thread`, `#/ask`) with a sub-nav: *Circle thread* · *Ask the club* · *Facilitator* (only in View as: Facilitator; that used to be its own My circle tab). The tab shows a red count of unread posts; Home/Today shows the latest post.
 - **Circle thread:** only the circle sees it. Post types: Message, ✅ Done early, 🆘 Need a push, plus 📣 Check-in (Accountability Caller) and 📌 From the Facilitator. High fives, replies, and ··· → mute / report (toasts). On wide screens a side column shows each member's AXEN Item this week.
 - **Ask the club:** Maya's own ask (with an offer to Accept), "You can help with" skills (editable), and asks from made-up members; asks that match her skills are highlighted. *I can help* sends an offer; a new ask gets a demo offer from Priya after 4 seconds. Accepting would open a private chat (toast).
+- **Near me** on Ask: *Everyone* / *Near me* above the list, and *Who should see it? Everyone / Near me only* when posting. "Near" means the same area: `AREAS` in `data.js` groups South Florida towns (Fort Lauderdale, Miami, ...); elsewhere it's the same city (`areaOf()` in `core.js`). Maya sees 4 local asks of 6.
 - Data: `seedSocial()` in `data.js` (`S.social`); logic in `core.js` (`threadPosts`, `postAdd`, `askAdd`, `askMatches`, ...).
 - **Messages** (`#/messages`, `#/chat/<id>`): who you can message is people in your circle (New message, or Message on a member's card) and anyone whose Ask the club offer you accepted, or who accepted yours (Accept opens the chat; offering help gets a demo "accepted" chat after 5 seconds). Text only, a 1,000-character limit, a demo reply after 2.5 seconds.
 - **Switch to WhatsApp:** tap it, enter your number (country code filled in, "Remember it" ticked), and the other person sees "… wants to switch to WhatsApp" with Share mine too / Not now. Once both share, both get **Chat on WhatsApp** (a `wa.me` link; a toast in the demo). Peter's chat starts with his request; Marian's is already switched; others agree after 3.5 seconds. The saved number shows at the bottom of Messages with Forget my number. Numbers are fictional 555-01xx.
@@ -96,6 +99,7 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: Near me filter on Ask the club (and a Near me only choice when asking).
 - 2026-12-15: B restyled as Garden (cream, blush, sage, Cormorant Garamond + Jost, line-drawn flowers; growth details); new B icons.
 - 2026-12-15: Club section: monthly club goal (with a Home card) and club wins.
 - 2026-12-15: Messages mockup: simple text chat, Switch to WhatsApp when both agree, block and report.

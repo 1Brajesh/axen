@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, CLUB_GOALS, MONTHS } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, CLUB_GOALS, MONTHS, AREAS } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Garden', c: 'The Climb', d: 'Zen' };
@@ -307,6 +307,10 @@ export function mtgQuit() { MTG = null; }
 
 export function social() {
   if (!S.social) { S.social = seedSocial(); save(); }
+  // Demo data saved before an ask was added to the sample: add the missing ones.
+  const ids = new Set(S.social.asks.map((a) => a.aid));
+  const missing = seedSocial().asks.filter((a) => !a.mine && !ids.has(a.aid) && !(S.social.helped || []).includes(a.aid));
+  if (missing.length) { S.social.asks.push(...missing); save(); }
   return S.social;
 }
 // Who wrote it: Maya, someone in her circle, or her Facilitator.
@@ -339,9 +343,18 @@ export function ago(t) {
 export const myAsks = () => social().asks.filter((a) => a.mine);
 export const clubAsks = () => social().asks.filter((a) => !a.mine).sort((a, b) => b.at - a.at);
 export const askMatches = (a) => (a.skills || []).filter((k) => social().skills.some((s) => s.toLowerCase() === k.toLowerCase()));
-export function askAdd(text, tag) {
-  social().asks.unshift({ aid: `m${Date.now()}`, mine: true, at: Date.now(), tag, text, offers: [], accepted: [] }); save();
+export function askAdd(text, tag, scope = 'all') {
+  social().asks.unshift({ aid: `m${Date.now()}`, mine: true, at: Date.now(), tag, text, scope, offers: [], accepted: [] }); save();
 }
+// Areas: a place's area is its metro (South Florida), or else the city itself.
+export function areaOf(place = '') {
+  const t = place.toLowerCase();
+  const hit = Object.entries(AREAS).find(([, towns]) => towns.some((x) => t.includes(x)));
+  if (hit) return hit[0];
+  const m = place.match(/([A-Z][A-Za-z .'-]+), [A-Z]{2}/); return m ? m[1].trim() : place.split(',')[0].split('·').pop().trim();
+}
+export const myArea = () => areaOf(S.member.city);
+export const isNear = (a) => areaOf(a.where) === myArea();
 export function askOffer(aid) { const X = social(); if (!X.helped.includes(aid)) { X.helped.push(aid); X.asks.find((a) => a.aid === aid).offers += 1; save(); } }
 export function askSolve(aid) { const X = social(); X.asks = X.asks.filter((a) => a.aid !== aid); save(); }
 export function askAccept(aid, i) { const a = social().asks.find((x) => x.aid === aid); a.accepted.push(i); save(); return a.offers[i]; }
