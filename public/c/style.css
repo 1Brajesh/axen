@@ -98,3 +98,18 @@
 .scrim { background: rgba(0,0,0,.65); }
 .toast { background: #fff; color: #0f1012; }
 .hi5-inner { background: linear-gradient(140deg, #e3021a, #ff8a1a); }
+
+/* Welcome: the summit at night, glowing red to orange. */
+.welcome {
+  --welcome-bg: radial-gradient(90% 60% at 70% 20%, rgba(255,35,56,.35), transparent 60%), radial-gradient(70% 50% at 10% 90%, rgba(255,122,26,.22), transparent 60%), #0f1012;
+  --welcome-mark: linear-gradient(90deg, var(--accent), var(--accent-2));
+  --welcome-btn: linear-gradient(100deg, var(--accent), var(--accent-2)); --welcome-btn-ink: #fff; --welcome-line: rgba(255,255,255,.3); --welcome-accent: var(--accent);
+}
+.welcome .axw b { color: #fff; }
+.welcome-line, .auth-title { background: linear-gradient(100deg, #fff 30%, #ffb3a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn-join { box-shadow: 0 10px 30px rgba(255,35,56,.35); }
+.code-box { background: var(--surface); }
+
+@media (min-width: 768px) {
+  #tabs { border-right-color: var(--line); }
+}

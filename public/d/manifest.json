@@ -3,15 +3,69 @@
   "name": "AXEN D · Zen",
   "short_name": "AXEN D",
   "description": "AXEN prototype, version D (Zen): Claude's own take. Sample data only.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/d/",
   "scope": "/d/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#f6f2ea",
   "theme_color": "#f6f2ea",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "icons": [
-    { "src": "/d/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/d/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/d/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/d/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/d/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/d/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/d/screens/phone-today.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Today: this week’s AXEN Item, your daily habit and your goals"
+    },
+    {
+      "src": "/d/screens/phone-goals.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Goals, from your Dream down to your daily habit"
+    },
+    {
+      "src": "/d/screens/phone-profile.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Your profile, Levels and circle"
+    },
+    {
+      "src": "/d/screens/wide-today.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "AXEN on a tablet or computer"
+    }
   ]
 }

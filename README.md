@@ -25,9 +25,10 @@ public/
   d/app.js, d/style.css   version D: its own screens and styles
   shared/base.css         layout shared by all versions
   shared/fonts, img       Barlow Condensed, Montserrat, AXEN wordmark
-  a|b|c|d/                index.html, style.css, manifest.json, icons/
+  a|b|c|d/                index.html, style.css, manifest.json, icons/, screens/
 scripts/icons.mjs         draws the home-screen icons (npm run icons)
-scripts/shots.mjs         screenshots every screen (npm run shots)
+scripts/shots.mjs         screenshots every screen (npm run shots; SIZES=phone,tablet,desktop)
+scripts/store-shots.mjs   the install-sheet pictures in <v>/screens/ (npm run store-shots)
 ```
 
 ## Run and deploy

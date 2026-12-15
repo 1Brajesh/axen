@@ -10,6 +10,8 @@ import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
   firstName, monthIdx, daysLeftInYear, dayDiff, MARK, itemStats, habitState, habitDays,
   lifeDone, level, levelProgress, gateDone,
+  signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
+  canInstall, promptInstall, onInstallChange, isStandalone, isIOS, WIDE,
 } from '/shared/core.js';
 
 // ---- Small pieces -----------------------------------------------------------
@@ -28,11 +30,19 @@ const ICON = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1 2.6 2 3 .3-3-.5-5.5.5-8z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/>',
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const face = (p, cls = '') => `<img class="face ${cls}" src="/shared/img/people/${p.photo || p.id}.jpg" alt="${esc(p.name)}" loading="lazy">`;
 const OUT_LABEL = { done: 'Done', flearn: 'Flearned', foid: 'Foided' };
 const stampSmall = (o) => o ? `<span class="stamp stamp-${o}">${o === 'foid' ? '' : MARK}${OUT_LABEL[o]}</span>` : '';
+
+// Two columns on tablet and desktop; on a phone they stack in the same order.
+const cols = (a, b, cls = '') => `<div class="cols"><div class="col ${cls}">${a}</div><div class="col">${b}</div></div>`;
+const installBtn = (cls = 'btn-quiet') => (canInstall() && !isStandalone()
+  ? `<button class="btn ${cls}" data-act="install">${icon('download')} Install the app</button>` : '');
 
 let uid = 0;
 
@@ -58,23 +68,32 @@ function greeting() {
 const TRAIL = '118,220 132,206 150,198 141,184 158,168 170,152 176,136 170,120 183,102 186,84 190,60';
 const CAMPS = [[150, 198], [158, 168], [176, 136], [183, 102], [190, 60]];
 
-function mountain({ labels = false, here = true } = {}) {
+// `wide` draws a panorama for tablet and desktop; `bare` leaves out the trail and camps.
+function mountain({ labels = false, here = true, wide = false, bare = false } = {}) {
   const cur = S.levels.current;
-  const stars = Array.from({ length: 26 }, (_, i) => {
-    const x = (i * 97) % 400; const y = (i * 53) % 110 + 6; const r = (i % 3) * 0.35 + 0.5;
+  const x0 = wide ? -150 : 0; const w = wide ? 700 : 400;
+  const stars = Array.from({ length: wide ? 44 : 26 }, (_, i) => {
+    const x = x0 + ((i * 97) % w); const y = (i * 53) % 110 + 6; const r = (i % 3) * 0.35 + 0.5;
     return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
   }).join('');
+  const far = wide
+    ? 'M-150 128 L-104 106 L-58 126 L-20 112 L0 150 L40 124 L78 138 L128 96 L168 118 L214 80 L256 104 L300 86 L346 112 L400 98 L440 118 L486 92 L530 110 L550 104 V220 H-150 Z'
+    : 'M0 150 L40 124 L78 138 L128 96 L168 118 L214 80 L256 104 L300 86 L346 112 L400 98 V220 H0 Z';
+  const mid = wide
+    ? 'M-150 160 L-96 138 L-44 158 L0 178 L58 146 L108 164 L150 132 L212 150 L258 120 L304 148 L362 126 L400 152 L452 132 L500 150 L550 140 V220 H-150 Z'
+    : 'M0 178 L58 146 L108 164 L150 132 L212 150 L258 120 L304 148 L362 126 L400 152 V220 H0 Z';
+  const peak = `${wide ? 'M-150 220 V206 L-60 200 L0 200' : 'M0 220 V200'} L60 186 L118 146 L164 96 L190 58 L206 78 L222 68 L262 114 L312 150 L362 170 L400 178 ${wide ? 'L470 186 L550 190' : ''} V220 Z`;
   return `
-  <svg class="mtn" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="${labels ? 'false' : 'true'}">
+  <svg class="mtn ${wide ? 'mtn-wide' : ''}" viewBox="${x0} 0 ${w} 220" preserveAspectRatio="xMidYMax slice" aria-hidden="${labels ? 'false' : 'true'}">
     <g class="stars">${stars}</g>
     <circle class="orb" cx="300" cy="62" r="17"/>
-    <path class="ridge-far" d="M0 150 L40 124 L78 138 L128 96 L168 118 L214 80 L256 104 L300 86 L346 112 L400 98 V220 H0 Z"/>
-    <path class="ridge-mid" d="M0 178 L58 146 L108 164 L150 132 L212 150 L258 120 L304 148 L362 126 L400 152 V220 H0 Z"/>
-    <path class="peak" d="M0 220 V200 L60 186 L118 146 L164 96 L190 58 L206 78 L222 68 L262 114 L312 150 L362 170 L400 178 V220 Z"/>
+    <path class="ridge-far" d="${far}"/>
+    <path class="ridge-mid" d="${mid}"/>
+    <path class="peak" d="${peak}"/>
     <path class="snow" d="M178 74 L190 58 L206 78 L222 68 L232 80 L218 78 L206 88 L198 80 L190 88 L184 80 Z"/>
-    <polyline class="trail" points="${TRAIL}"/>
+    ${bare ? '' : `<polyline class="trail" points="${TRAIL}"/>`}
     <g class="flag"><path d="M190 60 V44"/><path class="flag-cloth" d="M190 44 L201 48 L190 52 Z"/></g>
-    ${CAMPS.map(([x, y], i) => {
+    ${bare ? '' : CAMPS.map(([x, y], i) => {
       const n = i + 1; const st = n < cur ? 'passed' : n === cur ? 'current' : 'ahead';
       const dot = `${st === 'current' && here ? `<circle class="pulse" cx="${x}" cy="${y}" r="5"/>` : ''}<circle class="camp camp-${st}" cx="${x}" cy="${y}" r="${st === 'current' ? 4.2 : 3.2}"/>`;
       const lab = labels || (st === 'current' && here)
@@ -186,7 +205,7 @@ function todayScreen() {
   const t = today(); const L = level(); const y = S.yearly; const mi = monthIdx(); const mo = MONTHS[mi];
   const pr = PRINCIPLES[Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5) % 10];
   return {
-    tab: 'today', hero: true,
+    tab: 'today', hero: true, wide: true,
     body: `
     <header class="hero sky-${sky()}">
       <div class="hero-top">
@@ -195,13 +214,15 @@ function todayScreen() {
       </div>
       <p class="hero-date">${fmt(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
       <h1 class="hero-greet">${greeting()},<br><em>${esc(firstName())}.</em></h1>
-      ${mountain()}
+      ${mountain({ wide: WIDE.matches })}
     </header>
 
     <div class="flow">
+      <div class="cols"><div class="col">
       ${pledgeCard()}
 
       ${habitCard()}
+      </div><div class="col">
 
       <a class="card climb" href="#/goal/yearly">
         <p class="kicker">The climb · ${t.getFullYear()}</p>
@@ -218,6 +239,7 @@ function todayScreen() {
 
       <h2 class="label">Your rope team · ${esc(S.member.circle)}</h2>
       ${ropeTeam()}
+      </div></div>
 
       <figure class="principle">
         <blockquote>${pr[1]}</blockquote>
@@ -240,12 +262,13 @@ function pathScreen() {
   ];
   const record = S.history.slice().reverse().concat(S.item.outcome ? [S.item] : []);
   return {
-    tab: 'path', title: 'Your path',
+    tab: 'path', title: 'Your path', wide: true,
     body: `
     <section class="intro">
       <h1 class="display">Your path</h1>
       <p class="serif-lead">From dream to daily. Each step feeds the one above it.</p>
     </section>
+    <div class="cols"><div class="col">
     <ol class="trailmap">${nodes.map(([k, href, text, meta], i) => `
       <li class="tm tm-${k}"><a href="${href}">
         <span class="tm-dot">${i === 0 ? icon('path') : ''}</span>
@@ -258,6 +281,7 @@ function pathScreen() {
       </a></li>`).join('')}
     </ol>
 
+    </div><div class="col">
     <h2 class="label">Your record</h2>
     <a class="card record" href="#/history">
       <div class="seals">${record.map((h) => `<span class="mini mini-${h.outcome}" title="${esc(h.text)}"></span>`).join('')}</div>
@@ -269,7 +293,8 @@ function pathScreen() {
       ${wheel()}
       <p class="serif-s center">${esc(S.monthly[mi].goal || 'Choose this month’s goal.')}</p>
       <p class="caption center">Tap a month to see or change it.</p>
-    </div>`,
+    </div>
+    </div></div>`,
   };
 }
 
@@ -278,12 +303,13 @@ function yearlyScreen() {
   const SM = { S: 'Specific', M: 'Measurable', A: 'Actionable', R: 'Result-driven', T: 'Time-bound' };
   const WO = { W: 'Wish', O1: 'Outcome', O2: 'Obstacle', P: 'Plan' };
   return {
-    tab: 'path', title: 'The climb', back: '#/goals', action: { href: '#/goal/yearly/edit', icon: 'edit', label: 'Edit worksheet' },
+    tab: 'path', title: 'The climb', back: '#/goals', wide: true, action: { href: '#/goal/yearly/edit', icon: 'edit', label: 'Edit worksheet' },
     body: `
     <section class="intro">
       <p class="kicker">Yearly AXEN Goal · ${yr}</p>
       <p class="serif-xl">${esc(y.text)}</p>
     </section>
+    <div class="cols"><div class="col">
     <div class="card climb-big">
       <div class="big-num"><b>${y.metric.done}</b><span>of ${y.metric.target} ${esc(y.metric.label.toLowerCase())}</span></div>
       ${ridge(y.metric.done, y.metric.target)}
@@ -302,6 +328,7 @@ function yearlyScreen() {
     <h2 class="label">Defined · SMART</h2>
     <dl class="letters">${Object.entries(SM).map(([k, l]) => `<div><dt><b>${k}</b>${l}</dt><dd>${esc(y.smart[k])}</dd></div>`).join('')}</dl>
 
+    </div><div class="col">
     <h2 class="label">Mapped · WOOP</h2>
     <dl class="letters">${Object.entries(WO).map(([k, l]) => `<div><dt><b>${k[0]}</b>${l}</dt><dd>${esc(y.woop[k])}</dd></div>`).join('')}</dl>
 
@@ -318,7 +345,8 @@ function yearlyScreen() {
         <li><b>Product</b> Is the result on target and on pace?</li>
         <li><b>Study</b> What’s working, what isn’t? Loop back until refined.</li>
       </ol>
-    </div>`,
+    </div>
+    </div></div>`,
   };
 }
 
@@ -439,12 +467,13 @@ function lifeScreen() {
   const slots = Array.from({ length: Math.max(150, total) }, (_, i) => S.lifelist[i]);
   const list = S.lifelist.filter((x) => lifeFilter === 'all' || (lifeFilter === 'lived' ? x.done : !x.done));
   return {
-    tab: 'life', title: 'Life List', action: { act: 'add-life', icon: 'plus', label: 'Add a goal' },
+    tab: 'life', title: 'Life List', wide: true, action: { act: 'add-life', icon: 'plus', label: 'Add a goal' },
     body: `
     <section class="intro">
       <h1 class="display">Life List</h1>
       <p class="serif-lead">150 things you want in life. Goals, not chores.</p>
     </section>
+    <div class="cols"><div class="col col-sticky">
     <div class="card sky-card sky-night">
       <div class="constellation">${slots.map((x, i) => (x
         ? `<button class="star ${x.done ? 'lived' : 'written'}" data-act="life-open" data-id="${x.id}" aria-label="${i + 1}. ${esc(x.text)}"></button>`
@@ -456,6 +485,7 @@ function lifeScreen() {
       </div>
       <p class="caption light">Dynamo wrote 256. Beat it and earn a burrito (or two tacos).</p>
     </div>
+    </div><div class="col">
     <div class="tabs3" role="tablist">${[['all', 'All'], ['ahead', 'Ahead'], ['lived', 'Lived']].map(([k, l]) => `<button role="tab" aria-selected="${lifeFilter === k}" data-act="life-filter" data-f="${k}">${l}</button>`).join('')}</div>
     <ol class="life">${list.map((x) => `
       <li class="${x.done ? 'lived' : ''}">
@@ -466,15 +496,17 @@ function lifeScreen() {
           <span class="life-c">${CATEGORIES[x.cat] || ''}</span>
         </button>
       </li>`).join('')}</ol>
-    ${list.length ? '' : '<p class="caption center">Nothing here yet.</p>'}`,
+    ${list.length ? '' : '<p class="caption center">Nothing here yet.</p>'}
+    </div></div>`,
   };
 }
 
 function meScreen() {
   const m = S.member; const L = level(); const p = levelProgress(); const n = itemStats(); const { streak } = habitState();
   return {
-    tab: 'me', title: 'Me', action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
+    tab: 'me', title: 'Me', wide: true, action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
     body: `
+    <div class="cols"><div class="col">
     <section class="me-head">
       <div class="ring" style="--p:${p.done / p.total}">${face({ name: m.name, photo: m.photo }, 'face-xl')}</div>
       <h1 class="serif-xl">${esc(m.name)}</h1>
@@ -494,6 +526,7 @@ function meScreen() {
       <div><b>${streak}</b><span>Day streak</span></div>
     </div>
 
+    </div><div class="col">
     <h2 class="label">My Dream</h2>
     <p class="serif-m">${esc(S.dream.text)}</p>
     <h2 class="label">My Why</h2>
@@ -513,7 +546,9 @@ function meScreen() {
       <div><dt>Circle</dt><dd>Tuesdays, 7 PM</dd></div>
       <div><dt>Roles served</dt><dd>${Object.entries(m.roles).map(([r, c]) => `${r} ×${c}`).join(', ')}</dd></div>
       <div><dt>Accountability Buddies</dt><dd class="muted">${icon('lock')} Opens at Level III</dd></div>
-    </dl>`,
+    </dl>
+    <button class="btn btn-quiet sign-out" data-act="sign-out">Sign out</button>
+    </div></div>`,
   };
 }
 
@@ -536,8 +571,9 @@ function levelScreen(n) {
   const L = LEVELS[n - 1]; if (!L) return null;
   const cur = S.levels.current;
   return {
-    tab: 'me', title: `Level ${L.roman}`, back: '#/profile',
+    tab: 'me', title: `Level ${L.roman}`, back: '#/profile', wide: true,
     body: `
+    <div class="cols"><div class="col">
     <section class="intro level-intro ${n > cur ? 'ahead' : ''}">
       <span class="roman">${L.roman}</span>
       <h1 class="display">${L.name}</h1>
@@ -545,6 +581,7 @@ function levelScreen(n) {
     </section>
     <figure class="principle left"><blockquote>${esc(L.quote[0])}</blockquote><figcaption>${esc(L.quote[1])}</figcaption></figure>
     ${n > cur ? `<p class="notice">${icon('lock')} Pass Level ${LEVELS[cur - 1].roman}’s gate, ${LEVELS[cur - 1].gate}, to begin.</p>` : ''}
+    </div><div class="col">
     <ol class="milestones">${L.milestones.map((ms, i) => {
       const done = n < cur || S.levels.done.includes(`${n}-${i}`);
       return `<li class="${done ? 'done' : ''} ${ms.gate ? 'gate' : ''}">
@@ -558,12 +595,135 @@ function levelScreen(n) {
         </div>
       </li>`;
     }).join('')}</ol>
-    ${n === cur && n < 5 && gateDone(n) ? `<button class="btn btn-red btn-wide" data-act="level-up">Climb to Level ${LEVELS[n].roman} · ${LEVELS[n].name}</button>` : ''}`,
+    ${n === cur && n < 5 && gateDone(n) ? `<button class="btn btn-red btn-wide" data-act="level-up">Climb to Level ${LEVELS[n].roman} · ${LEVELS[n].name}</button>` : ''}
+    </div></div>`,
+  };
+}
+
+// ---- Welcome, sign in and sign up --------------------------------------------
+// A demo: no email is sent. Any 6 digits work as the code.
+
+function welcomeScreen() {
+  return {
+    auth: true,
+    body: `
+    <section class="welcome">
+      <div class="welcome-sky hero sky-${sky()}">
+        <span class="wordmark" role="img" aria-label="AXEN"></span>
+        <p class="kicker light">A get things done kind of club</p>
+        <h1 class="welcome-line">See you on the <em>mountaintop.</em></h1>
+        ${mountain({ wide: WIDE.matches, bare: true })}
+      </div>
+      <div class="welcome-ground">
+        <p class="serif-lead">Write the goals that matter. Report back every week. Climb with your circle.</p>
+        <a class="btn btn-red" href="#/signup">Join AXEN</a>
+        <a class="btn btn-quiet" href="#/signin">I’m a member · Sign in</a>
+        ${installBtn()}
+        <p class="signoff">Action + the Zen of that action</p>
+      </div>
+    </section>`,
+  };
+}
+
+const authPage = (back, inner) => `
+  <section class="auth">
+    <a class="bar-btn auth-back" href="${back}" aria-label="Back">${icon('back')}</a>
+    <span class="auth-seal">${MARK}</span>
+    ${inner}
+  </section>`;
+
+function signinScreen() {
+  return {
+    auth: true,
+    body: authPage('#/welcome', `
+      <p class="kicker">Sign in</p>
+      <h1 class="serif-xl">Welcome <em>back.</em></h1>
+      <p class="caption">Enter your email and we’ll send you a 6-digit code. No password to remember.</p>
+      <form class="form" data-form="signin">
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" value="${esc(pending()?.mode === 'signin' ? pending().email : '')}"></label>
+        <button class="btn btn-ink" type="submit">${icon('mail')} Send me a code</button>
+      </form>
+      <p class="auth-switch">New to AXEN? <a href="#/signup">Join</a></p>`),
+  };
+}
+
+function signupScreen() {
+  const p = pending()?.mode === 'signup' ? pending() : {};
+  return {
+    auth: true,
+    body: authPage('#/welcome', `
+      <p class="kicker">Join AXEN</p>
+      <h1 class="serif-xl">Begin the <em>climb.</em></h1>
+      <p class="caption">Tell us who you are. We’ll email you a code to confirm it’s you.</p>
+      <form class="form" data-form="signup">
+        <label class="field"><span>Your name</span><input name="name" autocomplete="name" required placeholder="First and last name" value="${esc(p.name || '')}"></label>
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" value="${esc(p.email || '')}"></label>
+        <button class="btn btn-ink" type="submit">${icon('mail')} Send me a code</button>
+      </form>
+      <p class="auth-switch">Already a member? <a href="#/signin">Sign in</a></p>`),
+  };
+}
+
+function codeScreen() {
+  const p = pending() || {};
+  const back = p.mode === 'signup' ? '#/signup' : '#/signin';
+  return {
+    auth: true,
+    after: () => { wireCode($('#app'), codeEntered); resendTimer($('#resend')); },
+    body: authPage(back, `
+      <p class="kicker">Check your email</p>
+      <h1 class="serif-xl">Enter your <em>code.</em></h1>
+      <p class="caption">We sent a 6-digit code to <b>${esc(maskEmail(p.email || ''))}</b>. It works for 10 minutes.</p>
+      <div class="code" role="group" aria-label="6-digit code">
+        ${Array.from({ length: 6 }, (_, i) => `<input class="code-box" inputmode="numeric" pattern="[0-9]*" ${i === 0 ? 'autocomplete="one-time-code"' : 'autocomplete="off"'} aria-label="Digit ${i + 1}">`).join('')}
+      </div>
+      <p class="code-status" aria-live="polite">Demo: any 6 digits work.</p>
+      <button class="btn btn-quiet" id="resend" data-act="resend">Send a new code</button>
+      <p class="auth-switch"><a href="${back}">Use a different email</a></p>`),
+  };
+}
+
+function codeEntered() {
+  $('.code').classList.add('checking'); $('.code-status').textContent = 'Checking…';
+  document.querySelectorAll('.code-box').forEach((b) => b.blur());
+  setTimeout(() => {
+    if (pending()?.mode === 'signup') { location.hash = '#/setup'; return; }
+    signIn(); location.hash = '#/';
+    seal('Welcome back', `Good to see you, ${firstName()}.`);
+  }, 700);
+}
+
+function setupScreen() {
+  const p = pending() || {};
+  return {
+    auth: true,
+    body: authPage('#/signup', `
+      <p class="kicker">Join AXEN · last step</p>
+      <h1 class="serif-xl">A little about <em>you.</em></h1>
+      <p class="caption">Your circle will see this. You can change it any time.</p>
+      <form class="form" data-form="setup">
+        <label class="photo-pick">
+          <input type="file" name="photo" accept="image/*">
+          <span class="photo-ph">${icon('camera')}</span>
+          <span class="photo-label">Add a photo</span>
+        </label>
+        <label class="field"><span>Your name</span><input name="name" autocomplete="name" required value="${esc(p.name || '')}"></label>
+        <label class="field"><span>City</span><input name="city" autocomplete="address-level2" placeholder="Fort Lauderdale, FL"></label>
+        <label class="field"><span>Circle code (optional)</span><input name="circle" autocapitalize="characters" placeholder="e.g. CIRCLE-3"></label>
+        <p class="caption">Your Facilitator gives you this. No code? Leave it blank and we’ll help you find a circle near you.</p>
+        <button class="btn btn-red" type="submit">Start climbing</button>
+        <p class="code-status">Demo: next you’ll see Maya’s sample account.</p>
+      </form>`),
   };
 }
 
 function route() {
   const [a, b, c] = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
+  if (a === 'welcome') return welcomeScreen();
+  if (a === 'signin') return signinScreen();
+  if (a === 'signup') return signupScreen();
+  if (a === 'code') return codeScreen();
+  if (a === 'setup') return setupScreen();
   if (!a) return todayScreen();
   if (a === 'goals') return pathScreen();
   if (a === 'goal' && b === 'yearly' && c === 'edit') return yearlyEditScreen();
@@ -586,7 +746,11 @@ const TABS = [['today', '#/', 'Today'], ['path', '#/goals', 'Path'], ['life', '#
 let justStamped = false;
 
 function render({ keepScroll = false } = {}) {
+  // Not signed in? Start at the welcome screen. Signed in? Skip the sign-in screens.
+  const go = authRedirect(location.hash.replace(/^#\/?/, '').split('/')[0] || '');
+  if (go !== null) history.replaceState(null, '', `#/${go}`);
   const scr = route(); const y = window.scrollY;
+  document.body.classList.toggle('is-auth', !!scr.auth);
   const bar = scr.hero ? '' : `
     <header class="bar">
       ${scr.back ? `<a class="bar-btn" href="${scr.back}" aria-label="Back">${icon('back')}</a>` : '<span class="bar-btn"></span>'}
@@ -596,10 +760,11 @@ function render({ keepScroll = false } = {}) {
         : `<button class="bar-btn" data-act="${scr.action.act}" aria-label="${scr.action.label}">${icon(scr.action.icon)}</button>`)
         : '<span class="bar-btn"></span>'}
     </header>`;
-  $('#app').innerHTML = `${bar}<main class="page ${scr.hero ? 'page-hero' : ''}">${scr.body}</main>`;
-  $('#tabs').innerHTML = TABS.map(([k, href, label]) => `
+  $('#app').innerHTML = scr.auth ? scr.body : `${bar}<main class="page ${scr.hero ? 'page-hero' : ''} ${scr.wide ? 'is-wide' : ''}">${scr.body}</main>`;
+  $('#tabs').innerHTML = `<a class="rail-logo" href="#/" aria-label="AXEN, Today">${MARK}</a>` + TABS.map(([k, href, label]) => `
     <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>${icon(k === 'today' ? 'today' : k === 'path' ? 'path' : k === 'life' ? 'stars' : 'me')}<span>${label}</span></a>`).join('');
   window.scrollTo(0, keepScroll ? y : 0);
+  if (scr.after) scr.after();
 }
 
 // ---- Overlays ---------------------------------------------------------------
@@ -832,14 +997,31 @@ const ACTIONS = {
     seal(`Level ${level().roman}`, `Welcome to ${level().name}.`);
   },
 
+  resend(btn) { toast('New code sent. Check your email.'); resendTimer(btn); },
+
+  'sign-out'() {
+    if (!confirm('Sign out? You’ll see the welcome screen. (Your demo data stays.)')) return;
+    signOut(); closeSheet(); location.hash = '#/welcome';
+  },
+
+  async install() {
+    const ok = await promptInstall();
+    closeSheet(); render({ keepScroll: true });
+    if (ok) toast('Installed. Find AXEN D on your home screen.');
+  },
+
   versions() {
+    const how = isStandalone() ? '' : canInstall() ? installBtn('btn-red')
+      : `<p class="caption">${isIOS() ? 'To install: tap <b>Share</b>, then <b>Add to Home Screen</b>.' : 'To install: open the browser menu, then <b>Install app</b> or <b>Add to Home screen</b>.'}</p>`;
     sheet(`
       <div class="form">
         <p class="kicker">AXEN prototype</p>
         <h2 class="sheet-title">You’re in D · Zen</h2>
-        <p class="caption">Same member, four designs. D is Claude’s own take. Sample data only: nothing you type leaves this phone.</p>
+        <p class="caption">Same member, four designs. D is Claude’s own take. Sample data only: nothing you type leaves this device.</p>
         <div class="vpick">${Object.entries(VERSIONS).map(([v, name]) => `
           <a class="vopt ${v === VERSION ? 'current' : ''}" href="/${v}/${location.hash}"><b>${v.toUpperCase()}</b><span>${name}</span></a>`).join('')}</div>
+        ${how}
+        <button class="btn btn-quiet" data-act="sign-out">Sign out (see the sign-in screens)</button>
         <button class="btn btn-quiet" data-act="reset">Reset this demo</button>
         <a class="btn btn-quiet" href="/">All versions</a>
       </div>`);
@@ -861,6 +1043,13 @@ document.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-form]'); if (!form) return;
   e.preventDefault();
   const fd = new FormData(form); const v = (k) => String(fd.get(k) ?? '').trim();
+  if (form.dataset.form === 'signin') { setPending({ mode: 'signin', email: v('email') }); location.hash = '#/code'; }
+  if (form.dataset.form === 'signup') { setPending({ mode: 'signup', name: v('name'), email: v('email') }); location.hash = '#/code'; }
+  if (form.dataset.form === 'setup') {
+    signIn(); location.hash = '#/';
+    seal('Welcome', `Welcome to AXEN, ${v('name').split(/\s+/)[0] || 'friend'}.`);
+    setTimeout(() => toast('Demo: this is Maya’s sample account.'), 1900);
+  }
   if (form.dataset.form === 'profile') {
     Object.assign(S.member, { name: v('name') || S.member.name, city: v('city'), bio: v('bio'), why: v('why'), how: v('how'), what: v('what'), type: v('type'), typeName: v('typeName') });
     S.dream.text = v('dream') || S.dream.text; save(); location.hash = '#/profile'; toast('Saved.');
@@ -896,4 +1085,8 @@ tag.innerHTML = `<b>${VERSION.toUpperCase()}</b>`; tag.dataset.act = 'versions';
 tag.setAttribute('aria-label', `Version ${VERSION.toUpperCase()}, ${VERSIONS[VERSION]}. Switch version`);
 save();
 render();
+// Re-draw when the screen crosses the phone/tablet line (the hero mountain changes shape),
+// and when Chrome says the app can be installed (the welcome screen shows a button).
+WIDE.addEventListener('change', () => render({ keepScroll: true }));
+onInstallChange(() => { if (location.hash === '#/welcome') render({ keepScroll: true }); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -132,3 +132,16 @@
 #tabs a.active .ic { color: var(--red); }
 
 .hi5-inner { border-radius: 0; }
+
+/* Welcome: a white title page with the red rule. */
+.welcome { --welcome-bg: #fff; --welcome-ink: #161616; --welcome-mark: var(--red); --welcome-btn: #161616; --welcome-btn-ink: #fff; --welcome-line: #161616; --welcome-accent: var(--red); border-top: 8px solid var(--red); }
+.welcome-line::after, .auth-title::after { content: ''; display: block; width: 48px; height: 3px; background: var(--red); margin-top: 12px; }
+.welcome-line { font-size: 56px; }
+.code-box { border-radius: 0; border-width: 0 0 2px; border-color: #161616; background: transparent; }
+.code-box:focus { box-shadow: none; border-color: var(--red); }
+.photo-ph { border-radius: 0; }
+
+@media (min-width: 768px) {
+  #tabs a.active::before { top: 22%; bottom: 22%; left: 0; right: auto; width: 3px; height: auto; }
+  .welcome-line { font-size: 64px; }
+}

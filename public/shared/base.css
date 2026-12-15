@@ -383,3 +383,102 @@ input, textarea, select { font: inherit; color: inherit; }
 #splash.hide { opacity: 0; pointer-events: none; }
 .no-splash #splash { display: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* ---- Welcome, sign in and sign up ---- */
+#tabs .rail-logo { display: none; }
+.is-auth #top, .is-auth #tabs { display: none; }
+.is-auth #app { padding-bottom: 0; }
+.is-auth #vtag { top: calc(var(--safe-t) + 14px); bottom: auto; right: 14px; }
+
+.welcome {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: space-between;
+  padding: calc(var(--safe-t) + 48px) 24px calc(var(--safe-b) + 28px);
+  background: var(--welcome-bg, var(--red)); color: var(--welcome-ink, #fff);
+}
+.welcome .axw { --h: 46px; color: inherit; }
+.welcome .axw .wordmark { background: var(--welcome-mark, currentColor); }
+.welcome-tag { font-weight: 500; letter-spacing: .04em; opacity: .9; }
+.welcome-body { display: flex; flex-direction: column; gap: 12px; }
+.welcome-line { font: 800 48px/.95 var(--font-head); text-transform: uppercase; letter-spacing: .005em; }
+.welcome-sub { font-size: 16px; line-height: 1.45; opacity: .9; margin-bottom: 14px; }
+.welcome .btn { margin-top: 0; min-height: 52px; font-size: 15px; }
+.btn-join { background: var(--welcome-btn, #fff); color: var(--welcome-btn-ink, var(--red)); }
+.welcome .btn-member, .welcome .btn-install { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px var(--welcome-line, rgba(255,255,255,.6)); }
+.welcome-fine { margin-top: 10px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.welcome-fine b { color: var(--welcome-accent, inherit); }
+
+.auth { position: relative; max-width: 440px; margin: 0 auto; padding: calc(var(--safe-t) + 70px) 22px calc(var(--safe-b) + 40px); display: flex; flex-direction: column; gap: 10px; }
+.auth-back { position: absolute; top: calc(var(--safe-t) + 10px); left: 8px; }
+.auth-mark { position: absolute; top: calc(var(--safe-t) + 20px); left: 50%; transform: translateX(-50%); height: 22px; color: var(--accent); }
+.auth-title { font: 800 44px/1 var(--font-head); text-transform: uppercase; margin-bottom: 2px; }
+.auth .hint { font-size: 14.5px; line-height: 1.5; }
+.auth .hint b { color: var(--text); }
+.auth .form { margin-top: 14px; }
+.auth .btn-block { margin-top: 4px; }
+.auth-switch { text-align: center; font-size: 14px; color: var(--muted); margin-top: 12px; }
+.auth-switch a { color: var(--accent); font-weight: 700; }
+
+.code { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 18px 0 4px; }
+.code-box {
+  width: 100%; min-width: 0; height: 60px; text-align: center; font: 800 30px/1 var(--font-head); caret-color: var(--accent);
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text);
+}
+.code-box:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.code.checking .code-box { border-color: var(--done); color: var(--done); transition: border-color .2s; }
+.code-status { text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.btn:disabled { opacity: .55; cursor: default; }
+
+.photo-pick { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 4px; }
+.photo-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.photo-ph { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--surface-2) center / cover no-repeat; color: var(--muted); border: 2px dashed var(--line); }
+.photo-ph .ic { width: 30px; height: 30px; }
+.photo-ph.has-photo { border: 0; }
+.photo-ph.has-photo .ic { display: none; }
+.photo-label { font-size: 13px; font-weight: 700; color: var(--accent); }
+.photo-pick:focus-within .photo-ph { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.sign-out { margin-top: 18px; }
+
+/* ---- Tablet and desktop ---- */
+.cols, .col { display: contents; }
+
+@media (min-width: 768px) {
+  :root { --rail: 92px; }
+  #app { max-width: none; margin: 0 0 0 var(--rail); padding-bottom: 48px; }
+  .is-auth #app { margin-left: 0; }
+  .top-inner { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .screen { max-width: 640px; margin: 0 auto; padding: 28px 28px 0; }
+  .screen.is-wide { max-width: 1120px; }
+  .is-wide > .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .is-wide .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .col > .section:first-child { margin-top: 0; }
+  .col-sticky { position: sticky; top: calc(var(--safe-t) + 80px); }
+
+  /* The bottom tabs become a rail down the left side. */
+  #tabs {
+    left: 0; top: 0; bottom: 0; right: auto; margin: 0; width: var(--rail); max-width: none; height: auto;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; padding: calc(var(--safe-t) + 18px) 0 18px;
+    border-top: 0; border-right: 1px solid var(--line);
+  }
+  #tabs a { padding: 12px 4px; }
+  #tabs .rail-logo { display: grid; place-items: center; padding: 6px 0 22px; color: var(--accent); }
+  #tabs .rail-logo .wordmark { height: 22px; }
+  #vtag { right: 22px; bottom: 22px; }
+  .toast { bottom: 36px; }
+
+  /* Sheets become centered dialogs. */
+  .sheet { inset: 0; margin: auto; width: min(480px, calc(100% - 48px)); height: fit-content; max-height: 86vh; border-radius: 20px; padding: 26px 24px 24px; animation: dialog .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+
+  .welcome { display: grid; grid-template-columns: 1fr minmax(340px, 460px); align-items: end; gap: 48px; padding: 64px max(48px, calc(50vw - 560px)); }
+  .welcome .axw { --h: 72px; }
+  .welcome-line { font-size: 60px; }
+  .auth { padding-top: 110px; }
+}
+@media (min-width: 1200px) {
+  :root { --rail: 220px; }
+  #tabs { padding-left: 18px; padding-right: 18px; }
+  #tabs a { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; }
+  #tabs a.active { background: color-mix(in srgb, var(--tab-active) 10%, transparent); }
+  #tabs .rail-logo { justify-content: start; padding: 6px 16px 28px; }
+  #tabs .rail-logo .wordmark { height: 28px; }
+}
+@keyframes dialog { from { opacity: 0; transform: translateY(14px) scale(.98); } }

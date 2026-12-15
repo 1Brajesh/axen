@@ -79,3 +79,115 @@ export function gateDone(n = S.levels.current) {
   const i = LEVELS[n - 1].milestones.findIndex((m) => m.gate);
   return S.levels.done.includes(`${n}-${i}`);
 }
+
+// ---- Sign in (demo only) ----------------------------------------------------
+// Nothing is sent anywhere. Signing in just sets a flag on this phone, per version,
+// so testers see the welcome, sign-in and sign-up screens the first time.
+
+const AUTH_KEY = `axen-auth-${VERSION}`;
+const PENDING_KEY = `axen-pending-${VERSION}`;
+export const AUTH_ROUTES = ['welcome', 'signin', 'signup', 'code', 'setup'];
+export const signedIn = () => { try { return localStorage.getItem(AUTH_KEY) === '1'; } catch (e) { return true; } };
+export const signIn = () => { localStorage.setItem(AUTH_KEY, '1'); sessionStorage.removeItem(PENDING_KEY); };
+export const signOut = () => localStorage.removeItem(AUTH_KEY);
+// The sign-in or sign-up in progress: { mode: 'signin' | 'signup', email, name }.
+export const pending = () => { try { return JSON.parse(sessionStorage.getItem(PENDING_KEY)) || null; } catch (e) { return null; } };
+export const setPending = (p) => sessionStorage.setItem(PENDING_KEY, JSON.stringify(p));
+// m•••@gmail.com
+export const maskEmail = (e) => { const [u, d] = String(e).split('@'); return d ? `${u[0]}•••@${d}` : e; };
+// Which route a guard should send you to, or null to stay.
+export function authRedirect(route) {
+  const isAuth = AUTH_ROUTES.includes(route);
+  if (!signedIn() && !isAuth) return 'welcome';
+  if (signedIn() && isAuth) return '';
+  if (route === 'code' && !pending()) return 'signin';
+  if (route === 'setup' && pending()?.mode !== 'signup') return 'signup';
+  return null;
+}
+
+// The six code boxes: type, paste or let the phone fill it in; moves along by itself.
+export function wireCode(root, onComplete) {
+  const boxes = [...root.querySelectorAll('.code-box')];
+  if (!boxes.length) return;
+  const value = () => boxes.map((b) => b.value).join('');
+  const fill = (digits, from = 0) => {
+    digits.split('').slice(0, boxes.length - from).forEach((d, i) => { boxes[from + i].value = d; });
+    const next = boxes.find((b) => !b.value);
+    (next || boxes[boxes.length - 1]).focus();
+    if (value().length === boxes.length) onComplete(value());
+  };
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      const digits = b.value.replace(/\D/g, '');
+      b.value = '';
+      if (digits) fill(digits, i);
+    });
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].value = ''; boxes[i - 1].focus(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus();
+      if (e.key === 'ArrowRight' && i < boxes.length - 1) boxes[i + 1].focus();
+    });
+    b.addEventListener('paste', (e) => {
+      const digits = (e.clipboardData?.getData('text') || '').replace(/\D/g, '');
+      if (digits) { e.preventDefault(); boxes.forEach((x) => { x.value = ''; }); fill(digits); }
+    });
+  });
+  setTimeout(() => boxes[0].focus(), 300);
+}
+
+// "Send a new code" unlocks after 30 seconds.
+export function resendTimer(btn, seconds = 30) {
+  if (!btn) return;
+  let left = seconds;
+  const label = btn.dataset.label || btn.textContent;
+  btn.dataset.label = label;
+  btn.disabled = true;
+  const tick = () => {
+    if (!btn.isConnected) { clearInterval(iv); return; }
+    left -= 1;
+    btn.textContent = left > 0 ? `${label} in 0:${String(left).padStart(2, '0')}` : label;
+    if (left <= 0) { btn.disabled = false; clearInterval(iv); }
+  };
+  btn.textContent = `${label} in 0:${String(left).padStart(2, '0')}`;
+  const iv = setInterval(tick, 1000);
+}
+
+// ---- Install (Android and desktop Chrome) -----------------------------------
+// Chrome offers its install prompt through `beforeinstallprompt`; we keep it for an
+// "Install app" button. iPhone has no such prompt: it uses Share → Add to Home Screen.
+
+let installEvent = null;
+const installWatchers = [];
+export const canInstall = () => !!installEvent;
+export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export function onInstallChange(fn) { installWatchers.push(fn); }
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvent = e;
+  installWatchers.forEach((fn) => fn());
+});
+window.addEventListener('appinstalled', () => { installEvent = null; installWatchers.forEach((fn) => fn()); });
+export async function promptInstall() {
+  if (!installEvent) return false;
+  installEvent.prompt();
+  const { outcome } = await installEvent.userChoice;
+  installEvent = null;
+  installWatchers.forEach((fn) => fn());
+  return outcome === 'accepted';
+}
+
+// ---- Screen size -------------------------------------------------------------
+// Tablet and desktop (768px and up) get a side rail and two-column pages.
+export const WIDE = matchMedia('(min-width: 768px)');
+
+// A chosen profile photo shows right away. It stays on the device: nothing is uploaded.
+document.addEventListener('change', (e) => {
+  const input = e.target.closest('.photo-pick input[type=file]');
+  if (!input || !input.files || !input.files[0]) return;
+  const ph = input.closest('.photo-pick').querySelector('.photo-ph');
+  ph.style.backgroundImage = `url(${URL.createObjectURL(input.files[0])})`;
+  ph.classList.add('has-photo');
+  const label = input.closest('.photo-pick').querySelector('.photo-label');
+  if (label) label.textContent = 'Change photo';
+});

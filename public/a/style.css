@@ -49,3 +49,12 @@
 .tag-growth { background: #e8eaf6; color: #46509e; }
 
 #tabs { border-top-color: transparent; box-shadow: 0 -1px 0 var(--line), 0 -4px 16px rgba(20,20,40,.04); }
+
+/* Welcome: the 2019 red. */
+.welcome { background: linear-gradient(180deg, #e3081e 0%, var(--red) 60%, #c70315 100%); }
+
+@media (min-width: 768px) {
+  .hello { margin: -28px -28px 0; padding: 26px 28px 30px; }
+  .hero { margin: 0; border-radius: 28px; }
+  #tabs { box-shadow: 1px 0 0 var(--line); }
+}

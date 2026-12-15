@@ -7,7 +7,11 @@ import {
 import {
   VERSION, VERSIONS, S, save, resetState as reset, esc, $, today, isoDay, fmt, shortDate, pct, initials,
   firstName, monthIdx, daysLeftInYear, MARK, itemStats, habitState, habitDays, lifeDone, level, levelProgress, gateDone,
+  signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
+  canInstall, promptInstall, onInstallChange, isStandalone, isIOS,
 } from './core.js';
+
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -24,6 +28,9 @@ const ICON = {
   mountain: '<path d="m2 20 7-12 4 6 3-4 6 10z"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
@@ -36,6 +43,10 @@ const face = (p, cls = '') => p.photo || p.id
   : `<span class="face face-initials ${cls}">${esc(initials(p.name))}</span>`;
 // The words-are-cheap lockup from the 2019 Facebook covers.
 const AXW = '<p class="axw" role="img" aria-label="AXEN is greater than words"><span class="wordmark"></span><b>&gt;</b><b>Words</b></p>';
+// Two columns on tablet and desktop; on a phone they stack in the same order.
+const cols = (a, b) => `<div class="cols"><div class="col">${a}</div><div class="col">${b}</div></div>`;
+const installBtn = (cls = 'btn-ghost') => (canInstall() && !isStandalone()
+  ? `<button class="btn ${cls} btn-block" data-act="install">${icon('download')} Install the app</button>` : '');
 const chip = (outcome) => outcome ? `<span class="chip chip-${outcome}">${OUTCOMES[outcome].label}</span>` : '';
 
 // ---- Shared pieces ----------------------------------------------------------
@@ -105,7 +116,7 @@ function homeScreen() {
   const pr = PRINCIPLES[Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5) % 10];
   const L = level();
   return {
-    tab: 'home', home: true, title: 'Home',
+    tab: 'home', home: true, title: 'Home', wide: true,
     body: `
     <section class="hello">
       <p class="eyebrow">${fmt(t, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -113,6 +124,7 @@ function homeScreen() {
       <p class="hello-sub"><a href="#/level/${L.n}">Level ${L.roman} · ${L.name}</a></p>
     </section>
 
+    <div class="cols"><div class="col">
     <article class="card card-meeting">
       <div class="meeting-date"><span>${fmt(m, { month: 'short' })}</span><b>${m.getDate()}</b></div>
       <div>
@@ -135,6 +147,7 @@ function homeScreen() {
       <p class="meta"><b>${y.metric.done} of ${y.metric.target}</b> ${esc(y.metric.label.toLowerCase())}</p>
     </a>
 
+    </div><div class="col">
     <a class="card card-link card-monthly" href="#/monthly">
       <p class="eyebrow">${mo[0]} · ${mo[1]}</p>
       <p class="card-title">${esc(S.monthly[mi].goal || 'Pick this month’s goal from your Life List')}</p>
@@ -160,7 +173,8 @@ function homeScreen() {
       <p class="eyebrow">Our mission</p>
       <p>${MISSION}</p>
       <p class="formula">Action + the Zen of that action = <b>AXEN</b></p>
-    </aside>`,
+    </aside>
+    </div></div>`,
   };
 }
 
@@ -174,8 +188,9 @@ function goalsScreen() {
     ['habit', S.habit.text, `${streak} day streak`],
   ];
   return {
-    tab: 'goals', title: 'Goals', sub: 'from dream to daily',
+    tab: 'goals', title: 'Goals', sub: 'from dream to daily', wide: true,
     body: `
+    <div class="cols"><div class="col">
     <ol class="ladder">
       ${rungs.map(([k, text, meta]) => `
       <li class="rung rung-${k}">
@@ -188,6 +203,7 @@ function goalsScreen() {
       </li>`).join('')}
     </ol>
 
+    </div><div class="col">
     <h2 class="section">AXEN Item record</h2>
     <a class="card card-link stats" href="#/history">
       <div class="stat"><b>${n.done}</b><span>Done</span></div>
@@ -200,7 +216,8 @@ function goalsScreen() {
     <a class="card card-link" href="#/monthly">
       <p class="eyebrow">${S.monthly.filter((m) => m.outcome === 'done').length} of 12 done this year</p>
       <div class="months-mini">${MONTHS.map((m, i) => `<span class="mm ${S.monthly[i].outcome ? `mm-${S.monthly[i].outcome}` : ''} ${i === mi ? 'mm-now' : ''}">${m[0][0]}</span>`).join('')}</div>
-    </a>`,
+    </a>
+    </div></div>`,
   };
 }
 
@@ -232,13 +249,14 @@ function yearlyScreen() {
   const SM = { S: 'Specific', M: 'Measurable', A: 'Actionable', R: 'Result-driven', T: 'Time-bound' };
   const WO = { W: 'Wish', O1: 'Outcome', O2: 'Obstacle', P: 'Plan' };
   return {
-    tab: 'goals', title: 'Yearly AXEN Goal', back: '#/goals', action: { href: '#/goal/yearly/edit', icon: 'edit', label: 'Edit worksheet' },
+    tab: 'goals', title: 'Yearly AXEN Goal', back: '#/goals', wide: true, action: { href: '#/goal/yearly/edit', icon: 'edit', label: 'Edit worksheet' },
     body: `
     <section class="lead">
       <p class="eyebrow">${yr} · ${daysLeftInYear()} days left</p>
       <p class="statement">${esc(y.text)}</p>
     </section>
 
+    <div class="cols"><div class="col">
     <article class="card card-metric">
       <div class="metric-top"><b class="big">${y.metric.done}</b><span>of ${y.metric.target} ${esc(y.metric.label.toLowerCase())}</span></div>
       ${bar(y.metric.done, y.metric.target, y.metric.label)}
@@ -256,6 +274,7 @@ function yearlyScreen() {
     <h2 class="section">SMART</h2>
     <dl class="acro">${Object.entries(SM).map(([k, l]) => `<div><dt><b>${k}</b><span>${l}</span></dt><dd>${esc(y.smart[k])}</dd></div>`).join('')}</dl>
 
+    </div><div class="col">
     <h2 class="section">WOOP</h2>
     <dl class="acro">${Object.entries(WO).map(([k, l]) => `<div><dt><b>${k[0]}</b><span>${l}</span></dt><dd>${esc(y.woop[k])}</dd></div>`).join('')}</dl>
 
@@ -270,7 +289,8 @@ function yearlyScreen() {
       <div><dt><b>E</b><span>Execute</span></dt><dd>Are you actually doing it?</dd></div>
       <div><dt><b>P</b><span>Product</span></dt><dd>Is the result on target and on pace?</dd></div>
       <div><dt><b>S</b><span>Study</span></dt><dd>What’s working, what isn’t? Loop back until refined.</dd></div>
-    </dl>`,
+    </dl>
+    </div></div>`,
   };
 }
 
@@ -376,13 +396,15 @@ let lifeFilter = 'all';
 function lifeScreen() {
   const list = S.lifelist.filter((x) => lifeFilter === 'all' || (lifeFilter === 'done' ? x.done : !x.done));
   return {
-    tab: 'life', title: 'Life List', sub: 'your 150 goals', action: { act: 'add-life', icon: 'plus', label: 'Add a goal' },
+    tab: 'life', title: 'Life List', sub: 'your 150 goals', wide: true, action: { act: 'add-life', icon: 'plus', label: 'Add a goal' },
     body: `
+    <div class="cols"><div class="col col-sticky">
     <article class="card card-lifehead">
       <div class="metric-top"><b class="big">${S.lifelist.length}</b><span>of 150 written · ${lifeDone()} done</span></div>
       ${bar(S.lifelist.length, 150, 'Life List')}
       <p class="hint">Goals, not chores: piano lessons, yes; taxes, no. Beat Dynamo’s 256 and earn a burrito (or two tacos).</p>
     </article>
+    </div><div class="col">
     <div class="seg" role="tablist">
       ${['all', 'todo', 'done'].map((f) => `<button role="tab" aria-selected="${lifeFilter === f}" data-act="life-filter" data-f="${f}">${{ all: 'All', todo: 'To do', done: 'Done' }[f]}</button>`).join('')}
     </div>
@@ -395,7 +417,8 @@ function lifeScreen() {
           <span class="tag tag-${x.cat}">${CATEGORIES[x.cat] || ''}</span>
         </button>
       </li>`).join('')}</ol>
-    ${list.length ? '' : '<p class="empty">Nothing here yet.</p>'}`,
+    ${list.length ? '' : '<p class="empty">Nothing here yet.</p>'}
+    </div></div>`,
   };
 }
 
@@ -403,8 +426,9 @@ function profileScreen() {
   const m = S.member; const L = level(); const p = levelProgress(); const n = itemStats(); const { streak } = habitState();
   const since = fmt(m.since, { month: 'short', year: 'numeric' });
   return {
-    tab: 'profile', title: 'Profile', action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
+    tab: 'profile', title: 'Profile', wide: true, action: { href: '#/profile/edit', icon: 'edit', label: 'Edit profile' },
     body: `
+    <div class="cols"><div class="col">
     <section class="hero">
       <div class="avatar" style="--p:${p.done / p.total}">${m.photo ? face(m, 'avatar-img') : `<span>${esc(initials(m.name))}</span>`}</div>
       <h1 class="hero-name">${esc(m.name)}</h1>
@@ -432,6 +456,7 @@ function profileScreen() {
       <p>${esc(m.bio)}</p>
     </section>
 
+    </div><div class="col">
     <h2 class="section">Levels</h2>
     <p class="hint">Goals are the trees. Levels are the whetstone. Finish each level’s gate to advance.</p>
     ${levelsList()}
@@ -453,7 +478,9 @@ function profileScreen() {
       <div><dt>AXENite since</dt><dd>${since}</dd></div>
       <div><dt>Roles served</dt><dd>${Object.entries(m.roles).map(([r, c]) => `${r} ×${c}`).join(' · ')}</dd></div>
       <div class="locked"><dt>Accountability Buddies</dt><dd>${icon('lock')} Unlocks at Level III</dd></div>
-    </dl>`,
+    </dl>
+    <button class="btn btn-ghost btn-block sign-out" data-act="sign-out">Sign out</button>
+    </div></div>`,
   };
 }
 
@@ -485,14 +512,16 @@ function levelScreen(n) {
   const cur = S.levels.current;
   const canAdvance = n === cur && n < 5 && gateDone(n);
   return {
-    tab: 'profile', title: `Level ${L.roman}`, back: '#/profile',
+    tab: 'profile', title: `Level ${L.roman}`, back: '#/profile', wide: true,
     body: `
+    <div class="cols"><div class="col">
     <section class="level-head lvl-${n < cur ? 'done' : n === cur ? 'current' : 'locked'}">
       <span class="lvl-big">${L.roman}</span>
       <div><h1 class="level-name">${L.name}</h1><p class="level-tag">${L.tag}</p></div>
     </section>
     <blockquote class="quote"><p>${esc(L.quote[0])}</p><cite>${esc(L.quote[1])}</cite></blockquote>
     ${n > cur ? `<p class="notice">${icon('lock')} Finish Level ${LEVELS[cur - 1].roman}’s gate (${LEVELS[cur - 1].gate}) to unlock this level.</p>` : ''}
+    </div><div class="col">
     <ol class="milestones">${L.milestones.map((ms, i) => {
       const done = S.levels.done.includes(`${n}-${i}`) || n < cur;
       return `<li class="${done ? 'is-done' : ''}">
@@ -506,13 +535,138 @@ function levelScreen(n) {
         </div>
       </li>`;
     }).join('')}</ol>
-    ${canAdvance ? `<button class="btn btn-primary btn-block" data-act="level-up">Level up to ${LEVELS[n].roman} · ${LEVELS[n].name}</button>` : ''}`,
+    ${canAdvance ? `<button class="btn btn-primary btn-block" data-act="level-up">Level up to ${LEVELS[n].roman} · ${LEVELS[n].name}</button>` : ''}
+    </div></div>`,
+  };
+}
+
+// ---- Welcome, sign in and sign up --------------------------------------------
+// A demo: no email is sent. Any 6 digits work as the code.
+
+function welcomeScreen() {
+  return {
+    auth: true, welcome: true,
+    body: `
+    <section class="welcome">
+      <div class="welcome-top">
+        ${AXW}
+        <p class="welcome-tag">A get things done kind of club</p>
+      </div>
+      <div class="welcome-body">
+        <h1 class="welcome-line">See you on the mountaintop.</h1>
+        <p class="welcome-sub">Write the goals that matter. Report back every week. Climb with your circle.</p>
+        <a class="btn btn-primary btn-block btn-join" href="#/signup">Join AXEN</a>
+        <a class="btn btn-ghost btn-block btn-member" href="#/signin">I’m a member · Sign in</a>
+        ${installBtn('btn-ghost btn-install')}
+        <p class="welcome-fine">Action + the Zen of that action = <b>AXEN</b></p>
+      </div>
+    </section>`,
+  };
+}
+
+const authPage = (back, inner) => `
+  <section class="auth">
+    <a class="auth-back top-btn" href="${back}" aria-label="Back">${icon('back')}</a>
+    <span class="wordmark auth-mark" role="img" aria-label="AXEN"></span>
+    ${inner}
+  </section>`;
+
+function signinScreen() {
+  return {
+    auth: true,
+    body: authPage('#/welcome', `
+      <p class="eyebrow">Sign in</p>
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="hint">Enter your email and we’ll send you a 6-digit code. No password to remember.</p>
+      <form class="form" data-form="signin">
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" value="${esc(pending()?.mode === 'signin' ? pending().email : '')}"></label>
+        <button class="btn btn-primary btn-block" type="submit">${icon('mail')} Send me a code</button>
+      </form>
+      <p class="auth-switch">New to AXEN? <a href="#/signup">Join</a></p>`),
+  };
+}
+
+function signupScreen() {
+  const p = pending()?.mode === 'signup' ? pending() : {};
+  return {
+    auth: true,
+    body: authPage('#/welcome', `
+      <p class="eyebrow">Join AXEN</p>
+      <h1 class="auth-title">Start your climb</h1>
+      <p class="hint">Tell us who you are. We’ll email you a code to confirm it’s you.</p>
+      <form class="form" data-form="signup">
+        <label class="field"><span>Your name</span><input name="name" autocomplete="name" required placeholder="First and last name" value="${esc(p.name || '')}"></label>
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" value="${esc(p.email || '')}"></label>
+        <button class="btn btn-primary btn-block" type="submit">${icon('mail')} Send me a code</button>
+      </form>
+      <p class="auth-switch">Already a member? <a href="#/signin">Sign in</a></p>`),
+  };
+}
+
+function codeScreen() {
+  const p = pending() || {};
+  return {
+    auth: true,
+    after: () => {
+      wireCode($('#view'), codeEntered);
+      resendTimer($('#resend'));
+    },
+    body: authPage(p.mode === 'signup' ? '#/signup' : '#/signin', `
+      <p class="eyebrow">Check your email</p>
+      <h1 class="auth-title">Enter your code</h1>
+      <p class="hint">We sent a 6-digit code to <b>${esc(maskEmail(p.email || ''))}</b>. It works for 10 minutes.</p>
+      <div class="code" role="group" aria-label="6-digit code">
+        ${Array.from({ length: 6 }, (_, i) => `<input class="code-box" inputmode="numeric" pattern="[0-9]*" ${i === 0 ? 'autocomplete="one-time-code"' : 'autocomplete="off"'} aria-label="Digit ${i + 1}">`).join('')}
+      </div>
+      <p class="code-status" aria-live="polite">Demo: any 6 digits work.</p>
+      <button class="btn btn-ghost btn-block" id="resend" data-act="resend">Send a new code</button>
+      <p class="auth-switch"><a href="${p.mode === 'signup' ? '#/signup' : '#/signin'}">Use a different email</a></p>`),
+  };
+}
+
+function codeEntered() {
+  const box = $('.code'); const status = $('.code-status');
+  box.classList.add('checking'); status.textContent = 'Checking…';
+  $$('.code-box').forEach((b) => b.blur());
+  setTimeout(() => {
+    if (pending()?.mode === 'signup') { location.hash = '#/setup'; return; }
+    signIn(); location.hash = '#/';
+    highFive(`Welcome back, ${firstName()}!`);
+  }, 700);
+}
+
+function setupScreen() {
+  const p = pending() || {};
+  return {
+    auth: true,
+    body: authPage('#/signup', `
+      <p class="eyebrow">Join AXEN · last step</p>
+      <h1 class="auth-title">About you</h1>
+      <p class="hint">Your circle will see this. You can change it any time.</p>
+      <form class="form" data-form="setup">
+        <label class="photo-pick">
+          <input type="file" name="photo" accept="image/*">
+          <span class="photo-ph">${icon('camera')}</span>
+          <span class="photo-label">Add a photo</span>
+        </label>
+        <label class="field"><span>Your name</span><input name="name" autocomplete="name" required value="${esc(p.name || '')}"></label>
+        <label class="field"><span>City</span><input name="city" autocomplete="address-level2" placeholder="Fort Lauderdale, FL"></label>
+        <label class="field"><span>Circle code (optional)</span><input name="circle" autocapitalize="characters" placeholder="e.g. CIRCLE-3"></label>
+        <p class="hint">Your Facilitator gives you this. No code? Leave it blank and we’ll help you find a circle near you.</p>
+        <button class="btn btn-primary btn-block" type="submit">Start climbing</button>
+        <p class="code-status">Demo: next you’ll see Maya’s sample account.</p>
+      </form>`),
   };
 }
 
 function route() {
   const parts = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
   const [a, b, c] = parts;
+  if (a === 'welcome') return welcomeScreen();
+  if (a === 'signin') return signinScreen();
+  if (a === 'signup') return signupScreen();
+  if (a === 'code') return codeScreen();
+  if (a === 'setup') return setupScreen();
   if (!a) return homeScreen();
   if (a === 'goals') return goalsScreen();
   if (a === 'goal' && b === 'dream') return dreamScreen();
@@ -534,9 +688,14 @@ function route() {
 const TABS = [['home', '#/', 'Home'], ['goals', '#/goals', 'Goals'], ['life', '#/life', 'Life List'], ['profile', '#/profile', 'Profile']];
 
 function render({ keepScroll = false } = {}) {
+  // Not signed in? Start at the welcome screen. Signed in? Skip the sign-in screens.
+  const go = authRedirect(location.hash.replace(/^#\/?/, '').split('/')[0] || '');
+  if (go !== null) history.replaceState(null, '', `#/${go}`);
   const scr = route();
   const y = window.scrollY;
   document.body.dataset.screen = (location.hash.replace(/^#\/?/, '').split('/')[0] || 'home');
+  document.body.classList.toggle('is-auth', !!scr.auth);
+  document.body.classList.toggle('is-welcome', !!scr.welcome);
   $('#top').classList.toggle('no-back', !scr.back);
   $('#top').innerHTML = `
     <div class="top-inner">
@@ -548,12 +707,13 @@ function render({ keepScroll = false } = {}) {
         : '<span class="top-btn"></span>'}
     </div>
     ${scr.sub ? `<p class="top-sub">${esc(scr.sub)}</p>` : ''}`;
-  $('#view').innerHTML = `<div class="screen">${scr.body}</div>`;
-  $('#tabs').innerHTML = TABS.map(([k, href, label]) => `
+  $('#view').innerHTML = scr.auth ? scr.body : `<div class="screen ${scr.wide ? 'is-wide' : ''}">${scr.body}</div>`;
+  $('#tabs').innerHTML = '<a class="rail-logo" href="#/" aria-label="AXEN home"><span class="wordmark"></span></a>' + TABS.map(([k, href, label]) => `
     <a href="${href}" class="${scr.tab === k ? 'active' : ''}" ${scr.tab === k ? 'aria-current="page"' : ''}>
       ${icon({ home: 'home', goals: 'goals', life: 'list', profile: 'user' }[k])}<span>${label}</span>
     </a>`).join('');
   window.scrollTo(0, keepScroll ? y : 0);
+  if (scr.after) scr.after();
 }
 
 // ---- Sheets, toasts and the high five ---------------------------------------
@@ -776,15 +936,32 @@ const ACTIONS = {
     highFive(`Level ${level().roman}!`);
   },
 
+  resend(btn) { toast('New code sent. Check your email.'); resendTimer(btn); },
+
+  'sign-out'() {
+    if (!confirm('Sign out? You’ll see the welcome screen. (Your demo data stays.)')) return;
+    signOut(); closeSheet(); location.hash = '#/welcome';
+  },
+
+  async install() {
+    const ok = await promptInstall();
+    closeSheet(); render({ keepScroll: true });
+    if (ok) toast('Installed. Find AXEN on your home screen.');
+  },
+
   versions() {
+    const how = isStandalone() ? '' : canInstall() ? installBtn('btn-primary')
+      : `<p class="hint">${isIOS() ? 'To install: tap <b>Share</b>, then <b>Add to Home Screen</b>.' : 'To install: open the browser menu, then <b>Install app</b> or <b>Add to Home screen</b>.'}</p>`;
     sheet(`
       <div class="form">
         <p class="eyebrow">AXEN prototype</p>
         <h2 class="sheet-title">You’re looking at ${VERSION.toUpperCase()} · ${VERSIONS[VERSION]}</h2>
-        <p class="hint">Same app, three styles. Switch to compare. Sample data only: nothing you type leaves this phone.</p>
+        <p class="hint">Four designs, one sample member. Switch to compare. Nothing you type leaves this device.</p>
         <div class="vpick">${Object.entries(VERSIONS).map(([v, name]) => `
           <a class="vopt v-${v} ${v === VERSION ? 'is-current' : ''}" href="/${v}/${location.hash}"><b>${v.toUpperCase()}</b><span>${name}</span></a>`).join('')}
         </div>
+        ${how}
+        <button class="btn btn-ghost btn-block" data-act="sign-out">Sign out (see the sign-in screens)</button>
         <button class="btn btn-ghost btn-block" data-act="reset">Reset this demo</button>
         <a class="btn btn-ghost btn-block" href="/">All versions</a>
       </div>`);
@@ -811,6 +988,13 @@ document.addEventListener('submit', (e) => {
   if (!form) return;
   e.preventDefault();
   const fd = new FormData(form); const v = (k) => String(fd.get(k) ?? '').trim();
+  if (form.dataset.form === 'signin') { setPending({ mode: 'signin', email: v('email') }); location.hash = '#/code'; }
+  if (form.dataset.form === 'signup') { setPending({ mode: 'signup', name: v('name'), email: v('email') }); location.hash = '#/code'; }
+  if (form.dataset.form === 'setup') {
+    signIn(); location.hash = '#/';
+    highFive(`Welcome, ${v('name').split(/\s+/)[0] || 'friend'}!`);
+    setTimeout(() => toast('Demo: this is Maya’s sample account.'), 1700);
+  }
   if (form.dataset.form === 'profile') {
     Object.assign(S.member, { name: v('name') || S.member.name, city: v('city'), bio: v('bio'), why: v('why'), how: v('how'), what: v('what'), type: v('type'), typeName: v('typeName') });
     S.dream.text = v('dream') || S.dream.text;
@@ -853,6 +1037,7 @@ function boot() {
   tag.setAttribute('aria-label', `Version ${VERSION.toUpperCase()}, ${VERSIONS[VERSION]}. Switch version`);
   save();
   render();
+  onInstallChange(() => { if (document.body.classList.contains('is-welcome')) render({ keepScroll: true }); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 boot();

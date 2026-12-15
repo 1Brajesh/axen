@@ -4,9 +4,11 @@
 - **The handbook is the authority.** When `AXEN_Member_Handbook.pdf` (the user's Downloads folder) and the 2019 app mockups disagree, follow the handbook. For example, it's "Life List", not "Bucket List".
 - **Purpose:** a dummy PWA for getting feedback before a functional build.
 - **Testers:** Facilitators. Feedback is gathered by talking, so there's no feedback form in the app.
-- **Three versions, style only.** Same screens, same data. More versions, possibly with different layouts, may come later.
+- **Three versions, style only** (A, B, C). Same screens, same data. D was added later as a fresh design.
 - **Focus:** goal tracking and the user profile. Not built yet: meeting mode, the people search ("Swarm"), worksheets beyond WOOP + SMART, the glossary.
 - **Hosting:** Cloudflare, at axen.brajesh.com.
+- **Responsive** (2026-12-15): every version works on phones, tablets and computers, and installs as an app on Android (and iPhone, and desktop Chrome/Edge).
+- **Sign in by email code** (2026-12-15): the screens are shown, but nothing is sent yet. Testers see the welcome screen the first time they open each version. Sign-up asks for name and email, then the code, then photo, city and an optional **circle code from their Facilitator** ("no code? we'll help you find a circle"). Claude picked these defaults; the user didn't specify how members join, so check with Facilitators.
 - **Version D · Zen** (2026-12-15) is Claude's own design. The user asked for an app that captures the creators' vision and is elegant, beautiful and inspirational, so D is free to change the screens and not only the style.
 
 ## How it works
@@ -21,6 +23,23 @@
 - Saved demo state has a `STATE_VERSION` in `data.js`. Bump it when the saved shape changes, so older saved demos restart from the sample.
 - Each version installs as its own app ("AXEN A/B/C"): the manifest's scope is `/a/` and so on. There is one service worker at `/sw.js`.
 - Brand: red `#DD0419`. Headings use Barlow Condensed 800 and body text uses Montserrat, matching the handbook. The wordmark is `shared/img/wordmark.png`, cropped from the Drive logo files and used as a CSS mask, so any color works. The "A" mark is an SVG traced from the logo.
+
+## Welcome, sign up and sign in
+- Routes `#/welcome`, `#/signin`, `#/signup`, `#/code`, `#/setup`, in both apps. If you're not signed in, any other route goes to `#/welcome`. If you are, the sign-in routes go to Today/Home. The guard is `authRedirect()` in `core.js`.
+- "Signed in" is a flag in `localStorage` (`axen-auth-<v>`), one per version, so it's separate from the demo data and a reset keeps you signed in. The sign-in in progress (mode, email, name) is in `sessionStorage` (`axen-pending-<v>`).
+- The code screen has six boxes. Typing moves along, backspace goes back, and pasting or the phone's autofill (`autocomplete="one-time-code"`) fills all six. **Any 6 digits work.** "Send a new code" unlocks after 30 seconds.
+- After sign-up, the app shows Maya's sample account (a toast says so). A chosen photo previews on the device only.
+- **Sign out** is at the bottom of the profile page and in the version sheet.
+
+## Tablets and computers
+- At 768px and wider, the bottom tabs become a rail down the left side (with labels and the wordmark at 1200px+ in A/B/C; a floating vertical pill in D). Busy screens (Home/Today, Goals/Path, Yearly, Life List, Profile/Me, Level) split into two columns, and pop-up sheets become centered dialogs.
+- The two columns are marked up as `.cols > .col` on every screen; on a phone they use `display: contents`, so the order is exactly the phone order.
+- D's Today mountain is redrawn as a wider panorama (`mountain({ wide: true })`) when the screen is wide, and re-rendered when the window crosses 768px.
+
+## Installing (PWA)
+- Each version has its own manifest (scope `/a/` and so on), icons including a maskable one, `orientation: any` (it was portrait-only, which blocked tablets in landscape), and **screenshots** (`<v>/screens/`, made by `npm run store-shots`) so Android shows a richer install sheet.
+- On Android and desktop Chrome, the app catches `beforeinstallprompt` and shows an **Install the app** button on the welcome screen and in the version sheet. iPhone has no such prompt, so the sheet explains Share → Add to Home Screen.
+- Checked with Chrome's own installability check (`Page.getInstallabilityErrors`): no errors for any version. It still needs a real Android phone for a final check.
 
 ## Version D · Zen
 - The idea: AXEN = Action + the Zen of that action. Calm warm paper (`#f6f2ea`), ink, and the brand red used only like a seal, for moments that matter. Instrument Serif (italic) for intentions and quotes, with the brand's Barlow Condensed and Montserrat.
@@ -41,3 +60,4 @@
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.
+- 2026-12-15: all versions are responsive (tablet/desktop rail and two columns), installable on Android with install screenshots and an Install button, and have welcome, sign-up and sign-in (email code) screens.

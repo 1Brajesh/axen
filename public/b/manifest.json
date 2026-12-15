@@ -3,12 +3,21 @@
   "name": "AXEN B · Handbook",
   "short_name": "AXEN B",
   "description": "AXEN prototype, version B (Handbook). Sample data only.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/b/",
   "scope": "/b/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "icons": [
     {
       "src": "/b/icons/icon-192.png",
@@ -27,6 +36,36 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/b/screens/phone-today.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Today: this week’s AXEN Item, your daily habit and your goals"
+    },
+    {
+      "src": "/b/screens/phone-goals.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Goals, from your Dream down to your daily habit"
+    },
+    {
+      "src": "/b/screens/phone-profile.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Your profile, Levels and circle"
+    },
+    {
+      "src": "/b/screens/wide-today.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "AXEN on a tablet or computer"
     }
   ]
 }
