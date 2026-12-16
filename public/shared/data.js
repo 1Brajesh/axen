@@ -130,28 +130,61 @@ export const CIRCLE = [
     bio: 'Accountant by day. Community theater by night.' },
 ];
 
-// Others at the club meeting.
+// Club founders (each club's Facilitator).
 export const CLUB = [
   { id: 'barry', name: 'Barry Fisher', dream: 'Buy a house in Ibiza.' },
   { id: 'cameron', name: 'Cameron Watts', dream: 'Read “War and Peace.”' },
+  { id: 'priya', name: 'Priya Shah', initials: true, dream: 'Fund my documentary.' },
 ];
-export const ATTENDING = 14;
 
-// ---- Circles -----------------------------------------------------------------
-// In-person circles meet in a city. Virtual circles meet on video, and anyone can join
-// any of them, wherever they live. Virtual times are set in the Facilitator's time zone
-// (tz, wd = weekday 0–6 from Sunday, h, m) and shown in each person's own time zone.
-// Places and circles are made up.
-export const CIRCLES = [
-  { id: 'c3', name: 'Circle 3', kind: 'person', city: 'Fort Lauderdale, FL', place: 'Riverside Library, community room', day: 'Tuesdays', time: '7:00 PM', facilitator: 'barry', size: 5, spots: 1 },
-  { id: 'c8', name: 'Circle 8', kind: 'person', city: 'Fort Lauderdale, FL', place: 'Flagler Village co-working loft', day: 'Thursdays', time: '7:30 PM', facilitator: 'cameron', size: 3, spots: 2 },
-  { id: 'c7', name: 'Circle 7', kind: 'person', city: 'Miami, FL', place: 'Little Havana community center', day: 'Wednesdays', time: '6:30 PM', facilitator: 'barry', size: 4, spots: 1 },
-  { id: 'v12', name: 'Virtual Circle 12', kind: 'virtual', tz: 'America/New_York', wd: 2, h: 19, m: 0, facilitator: 'barry', size: 5, spots: 1 },
-  { id: 'v4', name: 'Virtual Circle 4', kind: 'virtual', tz: 'America/Los_Angeles', wd: 6, h: 9, m: 0, facilitator: 'cameron', size: 3, spots: 2 },
-  { id: 'v9', name: 'Virtual Circle 9', kind: 'virtual', tz: 'America/Chicago', wd: 1, h: 18, m: 30, facilitator: 'cameron', size: 4, spots: 1 },
+// Everyone else in Maya's club (AXEN Fort Lauderdale). Circles are made from whoever
+// comes each week, so these people share circles with Maya some weeks and not others.
+// Made up; no photos, so they show initials.
+export const MEMBERS = [
+  { id: 'barry', name: 'Barry Fisher', city: 'Fort Lauderdale, FL', vcity: 'Atlanta, GA', level: 5, dream: 'Buy a house in Ibiza.', item: 'Draft the spring kickoff talk.', last: 'done',
+    bio: 'Founded AXEN Fort Lauderdale. Ask him about the burrito rule.' },
+  ...[
+    ['nina', 'Nina Alvarez', 3, 'Run the Boston Marathon.', 'Run 30 miles this week.', 'done'],
+    ['raj', 'Raj Mehta', 2, 'Launch my budgeting app.', 'Ship the sign-up screen.', 'flearn'],
+    ['rosa', 'Rosa Diaz', 4, 'Open a dance studio.', 'Tour two studio spaces.', 'done'],
+    ['ben', 'Ben Carter', 1, 'Learn to sail.', 'Book a beginner sailing class.', 'foid'],
+    ['aisha', 'Aisha Grant', 2, 'Publish a poetry book.', 'Submit three poems to journals.', 'done'],
+    ['luis', 'Luis Ortega', 3, 'Become a firefighter.', 'Pass the practice fitness test.', 'flearn'],
+    ['tasha', 'Tasha Reid', 2, 'Pay off my student loans.', 'Ask for a raise.', 'done'],
+    ['omar', 'Omar Haddad', 1, 'Speak Spanish fluently.', 'Do 5 days of Spanish lessons.', 'done'],
+    ['bea', 'Bea Lindqvist', 2, 'Walk the Camino de Santiago.', 'Break in my hiking boots.', 'done'],
+    ['greg', 'Greg Shaw', 1, 'Build my own canoe.', 'Buy the plans.', ''],
+    ['kofi', 'Kofi Mensah', 3, 'Record an album.', 'Finish the demo of track two.', 'flearn'],
+    ['hana', 'Hana Mori', 1, 'Start a pottery business.', '', '', true],
+  ].map(([id, name, level, dream, item, last, fresh]) => ({ id, name, initials: true, city: 'Fort Lauderdale, FL', vcity: 'Virtual', level, dream, item, last, fresh: !!fresh })),
 ];
-// Maya's circle: in person by default. The version sheet can switch the demo to virtual.
-export const MY_CIRCLE = { person: 'c3', virtual: 'v12' };
+// Circles at the last meeting (Maya's is CIRCLE above). Bea, Greg and Kofi missed it; Hana is new.
+export const LAST_CIRCLES = [['maya', 'peter', 'marian', 'caleb', 'walter'], ['barry', 'nina', 'raj', 'rosa'], ['ben', 'aisha', 'luis', 'tasha', 'omar']];
+// How often each person has served each role: [Time Keeper, Scribe, Accountability Caller].
+// The app suggests whoever has served a role least.
+export const ROLE_COUNTS = {
+  peter: [2, 4, 0], marian: [2, 3, 3], caleb: [1, 2, 2], walter: [0, 1, 1], barry: [9, 8, 9],
+  nina: [3, 2, 4], raj: [1, 0, 2], rosa: [5, 4, 4], ben: [0, 0, 1], aisha: [2, 1, 0], luis: [1, 3, 2],
+  tasha: [2, 2, 1], omar: [0, 1, 0], bea: [2, 3, 2], greg: [0, 0, 0], kofi: [2, 1, 3],
+};
+
+// ---- Clubs --------------------------------------------------------------------
+// You join a club. It meets every week; the founder is its Facilitator and runs the
+// meeting, and circles of 4–5 are made on the night from whoever comes (the handbook).
+// In-person clubs meet in a city. Virtual clubs meet on video (circles are breakout
+// rooms), and anyone can join any of them. Virtual times are set in the Facilitator's
+// time zone (tz, wd = weekday 0–6 from Sunday, h, m) and shown in each person's own.
+// Places and clubs are made up.
+export const CLUBS = [
+  { id: 'c3', name: 'AXEN Fort Lauderdale', kind: 'person', city: 'Fort Lauderdale, FL', place: 'Riverside Library, community room', day: 'Tuesdays', time: '7:00 PM', facilitator: 'barry', members: 18 },
+  { id: 'c8', name: 'AXEN Fort Lauderdale North', kind: 'person', city: 'Fort Lauderdale, FL', place: 'Flagler Village co-working loft', day: 'Thursdays', time: '7:30 PM', facilitator: 'cameron', members: 9 },
+  { id: 'c7', name: 'AXEN Miami', kind: 'person', city: 'Miami, FL', place: 'Little Havana community center', day: 'Wednesdays', time: '6:30 PM', facilitator: 'priya', members: 14 },
+  { id: 'v12', name: 'AXEN Virtual · Tuesday Evenings', kind: 'virtual', tz: 'America/New_York', wd: 2, h: 19, m: 0, facilitator: 'barry', members: 18 },
+  { id: 'v4', name: 'AXEN Virtual · Saturday Mornings', kind: 'virtual', tz: 'America/Los_Angeles', wd: 6, h: 9, m: 0, facilitator: 'cameron', members: 11 },
+  { id: 'v9', name: 'AXEN Virtual · Monday Evenings', kind: 'virtual', tz: 'America/Chicago', wd: 1, h: 18, m: 30, facilitator: 'priya', members: 8 },
+];
+// Maya's club: in person by default. The version sheet can switch the demo to virtual.
+export const MY_CLUB = { person: 'c3', virtual: 'v12' };
 
 // ---- The sample member ------------------------------------------------------
 
@@ -256,7 +289,7 @@ const MILESTONES_DONE = ['1-0', '1-1', '1-2', '1-3', '1-4', '2-0', '2-1'];
 
 // Local calendar day as YYYY-MM-DD (toISOString would shift evening times to the next UTC day).
 // Bump when the saved shape changes: older saved demos then restart from the sample.
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -282,7 +315,7 @@ export function seed(now = new Date()) {
       what: 'A bakery-café that doubles as a neighborhood gathering place.',
       type: 'ENFP',
       typeName: 'Campaigner',
-      circle: 'Circle 3',
+      circle: 'AXEN Fort Lauderdale',
       meetingsAttended: 18,
       roles: { 'Time Keeper': 3, 'Scribe': 2, 'Accountability Caller': 1 },
       nextRole: 'Scribe',
@@ -366,17 +399,23 @@ export function seedLead(now = new Date()) {
   const ago = (n) => { const d = new Date(now); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   return {
     requests: [
-      { rid: 'sam', name: 'Sam Rivera', city: 'Miami, FL', vcity: 'Atlanta, GA', dream: 'Open a food truck.', asked: ago(2), note: 'Met Peter at a pickup game. He said you’re the best circle in town.' },
+      { rid: 'sam', name: 'Sam Rivera', city: 'Miami, FL', vcity: 'Atlanta, GA', dream: 'Open a food truck.', asked: ago(2), note: 'Met Peter at a pickup game. He said you’re the best club in town.' },
       { rid: 'jo', name: 'Jo Park', city: 'Fort Lauderdale, FL', vcity: 'Seattle, WA', dream: 'Write and publish a children’s book.', asked: ago(0), note: '' },
     ],
     approved: [],
     // Last six meetings, oldest first: 1 = there, 0 = missed.
-    attendance: { maya: [1, 1, 1, 1, 1, 1], peter: [1, 1, 1, 1, 1, 1], marian: [1, 0, 1, 1, 1, 1], caleb: [1, 1, 1, 1, 1, 1], walter: [1, 1, 1, 1, 0, 0] },
-    roles: { 'Time Keeper': 'caleb', Scribe: 'maya', 'Accountability Caller': 'marian' },
+    attendance: {
+      maya: [1, 1, 1, 1, 1, 1], peter: [1, 1, 1, 1, 1, 1], marian: [1, 0, 1, 1, 1, 1], caleb: [1, 1, 1, 1, 1, 1], walter: [1, 1, 0, 1, 1, 1],
+      barry: [1, 1, 1, 1, 1, 1], nina: [1, 1, 1, 0, 1, 1], raj: [0, 1, 1, 1, 1, 1], rosa: [1, 1, 1, 1, 1, 1], ben: [1, 0, 1, 0, 1, 1],
+      aisha: [1, 1, 1, 1, 1, 1], luis: [1, 1, 0, 1, 1, 1], tasha: [1, 1, 1, 1, 1, 1], omar: [1, 1, 1, 1, 1, 1], bea: [1, 1, 1, 1, 1, 0],
+      greg: [1, 0, 1, 1, 0, 0], kofi: [0, 1, 1, 1, 1, 0], hana: [],
+    },
+    // Co-Facilitators the founder has added, and who's asked to step in for a night.
+    cofacs: [], stepIn: null,
     gates: [{ id: 'caleb', level: 2 }], // finished a Level gate, waiting for sign-off
     signed: [],
     nudged: [],
-    code: { person: 'CIRCLE-3', virtual: 'VC12-RISE' },
+    code: { person: 'FTL-AXEN', virtual: 'VIRTUAL-TUE' },
     venue: '', link: 'meet.example.com/axen-vc12',
     meetings: [],
   };
@@ -393,8 +432,17 @@ export function seedRsvp(week) {
       caleb: { a: 'yes' },
       marian: { a: 'no', why: 'Work trip to Orlando.', out: 'done', next: 'Buy a dive log and plan my first two dives.' },
       walter: { a: null },
+      barry: { a: 'yes' }, nina: { a: 'yes' }, raj: { a: 'yes' }, rosa: { a: 'yes' }, ben: { a: 'yes' }, aisha: { a: 'yes' },
+      luis: { a: 'yes' }, omar: { a: 'yes' }, bea: { a: 'yes' }, kofi: { a: 'yes' }, hana: { a: 'yes' },
+      tasha: { a: 'no', why: 'My son is sick.' },
+      greg: { a: null },
     },
   };
+}
+// Tonight's circles. Until the Facilitator confirms them, the app keeps proposing
+// circles from whoever is coming. extra: people who turned up without saying.
+export function seedNight(week) {
+  return { week, confirmed: false, circles: null, roles: null, extra: [], opening: [], goalcall: [], done: false };
 }
 // The Scribe sheet for one meeting. Peter's row is filled in as an example.
 export function seedScribe(week) {
@@ -433,13 +481,13 @@ export function seedSocial(now = Date.now()) {
     skills: ['Baking', 'Food permits', 'Farmers markets', 'Instagram'],
     asks: [
       { aid: 'mine', mine: true, at: h(30), tag: 'Food', text: 'Has anyone rented a commercial kitchen? What should I watch out for in the contract?',
-        offers: [{ name: 'Dana Brooks', where: 'Circle 8 · Fort Lauderdale', text: 'I rent a shared kitchen in Wilton Manors. Happy to walk you through my contract.' }], accepted: [] },
-      { aid: 'a1', name: 'Ana Ruiz', where: 'Circle 8 · Fort Lauderdale', at: h(5), tag: 'Food', skills: ['Food permits', 'Farmers markets'], text: 'Starting a tamale side business. Who knows how Florida’s cottage food and market permits work?', offers: 1 },
-      { aid: 'a2', name: 'Priya Shah', where: 'Circle 7 · Miami', at: h(14), tag: 'Money', skills: ['Crowdfunding'], text: 'Looking for someone who has run a Kickstarter. Would you do a 20-minute call?', offers: 2 },
-      { aid: 'a3', name: 'Marcus Lee', where: 'Virtual Circle 4 · Denver, CO', at: h(28), tag: 'Careers', skills: ['Resumes', 'Nursing'], text: 'Switching into nursing. Could someone look over my resume?', offers: 0 },
-      { aid: 'a4', name: 'Tom Becker', where: 'Virtual Circle 9 · Omaha, NE', at: h(52), tag: 'Creative', skills: ['Instagram', 'Photography'], text: 'My pottery shop’s Instagram gets no reach. Anyone good with social media?', offers: 1 },
-      { aid: 'a6', name: 'Dev Patel', where: 'Circle 8 · Fort Lauderdale', at: h(9), tag: 'Health', skills: ['Running'], text: 'Training for my first half marathon. Anyone want to do Saturday morning runs on the beach?', offers: 0 },
-      { aid: 'a5', name: 'Leah Kim', where: 'Circle 3 alumni · Fort Lauderdale', at: h(75), tag: 'Languages', skills: ['Spanish'], text: 'Anyone want to practice Spanish together once a week? I’m a beginner.', offers: 3 },
+        offers: [{ name: 'Dana Brooks', where: 'AXEN Fort Lauderdale North', text: 'I rent a shared kitchen in Wilton Manors. Happy to walk you through my contract.' }], accepted: [] },
+      { aid: 'a1', name: 'Ana Ruiz', where: 'AXEN Fort Lauderdale North', at: h(5), tag: 'Food', skills: ['Food permits', 'Farmers markets'], text: 'Starting a tamale side business. Who knows how Florida’s cottage food and market permits work?', offers: 1 },
+      { aid: 'a2', name: 'Priya Shah', where: 'AXEN Miami', at: h(14), tag: 'Money', skills: ['Crowdfunding'], text: 'Looking for someone who has run a Kickstarter. Would you do a 20-minute call?', offers: 2 },
+      { aid: 'a3', name: 'Marcus Lee', where: 'AXEN Virtual · Denver, CO', at: h(28), tag: 'Careers', skills: ['Resumes', 'Nursing'], text: 'Switching into nursing. Could someone look over my resume?', offers: 0 },
+      { aid: 'a4', name: 'Tom Becker', where: 'AXEN Virtual · Omaha, NE', at: h(52), tag: 'Creative', skills: ['Instagram', 'Photography'], text: 'My pottery shop’s Instagram gets no reach. Anyone good with social media?', offers: 1 },
+      { aid: 'a6', name: 'Dev Patel', where: 'AXEN Fort Lauderdale North', at: h(9), tag: 'Health', skills: ['Running'], text: 'Training for my first half marathon. Anyone want to do Saturday morning runs on the beach?', offers: 0 },
+      { aid: 'a5', name: 'Leah Kim', where: 'AXEN Fort Lauderdale · alumni', at: h(75), tag: 'Languages', skills: ['Spanish'], text: 'Anyone want to practice Spanish together once a week? I’m a beginner.', offers: 3 },
     ],
     helped: [],
   };
@@ -498,18 +546,18 @@ export function seedClub(now = Date.now()) {
   return {
     joined: false, mine: 0,
     log: [
-      { name: 'Ana Ruiz', where: 'Circle 8', n: 6, note: 'Our tamale customers chipped in!', at: h(5) },
-      { name: 'Marcus Lee', where: 'Virtual Circle 4', n: 3, note: '', at: h(20) },
-      { name: 'Priya Shah', where: 'Circle 7', n: 10, note: 'Office collection box worked.', at: h(44) },
+      { name: 'Ana Ruiz', where: 'AXEN Fort Lauderdale North', n: 6, note: 'Our tamale customers chipped in!', at: h(5) },
+      { name: 'Marcus Lee', where: 'AXEN Virtual', n: 3, note: '', at: h(20) },
+      { name: 'Priya Shah', where: 'AXEN Miami', n: 10, note: 'Office collection box worked.', at: h(44) },
     ],
     people: 186,
     wins: [
       { wid: 'w1', who: 'caleb', kind: 'level', at: h(6), text: 'Reached Level III · Leverage. Found a mentor who has driven every scenic byway in the South.', fives: 24 },
-      { wid: 'w2', name: 'Priya Shah', where: 'Circle 7 · Miami', kind: 'yearly', at: h(19), text: 'Launched my Kickstarter and hit 120% of the target. Yearly AXEN Goal: done!', fives: 61 },
-      { wid: 'w3', name: 'Leah Kim', where: 'Circle 3 · alumni', kind: 'life', at: h(30), text: 'Crossed off my Life List: ordered a whole dinner in Spanish.', fives: 37 },
-      { wid: 'w4', name: 'Tom Becker', where: 'Virtual Circle 9 · Omaha, NE', kind: 'monthly', at: h(54), text: 'Sold pottery at my first craft fair. That was my Fear month goal, a few weeks late.', fives: 29 },
-      { wid: 'w5', name: 'Ana Ruiz', where: 'Circle 8 · Fort Lauderdale', kind: 'dream', at: h(80), text: 'Got my cottage food license. The tamale business is official.', fives: 48 },
-      { wid: 'w6', name: 'Marcus Lee', where: 'Virtual Circle 4 · Denver, CO', kind: 'level', at: h(120), text: 'Reached Level IV · Identity. Took the AXEN Profile and finally understood why I procrastinate.', fives: 33 },
+      { wid: 'w2', name: 'Priya Shah', where: 'AXEN Miami', kind: 'yearly', at: h(19), text: 'Launched my Kickstarter and hit 120% of the target. Yearly AXEN Goal: done!', fives: 61 },
+      { wid: 'w3', name: 'Leah Kim', where: 'AXEN Fort Lauderdale · alumni', kind: 'life', at: h(30), text: 'Crossed off my Life List: ordered a whole dinner in Spanish.', fives: 37 },
+      { wid: 'w4', name: 'Tom Becker', where: 'AXEN Virtual · Omaha, NE', kind: 'monthly', at: h(54), text: 'Sold pottery at my first craft fair. That was my Fear month goal, a few weeks late.', fives: 29 },
+      { wid: 'w5', name: 'Ana Ruiz', where: 'AXEN Fort Lauderdale North', kind: 'dream', at: h(80), text: 'Got my cottage food license. The tamale business is official.', fives: 48 },
+      { wid: 'w6', name: 'Marcus Lee', where: 'AXEN Virtual · Denver, CO', kind: 'level', at: h(120), text: 'Reached Level IV · Identity. Took the AXEN Profile and finally understood why I procrastinate.', fives: 33 },
     ],
     fived: [],
   };

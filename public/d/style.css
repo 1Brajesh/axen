@@ -837,7 +837,7 @@ button.pick-row { width: 100%; text-align: left; }
 .rsvp-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
 .rsvp-list li { display: flex; align-items: center; gap: 10px; }
 .rsvp-list .face { width: 32px; height: 32px; }
-.rsvp-list span { flex: 1; min-width: 0; }
+.rsvp-list li > span:not(.face) { flex: 1; min-width: 0; }
 .rsvp-list b { display: block; font-size: 14px; }
 .rsvp-list small { display: block; font-size: 12px; color: var(--muted); }
 .rsvp-list em { font: 800 11px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; font-style: normal; padding: 4px 7px 3px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px currentColor; color: var(--muted); }
@@ -876,3 +876,38 @@ button.pick-row { width: 100%; text-align: left; }
 .scribe-done { display: flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .scribe-done .ic { width: 16px; height: 16px; color: var(--red); }
 .post-items .post-text { white-space: pre-line; font-size: 14.5px; }
+
+/* ---- Clubs: tonight's rope team, stepping in, making circles, running the night ---- */
+.face-initials { display: grid; place-items: center; }
+.rsvp-rope .face-initials, .rsvp-list .face-initials { font-size: 11px; }
+.tonight { margin-top: 14px; padding: 14px 16px 4px; border-radius: 16px; background: var(--paper); }
+.tonight .serif-s { margin-top: 6px; }
+.tonight .serif-s em { font-style: italic; color: var(--red); }
+.tonight .btn { margin-top: 12px; margin-bottom: 10px; }
+.standin-ask .row2 .btn { margin-top: 14px; }
+.ncircle { margin-bottom: 14px; }
+.ncircle.is-mine { box-shadow: var(--shadow), inset 0 0 0 2px var(--red); }
+.ncircle-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ncircle-top .caption { margin: 0; }
+.ncircle-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ncircle-people button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 5px 0; text-align: left; }
+.ncircle-people .face { width: 36px; height: 36px; }
+.ncircle-people .face-initials { font-size: 12px; }
+.ncircle-people b { display: block; font-weight: 600; font-size: 14.5px; }
+.ncircle-people b .new { font: 800 10px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--red); border: 1.5px solid var(--red); border-radius: 4px; padding: 2px 4px 1px; margin-left: 4px; }
+.ncircle-people small { display: block; font: 700 10.5px/1.3 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+.ncircle-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.ncircle-roles button { display: grid; gap: 4px; padding: 9px 6px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); text-align: center; }
+.ncircle-roles small { font: 700 9.5px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ncircle-roles b { font: 800 16px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; }
+.night-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.night-list li { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); }
+.night-list b { display: block; font-weight: 600; }
+.night-list .caption { margin-top: 4px; }
+.tick { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); color: transparent; }
+.tick .ic { width: 15px; height: 15px; }
+.night-list li.on .tick { background: var(--red); box-shadow: none; color: #fff; }
+.night-list li.on b { text-decoration: line-through; color: var(--muted); }
+button.pick-row { width: 100%; text-align: left; flex-wrap: wrap; }
+button.pick-row:disabled { opacity: .45; }
+button.pick-row .caption { flex-basis: 100%; margin: 0; font-weight: 400; }

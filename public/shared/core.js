@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, seedRsvp, seedScribe, CLUB_GOALS, MONTHS, AREAS, OUTCOMES, nextMeeting } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CLUBS, CLUB, CIRCLE, MEMBERS, LAST_CIRCLES, ROLE_COUNTS, ROLES, MY_CLUB, seedLead, seedSocial, seedChats, seedClub, seedRsvp, seedScribe, seedNight, CLUB_GOALS, MONTHS, AREAS, OUTCOMES, nextMeeting } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Garden', c: 'The Climb', d: 'Zen' };
@@ -192,10 +192,10 @@ document.addEventListener('change', (e) => {
   if (label) label.textContent = 'Change photo';
 });
 
-// ---- Circles: in person or virtual ------------------------------------------
+// ---- Clubs: in person or virtual --------------------------------------------
 
 export const isVirtual = () => S.member.circleKind === 'virtual';
-export const myCircle = () => CIRCLES.find((c) => c.id === MY_CIRCLE[isVirtual() ? 'virtual' : 'person']);
+export const myClub = () => CLUBS.find((c) => c.id === MY_CLUB[isVirtual() ? 'virtual' : 'person']);
 // Where a circle member lives: virtual circles bring people from all over.
 export const memberCity = (c) => (isVirtual() && c.vcity ? c.vcity : c.city);
 export const facilitator = (c) => CLUB.find((p) => p.id === c.facilitator);
@@ -227,9 +227,9 @@ export function circleWhen(c) {
   const d = nextVirtual(c);
   return `${fmt(d, { weekday: 'long' })}s, ${fmt(d, { hour: 'numeric', minute: '2-digit' })} ${tzAbbr(d)}`;
 }
-// Circles for the sign-up search. In person: by city. Virtual: all, soonest first.
-export function findCircles(kind, city = '') {
-  const list = CIRCLES.filter((c) => c.kind === kind);
+// Clubs for the sign-up search. In person: by city. Virtual: all, soonest first.
+export function findClubs(kind, city = '') {
+  const list = CLUBS.filter((c) => c.kind === kind);
   if (kind === 'virtual') return list.sort((a, b) => nextVirtual(a) - nextVirtual(b));
   const q = city.toLowerCase().replace(/[^a-z ]/g, ' ').trim();
   if (!q) return list;
@@ -240,26 +240,52 @@ export function findCircles(kind, city = '') {
   });
 }
 
-// ---- Facilitator tools (demo) ------------------------------------------------
-// "View as: Facilitator" makes Maya the Facilitator of her own circle.
+// ---- Facilitators, stand-ins and the club roster (demo) ----------------------
+// The club's founder is its Facilitator and usually runs every meeting. The founder can
+// add co-Facilitators (full powers), or ask anyone to step in for one night (that night's
+// tools only). The demo's "View as" switch shows all three:
+//   member      Barry is the founder and runs Tuesday.
+//   facilitator Maya co-founded the club with Barry, and she's running Tuesday.
+//   standin     Barry has asked Maya to step in this Tuesday.
 
 export const isLead = () => S.viewAs === 'facilitator';
+export const isStandin = () => S.viewAs === 'standin';
 export function lead() {
   if (!S.lead) { S.lead = seedLead(); save(); }
   return S.lead;
 }
+export function standin() {
+  if (!S.standin || S.standin.week !== isoDay(nextMeeting(today()))) { S.standin = { week: isoDay(nextMeeting(today())), accepted: false, declined: false }; save(); }
+  return S.standin;
+}
+export function standinAnswer(yes) { const X = standin(); X.accepted = yes; X.declined = !yes; save(); }
+// Can Maya run this meeting? Facilitators always; a stand-in once she's said yes, until it's over.
+export const canRun = () => isLead() || (isStandin() && standin().accepted && !night().done);
+// Who runs the next meeting.
+export function host() {
+  if (isLead()) { const L = lead(); return L.stepIn && rsvp().me === 'no' ? L.stepIn : 'maya'; }
+  return canRun() ? 'maya' : 'barry';
+}
+// The club's Facilitators: the founder, any co-founder, and anyone added as co-Facilitator.
+export function facilitators() { return ['barry', ...(isLead() ? ['maya'] : []), ...lead().cofacs]; }
+export function addCofac(id) { const L = lead(); if (!L.cofacs.includes(id)) L.cofacs.push(id); save(); }
+export function removeCofac(id) { const L = lead(); L.cofacs = L.cofacs.filter((x) => x !== id); save(); }
+export function askStepIn(id) { lead().stepIn = id; save(); }
+
 const ME = () => ({ id: 'maya', name: S.member.name, photo: S.member.photo, city: S.member.city, vcity: S.member.city, level: S.levels.current, item: S.item.text, last: (S.history[0] || {}).outcome, dream: S.dream.text, me: true });
-// Everyone in the circle: Maya, the sample circle, and anyone she has approved.
+// Everyone in the club: Maya, her last circle, the other members, and anyone approved.
 export function roster() {
   const L = lead();
   const signed = (c) => (L.signed.includes(c.id) ? c.level + 1 : c.level);
-  return [ME(), ...CIRCLE.map((c) => ({ ...c, level: signed(c) })), ...L.approved.map((r) => ({ id: r.rid, initials: true, name: r.name, city: r.city, vcity: r.vcity, level: 1, item: '', dream: r.dream, fresh: true }))];
+  return [ME(), ...CIRCLE.map((c) => ({ ...c, level: signed(c) })), ...MEMBERS.map((c) => ({ ...c, level: signed(c) })),
+    ...L.approved.map((r) => ({ id: r.rid, initials: true, name: r.name, city: r.city, vcity: r.vcity, level: 1, item: '', dream: r.dream, fresh: true }))];
 }
 export const byId = (id) => roster().find((p) => p.id === id);
 export const leadCode = () => lead().code[isVirtual() ? 'virtual' : 'person'];
 export function leadApprove(rid) {
   const L = lead(); const r = L.requests.find((x) => x.rid === rid); if (!r) return null;
   L.requests = L.requests.filter((x) => x.rid !== rid); L.approved.push(r); L.attendance[r.rid] = [];
+  rsvp().others[r.rid] = { a: null };
   save(); return r;
 }
 export function leadDecline(rid) { const L = lead(); const r = L.requests.find((x) => x.rid === rid); L.requests = L.requests.filter((x) => x.rid !== rid); save(); return r; }
@@ -268,20 +294,117 @@ export function leadNudge(id) { const L = lead(); if (!L.nudged.includes(id)) L.
 export function leadNewCode() {
   const L = lead(); const k = isVirtual() ? 'virtual' : 'person';
   const word = ['RISE', 'SUMMIT', 'TRAIL', 'RIDGE', 'CAMP', 'PEAK', 'ROPE'][Math.floor(Math.random() * 7)];
-  L.code[k] = `${isVirtual() ? 'VC12' : 'C3'}-${word}${Math.floor(10 + Math.random() * 90)}`;
+  L.code[k] = `${isVirtual() ? 'VIRTUAL' : 'FTL'}-${word}${Math.floor(10 + Math.random() * 90)}`;
   save(); return L.code[k];
 }
 // Who needs a check-in: missed the last two meetings.
 export const needsCheckIn = () => roster().filter((p) => { const a = lead().attendance[p.id] || []; return a.length >= 2 && !a[a.length - 1] && !a[a.length - 2]; });
-export const roleOf = (id) => Object.entries(lead().roles).filter(([, who]) => who === id).map(([r]) => r);
 
-// Meeting mode: one person at a time. Lives in memory until it's saved.
-export let MTG = null;
+// ---- Tonight's circles -------------------------------------------------------
+// Circles change from week to week. Until the Facilitator confirms them, the app keeps a
+// proposal up to date from whoever is coming:
+//   - start from last meeting's circles, keeping whoever is coming again;
+//   - enough circles for 4–5 people each;
+//   - add new and returning people to the smallest circles, one newcomer per circle where possible.
+// Roles go to whoever in the circle has served that role least (newcomers watch first).
+
+export function night() {
+  const week = isoDay(nextMeeting(today()));
+  if (!S.night || S.night.week !== week) { S.night = seedNight(week); save(); }
+  return S.night;
+}
+// Who's in tonight: everyone who said yes, anyone added at the door, and whoever runs it.
+export function comingIds() {
+  const X = night(); const h = host();
+  const ids = roster().filter((p) => rsvpOf(p.id).a === 'yes' || X.extra.includes(p.id) || (p.id === h && rsvpOf(p.id).a !== 'no')).map((p) => p.id);
+  return ids;
+}
+export function proposeCircles(ids) {
+  const n = ids.length; if (!n) return [];
+  const k = Math.max(1, Math.ceil(n / 5)); const max = Math.ceil(n / k);
+  const fresh = (id) => !!byId(id)?.fresh;
+  let groups = LAST_CIRCLES.map((g) => g.filter((id) => ids.includes(id))).filter((g) => g.length).sort((a, b) => b.length - a.length);
+  const loose = groups.slice(k).flat();
+  groups = groups.slice(0, k);
+  while (groups.length < k) groups.push([]);
+  groups.forEach((g) => { while (g.length > max) loose.push(g.pop()); });
+  const placed = new Set(groups.flat());
+  ids.filter((id) => !placed.has(id) && !loose.includes(id)).forEach((id) => loose.push(id));
+  // Newcomers first, so each lands in a different circle.
+  loose.sort((a, b) => fresh(b) - fresh(a)).forEach((id) => {
+    const open = groups.filter((g) => g.length < max);
+    open.sort((a, b) => a.length - b.length || (fresh(id) ? a.filter(fresh).length - b.filter(fresh).length : 0));
+    (open[0] || groups[0]).push(id);
+  });
+  return groups;
+}
+function roleCount(id, r) {
+  const i = ROLES.indexOf(r);
+  if (id === 'maya') return S.member.roles[r] || 0;
+  return (ROLE_COUNTS[id] || [0, 0, 0])[i];
+}
+export function suggestRoles(g) {
+  const roles = {}; const used = new Set();
+  ROLES.forEach((r) => {
+    const pick = g.filter((id) => !used.has(id) && !byId(id)?.fresh).sort((a, b) => roleCount(a, r) - roleCount(b, r))[0]
+      || g.find((id) => !used.has(id));
+    if (pick) { roles[r] = pick; used.add(pick); }
+  });
+  return roles;
+}
+export function nightCircles() {
+  const X = night();
+  if (X.confirmed) return X.circles.map((g, i) => ({ i, people: g, roles: X.roles[i] }));
+  return proposeCircles(comingIds()).map((g, i) => ({ i, people: g, roles: suggestRoles(g) }));
+}
+export const myNight = () => (night().confirmed ? nightCircles().find((c) => c.people.includes('maya')) : null);
+// Maya's role tonight, once circles are set.
+export function roleOf(id) {
+  const c = night().confirmed && nightCircles().find((x) => Object.values(x.roles).includes(id));
+  return c ? Object.entries(c.roles).filter(([, who]) => who === id).map(([r]) => r) : [];
+}
+export const myRole = () => roleOf('maya')[0] || '';
+export function confirmCircles() { const X = night(); const cs = nightCircles(); X.circles = cs.map((c) => c.people); X.roles = cs.map((c) => c.roles); X.confirmed = true; save(); }
+export function remakeCircles() { const X = night(); X.confirmed = false; X.circles = null; X.roles = null; save(); }
+// Editing confirms what's there first, so a change sticks.
+function editable() { if (!night().confirmed) confirmCircles(); return night(); }
+export function moveTo(id, to) {
+  const X = editable();
+  X.circles.forEach((g, i) => { if (g.includes(id)) { X.circles[i] = g.filter((x) => x !== id); Object.keys(X.roles[i]).forEach((r) => { if (X.roles[i][r] === id) delete X.roles[i][r]; }); } });
+  if (to === X.circles.length) { X.circles.push([]); X.roles.push({}); }
+  X.circles[to].push(id);
+  const keep = X.circles.map((g, i) => [g, X.roles[i]]).filter(([g]) => g.length);
+  X.circles = keep.map(([g]) => g); X.roles = keep.map(([, r]) => r);
+  save();
+}
+export function setRole(i, role, id) {
+  const X = editable(); const R = X.roles[i];
+  Object.keys(R).forEach((r) => { if (R[r] === id) delete R[r]; });
+  R[role] = id; save();
+}
+// Someone turned up without saying: add them to the smallest circle.
+export function addWalkIn(id) {
+  const X = night(); if (!X.extra.includes(id)) X.extra.push(id);
+  if (X.confirmed) { const sizes = X.circles.map((g) => g.length); X.circles[sizes.indexOf(Math.min(...sizes))].push(id); }
+  save();
+}
+export function nightCheck(list, k) { const X = night(); X[list] = X[list].includes(k) ? X[list].filter((x) => x !== k) : [...X[list], k]; save(); }
+// The end of the night: attendance for everyone in the club, and a line in the meeting log.
+export function nightEnd() {
+  const X = night(); const L = lead(); const here = new Set(nightCircles().flatMap((c) => c.people));
+  roster().forEach((p) => { (L.attendance[p.id] ||= []).push(here.has(p.id) ? 1 : 0); L.attendance[p.id] = L.attendance[p.id].slice(-6); });
+  L.meetings.unshift({ date: isoDay(today()), here: here.size, of: roster().length, circles: nightCircles().length });
+  X.done = true; save();
+  return { here: here.size, circles: nightCircles().length };
+}
+
+// Circle sharing, on any phone in the circle: one person at a time. Lives in memory until saved.
 // Who said they can't come starts as Away, and an Item they sent ahead is filled in.
 // Each turn is 8–12 minutes (the handbook): about an hour of sharing split across the circle.
+export let MTG = null;
 export function mtgStart() {
-  const people = roster(); const ids = people.map((p) => p.id);
-  MTG = { i: 0, people: ids, here: Object.fromEntries(ids.map((id) => [id, rsvpOf(id).a !== 'no'])), out: {}, next: {}, ahead: {}, started: Date.now(),
+  const c = myNight(); const ids = c ? [...c.people, ...aheadIn(c.people)] : ['maya', ...CIRCLE.map((p) => p.id)];
+  MTG = { i: 0, people: ids, roles: c ? c.roles : {}, here: Object.fromEntries(ids.map((id) => [id, rsvpOf(id).a !== 'no'])), out: {}, next: {}, ahead: {}, started: Date.now(),
     turn: Math.max(8, Math.min(12, Math.round(60 / ids.length))) };
   ids.forEach((id) => { const r = rsvpOf(id); if (r.a === 'no' && r.out) { MTG.out[id] = r.out; MTG.next[id] = r.next || ''; MTG.ahead[id] = true; } });
   return MTG;
@@ -292,13 +415,11 @@ export function mtgSummary() {
   return n;
 }
 export function mtgSave() {
-  const L = lead(); const n = mtgSummary();
-  MTG.people.forEach((id) => { (L.attendance[id] ||= []).push(MTG.here[id] ? 1 : 0); L.attendance[id] = L.attendance[id].slice(-6); });
+  const n = mtgSummary();
   // Maya's own outcome is recorded too, and her next step becomes this week's AXEN Item.
   if (MTG.out.maya && !S.item.outcome) S.item.outcome = MTG.out.maya;
   if (MTG.next.maya && S.item.outcome) commitNext(MTG.next.maya);
   S.member.meetingsAttended += 1;
-  L.meetings.unshift({ date: isoDay(today()), ...n, of: MTG.people.length });
   MTG = null; save();
   return n;
 }
@@ -309,8 +430,6 @@ export function commitNext(text) {
   S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
   S.item = { text, set: isoDay(today()), outcome: null, note: '' };
 }
-// Maya's role at the next meeting, if she has one (the Facilitator assigns them).
-export const myRole = () => roleOf('maya')[0] || '';
 
 // ---- Coming this week? (demo) -------------------------------------------------
 // Asked every week; nobody is assumed in or out. Starts fresh each week.
@@ -330,7 +449,12 @@ export function rsvpTally() {
   roster().forEach((p) => { const a = rsvpOf(p.id).a; t[a === 'yes' ? 'yes' : a === 'no' ? 'no' : 'open'].push(p); });
   return t;
 }
-export function rsvpYes() { const r = rsvp(); r.me = 'yes'; r.why = ''; r.coverAsked = false; save(); }
+export function rsvpYes() {
+  const r = rsvp(); r.me = 'yes'; r.why = ''; r.coverAsked = false;
+  // Back in: if circles are already set, join the smallest one.
+  const X = night(); if (X.confirmed && !X.circles.some((g) => g.includes('maya'))) addWalkIn('maya');
+  save();
+}
 export function rsvpChange() { const r = rsvp(); r.me = null; save(); }
 // Can't make it: an optional reason, last week's result and next week's step sent ahead,
 // and a request for someone to cover Maya's role. Returns the circle post's id.
@@ -341,6 +465,8 @@ export function rsvpAway({ why = '', out = '', next = '', cover = false }) {
   if (out || next) r.ahead = true;
   if (next && S.item.outcome) commitNext(next);
   const role = myRole(); r.coverAsked = r.coverAsked || !!(cover && role);
+  // Out of tonight's circle; her role waits for someone to cover it.
+  const X = night(); if (X.confirmed) X.circles = X.circles.map((g) => g.filter((id) => id !== 'maya'));
   // One post to the circle; sending the Item ahead later adds a short follow-up.
   if (!was) {
     const day = fmtDay(nextMeeting(today()));
@@ -351,13 +477,15 @@ export function rsvpAway({ why = '', out = '', next = '', cover = false }) {
   save(); return social().posts[0].pid;
 }
 const fmtDay = (d) => new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(d);
-// Demo: Peter answers the cover request and takes the role.
-export function rsvpCovered(pid, id = 'peter') {
+// Demo: someone in Maya's circle without a role answers the cover request and takes it.
+export function rsvpCovered(pid) {
   const r = rsvp(); const role = myRole(); if (!r.coverAsked || !role) return null;
-  r.cover = id; r.coverRole = role; lead().roles[role] = id;
+  const X = night(); const i = X.roles.findIndex((R) => R[role] === 'maya');
+  const id = X.circles[i].find((x) => !Object.values(X.roles[i]).includes(x)) || X.circles[i][0];
+  X.roles[i][role] = id; r.cover = id; r.coverRole = role;
   const p = social().posts.find((x) => x.pid === pid);
   if (p) p.replies.push({ who: id, at: Date.now(), text: `I’ve got ${role} 👍` });
-  save(); return role;
+  save(); return { role, who: id };
 }
 export function rsvpRemind() { rsvp().reminded = true; save(); }
 // Demo: after a reminder, the people who hadn't said answer yes.
@@ -383,12 +511,24 @@ export function calendarFile() {
 
 // ---- The Scribe sheet (demo) ---------------------------------------------------
 // The Scribe records each person's result and next AXEN Item, then posts them to the circle.
-export const isScribe = () => lead().roles.Scribe === 'maya';
+export const isScribe = () => myRole() === 'Scribe';
+// Who sent their Item ahead to this circle: away members whose last circle was mostly these people.
+export function aheadIn(people) {
+  return roster().filter((p) => {
+    const r = rsvpOf(p.id); if (r.a !== 'no' || !(r.out || r.next)) return false;
+    const last = LAST_CIRCLES.find((g) => g.includes(p.id)) || [];
+    const best = nightCircles().map((c) => c.people.filter((x) => last.includes(x)).length);
+    const mine = people.filter((x) => last.includes(x)).length;
+    return mine > 0 && mine === Math.max(...best);
+  }).map((p) => p.id);
+}
+// The people on Maya's Scribe sheet: her circle tonight, plus Items sent ahead to it.
+export const scribePeople = () => { const c = myNight(); return c ? [...c.people, ...aheadIn(c.people)] : []; };
 export function scribe() {
   const week = isoDay(nextMeeting(today()));
   if (!S.scribe || S.scribe.week !== week) { S.scribe = seedScribe(week); save(); }
   // Whoever sent their Item ahead is filled in already.
-  roster().forEach((p) => { const r = rsvpOf(p.id); if (p.id !== 'maya' && r.a === 'no' && r.out && !S.scribe.rows[p.id]) S.scribe.rows[p.id] = { out: r.out, notes: '', next: r.next || '', ahead: true }; });
+  scribePeople().forEach((id) => { const r = rsvpOf(id); if (id !== 'maya' && r.a === 'no' && !S.scribe.rows[id]) S.scribe.rows[id] = { out: r.out || '', notes: '', next: r.next || '', ahead: true }; });
   return S.scribe;
 }
 export const scribeRow = (id) => scribe().rows[id] || { out: '', notes: '', next: '' };
@@ -396,7 +536,7 @@ export function scribeSet(id, field, value) { const X = scribe(); X.rows[id] = {
 // Posts every recorded Item to the circle thread. Maya's own next step becomes her AXEN Item.
 export function scribePost() {
   const X = scribe(); const lines = [];
-  roster().forEach((p) => {
+  scribePeople().map(byId).forEach((p) => {
     const r = X.rows[p.id]; if (!r || (!r.out && !r.next && !r.notes)) return;
     const name = p.me ? 'Me' : p.name.split(/\s+/)[0];
     const end = (t) => t.replace(/\s*$/, '').replace(/([^.!?])$/, '$1.');
