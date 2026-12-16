@@ -840,3 +840,4 @@ button.pick-row .hint { flex-basis: 100%; font-weight: 400; }
 .history .wk-items .h-text { margin: 0; }
 .h-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .h-row .chip { flex: none; }
+.pick-head { margin: 14px 0 6px; }

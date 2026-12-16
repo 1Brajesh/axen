@@ -16,7 +16,7 @@ import {
   myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
   chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
   waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
-  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear, askWhere, askScopeText,
+  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear, askWhere, askScopeText, messageable,
   myRole, rsvp, rsvpOf, rsvpTally, rsvpYes, rsvpChange, rsvpAway, rsvpCovered, rsvpRemind, rsvpAnswered, calendarFile,
   isScribe, scribe, scribeRow, scribeSet, scribeSetOut, scribePost, scribePeople,
   isStandin, standin, standinAnswer, canRun, host, facilitators, addCofac, removeCofac, askStepIn,
@@ -725,12 +725,12 @@ function messagesScreen() {
     <p class="chat-rules">${icon('chat')} Simple chat: text only, no notifications. Messages are deleted after ${CHAT_DAYS} days. For photos, calls and alerts, switch a chat to WhatsApp.</p>
     <ul class="convos">${list.map((c) => { const w = chatWith(c); const last = chatLast(c); const n = chatUnread(c); return `
       <li><a class="card convo ${n ? 'is-unread' : ''}" href="#/chat/${c.cid}">${face(w)}
-        <div class="convo-body"><b>${esc(w.name)}</b><span class="hint">${c.blocked ? 'Blocked' : c.wa.me && c.wa.them ? `${icon('phone')} On WhatsApp too` : c.origin === 'ask' ? 'From Ask for help' : 'In your circle'}</span>
+        <div class="convo-body"><b>${esc(w.name)}</b><span class="hint">${c.blocked ? 'Blocked' : c.wa.me && c.wa.them ? `${icon('phone')} On WhatsApp too` : c.origin === 'ask' ? 'From Ask for help' : esc(w.where)}</span>
           <p>${last ? `${last.from === 'me' ? 'You: ' : ''}${esc(last.text)}` : 'Say hi.'}</p></div>
         <span class="convo-meta">${last ? ago(last.at) : ''}${n ? `<span class="count">${n}</span>` : ''}</span>
       </a></li>`; }).join('')}</ul>
     <button class="btn btn-ghost btn-block" data-act="chat-new">${icon('plus')} New message</button>
-    <p class="hint center">You can message people in your circle, and anyone whose help offer you accepted (or who accepted yours).</p>
+    <p class="hint center">You can message anyone in your club, and anyone whose help offer you accepted (or who accepted yours).</p>
     <article class="card my-number">
       <p class="eyebrow">Your WhatsApp number</p>
       ${X.myNumber ? `<p class="card-title">${esc(X.myNumber)}</p><p class="hint">Saved for switching chats to WhatsApp. People only see it in a chat where you both chose to share.</p>
@@ -2075,9 +2075,10 @@ const ACTIONS = {
   'chat-new'() {
     sheet(`
       <p class="eyebrow">New message</p>
-      <h2 class="sheet-title">Message someone in your circle</h2>
-      <div class="pick">${CIRCLE.map((p) => `<button class="pick-row" data-act="dm" data-id="${p.id}">${face(p)}<span>${esc(p.name)}</span></button>`).join('')}</div>
-      <p class="hint">To message someone outside your circle, help them (or get help) through Ask for help.</p>`);
+      <h2 class="sheet-title">Message someone in your club</h2>
+      ${messageable().map(([label, list]) => `<p class="eyebrow pick-head">${label}</p>
+        <div class="pick">${list.map((x) => `<button class="pick-row" data-act="dm" data-id="${x.id}">${face(x)}<span>${esc(x.name)}</span></button>`).join('')}</div>`).join('')}
+      <p class="hint">To message someone in another club, help them (or get help) through Ask for help.</p>`);
   },
   'chat-more'() {
     const cid = location.hash.split('/')[2]; const c = chatGet(cid); const fn = firstOf(chatWith(c));

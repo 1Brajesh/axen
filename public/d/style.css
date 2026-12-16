@@ -950,3 +950,4 @@ button.pick-row .caption { flex-basis: 100%; margin: 0; font-weight: 400; }
 .history .wk-items li { position: relative; background: none; box-shadow: none; border-radius: 0; padding: 10px 0; border-top: 1px solid var(--line); }
 .history .wk-items .h-text { font-size: 18px; margin-top: 0; }
 .history .wk-items .stamp { top: 10px; right: 0; }
+.pick-head { margin: 16px 0 6px; }

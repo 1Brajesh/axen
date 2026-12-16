@@ -620,7 +620,15 @@ export function social() {
 // Who wrote it: Maya, someone in her circle, or her Facilitator.
 export function person(id) {
   if (id === 'maya') return { id, name: S.member.name, photo: S.member.photo, me: true };
-  return CIRCLE.find((c) => c.id === id) || CLUB.find((c) => c.id === id) || { id, name: id, initials: true };
+  return CIRCLE.find((c) => c.id === id) || byId(id) || CLUB.find((c) => c.id === id) || { id, name: id, initials: true };
+}
+// Who Maya can message: anyone in her club. Tonight's circle first, then her last circle, then everyone else.
+export function messageable() {
+  const all = roster().filter((p) => !p.me); const mine = myNight(); const last = CIRCLE.map((c) => c.id);
+  const tonight = mine ? all.filter((p) => mine.people.includes(p.id)) : [];
+  const before = all.filter((p) => last.includes(p.id) && !tonight.includes(p));
+  const rest = all.filter((p) => !tonight.includes(p) && !before.includes(p)).sort((a, b) => a.name.localeCompare(b.name));
+  return [['Tonight’s circle', tonight], ['Your last circle', before], ['Everyone else in the club', rest]].filter(([, l]) => l.length);
 }
 // In "View as: Facilitator" Maya runs the circle, so the other Facilitator's posts are hidden.
 export const threadPosts = () => social().posts.filter((p) => !(isLead() && p.who === 'barry'));
@@ -682,7 +690,7 @@ export function chats() {
   return S.chats;
 }
 // The other person: someone in Maya's circle, or someone from Ask the club.
-export const chatWith = (c) => (c.who ? { ...person(c.who), where: 'In your circle' } : { name: c.name, where: c.where, initials: true });
+export const chatWith = (c) => (c.who ? { ...person(c.who), where: CIRCLE.some((x) => x.id === c.who) ? 'Your last circle' : myClub().name } : { name: c.name, where: c.where, initials: true });
 export const chatLast = (c) => c.msgs.filter((m) => m.from !== 'sys').slice(-1)[0] || c.msgs[c.msgs.length - 1];
 export const chatUnread = (c) => (c.blocked ? 0 : c.msgs.filter((m) => m.from === 'them' && m.at > c.read).length + (c.wa.them && !c.wa.me && !c.waSeen ? 1 : 0));
 export const chatList = () => chats().convos.slice().sort((a, b) => (chatLast(b)?.at || 0) - (chatLast(a)?.at || 0));
