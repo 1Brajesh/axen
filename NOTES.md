@@ -33,6 +33,19 @@
 - **A solid database** (the user, 2026-12-16): a proper relational database with real tables, not JSON blobs, except where a blob genuinely makes sense (for example a free-form worksheet). AXEN Items, results, RSVPs, meetings, circles, roles, attendance, posts and messages are each rows in their own table, with foreign keys, constraints (for example at most 5 Items per member per week) and indexes for the common lookups (a member's week, a club's meeting, a circle's people). Schema changes go through versioned migrations.
 - **Code quality** (the user, 2026-12-16): professional, efficient and robust. That means typed code, input validated on the server, permission checks on every request (a member sees only their club and circle), tests for the core rules (Items, carry-over, circles, roles), error handling and logging, and no secrets in the repo.
 - **Scale** (the user, 2026-12-16): built for **10,000 users**. Pages load only what they show (paged lists, no fetching a whole club's history), queries use indexes, and nothing is designed for a single phone's storage the way the prototype is.
+- **Who owns what** (discussed 2026-12-16): AXEN owns every account that holds its assets; the user is admin on each and runs the work (Claude acts only through the user's own logins, in the user's sessions).
+  - **Domain:** AXEN's. The handbook names AXENCLUB.COM, so the app can live at `app.axenclub.com`.
+  - **Cloudflare:** AXEN's own account on the Workers Paid plan, paid by AXEN, with the user invited as a member (Administrator, or a narrower role covering Workers, the database and DNS). Not on the user's account: member data should sit with AXEN. To move: add AXEN's `account_id` to `wrangler.toml`, copy and test on AXEN's account, then switch the domain. axen.brajesh.com can stay up as a test copy.
+  - **GitHub:** an `axenclub` organization (free, private repos) with at least two owners, the user one of them. Transfer `1Brajesh/axen` into it (history moves, the old address redirects), then update this folder's remote. Timing is the user's call (now, or at go-live). Keep the real app's repo private.
+  - **Claude subscription:** the user's own tool, not shared and not AXEN's.
+- **Going live** (discussed 2026-12-16):
+  - **Database:** Cloudflare D1 (relational, enough for 10,000 users), with backups.
+  - **Environments:** a test copy and the live app, separate.
+  - **Secrets:** email and database keys live as encrypted Cloudflare settings (`wrangler secret`), never in the repo.
+  - **Privacy policy and terms** before real members sign up, since the app holds personal data.
+  - **Stays a PWA:** no app stores needed.
+  - **Later, optional:** Cloudflare deploys automatically on each push to GitHub, so deploys don't depend on one laptop.
+- **Email** (discussed 2026-12-16): send with **Cloudflare Email Service** (Workers binding `env.EMAIL.send()`, REST or SMTP) for sign-in codes, meeting reminders and Ask for help replies. Sending to any address needs Workers Paid. It was still marked beta in Cloudflare's docs, so keep all sending behind one small module that can switch to Resend or Postmark in about an hour. With the domain on Cloudflare, its sender authentication records (SPF/DKIM) can be set automatically. Check AXEN's existing mailboxes first: sending doesn't touch them, but don't turn on Email Routing (receiving) for a domain whose mail already goes to Google or Microsoft. A help@ address can forward alongside.
 
 ## AXEN Items (A–D)
 - **Data:** `S.items = { set, list: [{ text, outcome, note, carried?, shared? }] }` (up to `MAX_ITEMS` = 5 in `data.js`). `S.history` is one entry per Item with its `week`; `weeksOf()` groups it a week per card. Other members have `items` (this week's) and `last` (last week's outcomes, a list). `STATE_VERSION` is 5. Logic in `core.js`: `reportItems`, `tickItem`, `addItem`, `removeItem`, `carryOver`, `commitItems`, `tally`, `tallyText`.
