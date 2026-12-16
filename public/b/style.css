@@ -244,3 +244,17 @@ label.out-foid:has(input:checked) { background: var(--foid); border-color: var(-
   .welcome::before { width: 380px; height: 380px; top: 120px; right: -40px; }
 }
 @media (max-height: 720px) and (min-width: 768px) { #tabs::after { display: none; } }
+
+/* Your climb, as a garden: Done blooms rose, Flearned sprouts sage, Foided is soil and seed. */
+:root {
+  --cl-done-1: #f4a3b0; --cl-done-2: #dc5f74;
+  --cl-flearn-1: #b9d4ae; --cl-flearn-2: #7d9a77;
+  --cl-foid-1: #eadbc8; --cl-foid-2: #c9ad8d;
+  --cl-flag: var(--rose);
+  --cl-streak: #f6c6b4; --cl-streak-ink: #3d2f2d;
+  --cl-best: #f3dc8f; --cl-best-ink: #3d2f2d;
+  --cl-flearn-card: #557350; --cl-flearn-ink: #fff;
+  --cl-stuck: #8a6440; --cl-stuck-tint: #f3e8da;
+}
+.climb-big { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 44px; color: var(--rose); }
+.cl-tile b { font-family: 'Cormorant Garamond', serif; font-weight: 700; }

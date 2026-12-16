@@ -59,3 +59,8 @@
   #tabs { box-shadow: 1px 0 0 var(--line); }
 }
 .lead-head .hello-sub { color: var(--muted); }
+
+/* Your climb: the red header flows into a red band, like Home and Profile. */
+.climb-top { margin: -16px -16px 0; padding: 14px 20px 32px; background: var(--red); color: #fff; border-radius: 0 0 28px 28px; }
+.climb-top .eyebrow, .climb-sub { color: rgba(255,255,255,.88); }
+.climb-top + .climb-card { position: relative; margin-top: -16px; }

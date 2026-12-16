@@ -8,7 +8,7 @@ import {
 } from '/shared/data.js';
 import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
-  firstName, monthIdx, daysLeftInYear, dayDiff, MARK, itemStats, tallyText, itemsReported, reportItems, tickItem, addItem, removeItem, carryOver, commitItems, weeksOf, habitState, habitDays,
+  firstName, monthIdx, daysLeftInYear, dayDiff, MARK, itemStats, climb, climbSvg, tallyText, itemsReported, reportItems, tickItem, addItem, removeItem, carryOver, commitItems, weeksOf, habitState, habitDays,
   lifeDone, level, levelProgress, gateDone,
   signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
   canInstall, promptInstall, onInstallChange, isStandalone, isIOS, WIDE,
@@ -506,14 +506,48 @@ function itemScreen() {
   };
 }
 
+// Your climb: the record as hills of ink, private to the member.
+function climbMini() {
+  const c = climb();
+  return c.weeks.length ? `<a class="card climb-card climb-mini-card" href="#/history">
+      <p class="kicker">Your weeks · ${c.follow}% follow-through ›</p>
+      ${climbSvg(c, { id: 'clm', mini: true })}
+    </a>` : '';
+}
+
 function historyScreen() {
-  const n = itemStats();
+  const c = climb();
+  const pill = (k, n, w) => `<span class="cl-pill cl-pill-${k}"><i></i>${n} ${w}</span>`;
   return {
-    tab: 'path', title: 'Your record', back: '#/goals',
+    tab: 'path', title: 'Your record', back: '#/goals', wide: true,
     body: `
-    <section class="intro"><h1 class="display">Your record</h1>
-    <p class="serif-lead">${n.done} done, ${n.flearn} flearned, ${n.foid} foided. Failure is an outcome. It’s where learning happens.</p></section>
-    ${historyList(weeksOf(S.history))}`,
+    <div class="cols"><div class="col">
+    <section class="intro"><p class="kicker">Your climb · last ${c.weeks.length} weeks</p><h1 class="display">${c.follow}% follow-through</h1>
+    <p class="serif-lead">${c.total} Items set. You acted on ${c.acted}, flearns included. Failure is where learning happens.</p></section>
+    <div class="card climb-card">
+      <p class="kicker">Your mountain · Items a week</p>
+      ${climbSvg(c, { id: 'clh' })}
+      <div class="cl-legend">${pill('done', c.done, 'done')}${pill('flearn', c.flearn, 'flearned')}${pill('foid', c.foid, 'foided')}</div>
+    </div>
+    <div class="numbers cl-numbers">
+      <div><b>${c.streak}</b><span>Weeks in a row</span></div>
+      ${c.best ? `<div><b>${c.best.done}/${c.best.n}</b><span>Best · ${esc(shortDate(c.best.week))}</span></div>` : ''}
+      <div><b>${c.acted}</b><span>Acted on</span></div>
+    </div>
+    ${c.lesson ? `<h2 class="label">Your latest flearn</h2>
+    <p class="serif-quote cl-quote">“${esc(c.lesson.text)}”</p><p class="caption">${esc(c.lesson.note)}</p>` : ''}
+    ${c.stuck ? `<div class="card cl-stuck">
+      <p class="kicker">Stuck</p>
+      <p class="serif-m">${esc(c.stuck.text)}</p>
+      <p class="caption">Foided ${c.stuck.weeks} weeks in a row${c.stuck.onList ? ', and it’s on your list again' : ''}. Make it smaller, or ask your rope team for help.</p>
+      <div class="cl-chain" aria-hidden="true">${'<i></i>'.repeat(c.stuck.weeks)}</div>
+      <a class="btn btn-quiet" href="#/thread">Ask your rope team</a>
+    </div>` : ''}
+    </div><div class="col">
+    <h2 class="label">Week by week</h2>
+    <p class="caption">Your Scribe records every AXEN Item. Only you see this page.</p>
+    ${historyList(weeksOf(S.history))}
+    </div></div>`,
   };
 }
 
@@ -636,6 +670,7 @@ function meScreen() {
       <div><b>${n.done + n.flearn}</b><span>Steps</span></div>
       <div><b>${streak}</b><span>Day streak</span></div>
     </div>
+    ${climbMini()}
 
     </div><div class="col">
     <h2 class="label">My Dream</h2>

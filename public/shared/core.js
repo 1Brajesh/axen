@@ -87,6 +87,74 @@ export function weeksOf(list) {
   list.forEach((h) => { const w = out[out.length - 1]; if (w && w.week === h.week) w.items.push(h); else out.push({ week: h.week, items: [h] }); });
   return out;
 }
+// ---- Your climb: the Items record as a picture -----------------------------------
+// The last n weeks, oldest first, with away weeks as gaps, plus a few honest highlights.
+export function climb(n = 12) {
+  const weeks = weeksOf(S.history).map((w) => ({ week: w.week, n: w.items.length, ...tally(w.items.map((h) => h.outcome)) }))
+    .concat((S.away || []).map((week) => ({ week, away: true, n: 0, done: 0, flearn: 0, foid: 0 })))
+    .sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-n);
+  const t = weeks.reduce((s, w) => ({ done: s.done + w.done, flearn: s.flearn + w.flearn, foid: s.foid + w.foid }), { done: 0, flearn: 0, foid: 0 });
+  const total = t.done + t.flearn + t.foid;
+  // Weeks in a row with Items reported; a week away doesn't break it.
+  let streak = 0;
+  for (const w of [...weeks].reverse()) { if (w.away) continue; if (!w.n) break; streak += 1; }
+  const best = weeks.reduce((b, w) => (w.done && (!b || w.done >= b.done) ? w : b), null);
+  const lesson = S.history.find((h) => h.outcome === 'flearn' && h.note) || null;
+  // Stuck: the same Item foided week after week, up to the latest week.
+  const recent = weeksOf(S.history);
+  let stuck = null;
+  (recent[0] ? recent[0].items : []).filter((h) => h.outcome === 'foid').forEach(({ text }) => {
+    let k = 0;
+    for (const w of recent) { if (w.items.some((h) => h.text === text && h.outcome === 'foid')) k += 1; else break; }
+    if (k >= 2 && (!stuck || k > stuck.weeks)) stuck = { text, weeks: k, onList: S.items.list.some((it) => it.text === text) };
+  });
+  return { weeks, ...t, total, acted: t.done + t.flearn, follow: total ? Math.round(((t.done + t.flearn) / total) * 100) : 0, streak, best, lesson, stuck };
+}
+
+// The mountain: weeks pile up as Done, then Flearned, then Foided (the snow on top).
+// Colours come from each style's --cl-* variables. mini drops the labels and markers.
+export function climbSvg(c, { id = 'cl', mini = false } = {}) {
+  const W = 342; const H = mini ? 84 : 200; const base = mini ? 78 : 168; const top = mini ? 8 : 28;
+  const ws = c.weeks; const m = ws.length;
+  if (!m) return '';
+  const mx = Math.max(5, ...ws.map((w) => w.n)); const unit = (base - top) / mx;
+  const pad = mini ? 6 : 16;
+  const xs = ws.map((_, i) => (m === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (m - 1)));
+  const f = (v) => Math.round(v * 10) / 10;
+  const layer = (k) => {
+    const ys = ws.map((w) => base - unit * [w.done, w.done + w.flearn, w.n][k]);
+    const pts = [[0, ys[0]], ...xs.map((x, i) => [x, ys[i]]), [W, ys[m - 1]]];
+    let d = `M${pts[0][0]},${f(pts[0][1])}`;
+    // Rolling hills: each curve leaves and arrives level, so layers never cross or dip below the ground.
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const [x1, y1] = pts[i]; const [x2, y2] = pts[i + 1]; const mx2 = (x1 + x2) / 2;
+      d += ` C${f(mx2)},${f(y1)} ${f(mx2)},${f(y2)} ${f(x2)},${f(y2)}`;
+    }
+    return `${d} L${W},${base} L0,${base} Z`;
+  };
+  const grad = (k) => `<linearGradient id="${id}-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cl-${k}-1)"/><stop offset="1" style="stop-color:var(--cl-${k}-2)"/></linearGradient>`;
+  const label = `${m} weeks of AXEN Items: ${c.done} done, ${c.flearn} flearned, ${c.foid} foided${c.best ? `. Best week: ${c.best.done} done` : ''}.`;
+  let marks = '';
+  if (!mini) {
+    const mon = (w) => new Date(`${w.week}T12:00`).toLocaleDateString(undefined, { month: 'short' });
+    const months = ws.map((w, i) => (i === 0 || mon(w) !== mon(ws[i - 1]) ? `<text x="${f(xs[i])}" y="192" text-anchor="${i === 0 ? 'start' : 'middle'}">${mon(w)}</text>` : '')).join('');
+    const bi = c.best ? ws.indexOf(c.best) : -1;
+    const by = bi >= 0 ? base - unit * c.best.n : 0;
+    const flag = bi >= 0 ? `<line class="cl-pole" x1="${f(xs[bi])}" y1="${f(by)}" x2="${f(xs[bi])}" y2="${f(by - 22)}"/><path class="cl-flag" d="M${f(xs[bi])},${f(by - 22)} l12,4.5 l-12,4.5z"/>` : '';
+    const away = ws.map((w, i) => (w.away ? `<text class="cl-away" x="${f(xs[i])}" y="${base + 11}" text-anchor="middle">away</text>` : '')).join('');
+    const ly = base - unit * ws[m - 1].n;
+    const now = `<circle class="cl-now" cx="${f(xs[m - 1])}" cy="${f(ly)}" r="6"/><text class="cl-now-t" x="${f(xs[m - 1])}" y="${f(Math.min(ly + 20, base - 4))}" text-anchor="middle">now</text>`;
+    marks = `<line class="cl-grid" x1="0" y1="${top}" x2="${W}" y2="${top}"/><text class="cl-axis" x="2" y="${top - 6}">${mx}</text>
+      <g class="cl-axis">${months}</g>${away}${flag}${now}`;
+  }
+  return `<svg class="climb${mini ? ' climb-mini' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">
+    <defs><clipPath id="${id}-clip"><rect width="${W}" height="${base}"/></clipPath>${grad('done')}${grad('flearn')}${grad('foid')}</defs>
+    ${mini ? '' : `<line class="cl-grid" x1="0" y1="${f(base - unit * 2.5)}" x2="${W}" y2="${f(base - unit * 2.5)}"/>`}
+    <g class="cl-hills" clip-path="url(#${id}-clip)">
+      <path fill="url(#${id}-foid)" d="${layer(2)}"/><path fill="url(#${id}-flearn)" d="${layer(1)}"/><path fill="url(#${id}-done)" d="${layer(0)}"/>
+    </g>${marks}</svg>`;
+}
+
 export function habitState() {
   const t = isoDay(today());
   const y = new Date(today()); y.setDate(y.getDate() - 1);

@@ -273,18 +273,55 @@ const MONTHLY = [
 // Members take several actions a week (up to MAX_ITEMS), all equal and not tied to a goal.
 export const MAX_ITEMS = 5;
 const HISTORY = [
-  // newest week first; each week: [text, outcome, note]
+  // newest week first; each week: [text, outcome, note], or 'away' for a week the member was away.
   [['Bake 40 loaves for Saturday’s market', 'done', 'Sold out by 11am.'],
     ['Ask the market manager for a corner booth', 'flearn', 'She said no, but the booth list opens in March. I’m on it.'],
+    ['Drop off tasting boxes at three cafés', 'done', 'Two asked for prices!'],
+    ['Post market photos on Instagram', 'done', ''],
     ['Draft the menu section of my business plan', 'foid', 'Avoided it all week.']],
   [['Price out three commercial kitchen rentals', 'done', 'Cheapest is $22/hour, nights only.'],
-    ['Ask a stranger for $1 (Failure Club)', 'flearn', 'Got a no, then a yes on the second try!']],
+    ['Ask a stranger for $1 (Failure Club)', 'flearn', 'Got a no, then a yes on the second try!'],
+    ['Order business cards', 'done', ''],
+    ['Draft the menu section of my business plan', 'foid', 'Wrote one line.']],
   [['Test two new recipes and get feedback from 5 people', 'done', 'Guava rolls won.'],
-    ['Write my Why, How, What', 'done', ''],
-    ['Serve as Scribe for my circle', 'done', '']],
-  [['Write 20 more Life List goals', 'done', 'Up to 62.'],
+    ['Serve as Scribe for my circle', 'done', ''],
+    ['Draft the menu section of my business plan', 'foid', 'Didn’t start.']],
+  [['Write my Why, How, What', 'done', ''],
+    ['Write 20 more Life List goals', 'done', 'Up to 62.'],
     ['Get price quotes for a stand mixer', 'done', ''],
-    ['Sign up for a food handler course', 'foid', '']],
+    ['Bake for Mrs. Lee’s retirement party', 'done', 'She cried. Good tears.'],
+    ['Visit two bakeries and talk shop', 'done', '']],
+  [['Finish the pricing section of my business plan', 'done', '5 of 8 sections now.'],
+    ['Bake 30 loaves for the market', 'done', ''],
+    ['Ask the bank about a small-business loan', 'flearn', 'Too early for them. I need two years of numbers.'],
+    ['Sell a loaf to a stranger online', 'flearn', 'Nobody bit. Photos were too dark.'],
+    ['Sign up for a food handler course', 'done', '']],
+  [['Run my first bread pop-up at church', 'done', ''],
+    ['Call the county about a cottage food permit', 'foid', ''],
+    ['Write the marketing section', 'foid', 'Life got busy. Back at it.'],
+    ['Bake 20 loaves for the market', 'done', '']],
+  [['Bake 30 loaves for the market', 'done', ''],
+    ['Make a price list', 'done', ''],
+    ['Set up a payment app for the stall', 'done', ''],
+    ['Ask Nina to taste-test the sourdough', 'done', ''],
+    ['Pitch the bakery idea to my aunt', 'flearn', 'She hated the name. Fair point.']],
+  [['Bake 20 loaves for the market', 'done', ''],
+    ['Design a logo sketch', 'done', ''],
+    ['Bake a gluten-free loaf', 'flearn', 'Brick. Learned to rest the dough longer.'],
+    ['Find three suppliers for flour', 'done', ''],
+    ['Write the competition section', 'foid', '']],
+  [['Sell at the farmers market for the first time', 'done', 'Sold 12 loaves!'],
+    ['Make a sign for the stall', 'done', ''],
+    ['Ask a friend to share my flyer', 'flearn', 'She forgot. Next time I’ll send it ready to post.'],
+    ['Read one book on small business', 'done', '']],
+  [['Bake a test batch for the market', 'done', ''],
+    ['Apply for a market stall', 'flearn', 'Waitlisted. I learned to apply a month ahead.'],
+    ['Write the summary section', 'foid', ''],
+    ['Open a separate bank account', 'foid', '']],
+  'away',
+  [['Write 20 Life List goals', 'done', ''],
+    ['Bake for my circle', 'done', 'Everyone wants the guava rolls.'],
+    ['Ask Barry how he started his business', 'flearn', 'Missed him. Learned to book a time.']],
 ];
 
 // Levels progress: done milestones as "level-index" (0-based index within the level).
@@ -292,7 +329,7 @@ const MILESTONES_DONE = ['1-0', '1-1', '1-2', '1-3', '1-4', '2-0', '2-1'];
 
 // Local calendar day as YYYY-MM-DD (toISOString would shift evening times to the next UTC day).
 // Bump when the saved shape changes: older saved demos then restart from the sample.
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -301,10 +338,9 @@ export function seed(now = new Date()) {
   const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
   // History dates: one per past weekly meeting.
   const lastMeeting = previousMeeting(now);
-  const history = HISTORY.flatMap((week, i) => {
-    const d = new Date(lastMeeting); d.setDate(d.getDate() - 7 * (i + 1));
-    return week.map(([text, outcome, note]) => ({ text, outcome, note, week: isoDay(d) }));
-  });
+  const weekOf = (i) => { const d = new Date(lastMeeting); d.setDate(d.getDate() - 7 * (i + 1)); return isoDay(d); };
+  const history = HISTORY.flatMap((week, i) => week === 'away' ? [] : week.map(([text, outcome, note]) => ({ text, outcome, note, week: weekOf(i) })));
+  const away = HISTORY.map((week, i) => week === 'away' ? weekOf(i) : null).filter(Boolean);
   return {
     version: STATE_VERSION,
     member: {
@@ -364,6 +400,7 @@ export function seed(now = new Date()) {
       ],
     },
     history,
+    away, // weeks the member told the club they'd be away
     habit: { text: 'Journal for 5 minutes', streak: 12, lastDone: isoDay(yesterday) },
     monthly: MONTHLY.map(([goal, outcome]) => ({ goal, outcome })),
     lifelist: LIFE_LIST.map(([text, cat, done], i) => ({ id: i + 1, text, cat, done })),

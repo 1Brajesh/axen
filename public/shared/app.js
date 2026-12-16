@@ -6,7 +6,7 @@ import {
 } from './data.js';
 import {
   VERSION, VERSIONS, S, save, resetState as reset, esc, $, today, isoDay, fmt, shortDate, pct, initials,
-  firstName, monthIdx, daysLeftInYear, MARK, itemStats, tallyText, itemsReported, reportItems, tickItem, addItem, removeItem, carryOver, commitItems, weeksOf, habitState, habitDays, lifeDone, level, levelProgress, gateDone,
+  firstName, monthIdx, daysLeftInYear, MARK, itemStats, climb, climbSvg, tallyText, itemsReported, reportItems, tickItem, addItem, removeItem, carryOver, commitItems, weeksOf, habitState, habitDays, lifeDone, level, levelProgress, gateDone,
   signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
   canInstall, promptInstall, onInstallChange, isStandalone, isIOS,
   isVirtual, myClub, memberCity, facilitator, circleWhen, findClubs, tzAbbr,
@@ -381,18 +381,56 @@ function historyList(weeks) {
     </li>`).join('')}</ul>`;
 }
 
-function historyScreen() {
-  const n = itemStats();
-  return {
-    tab: 'goals', title: 'AXEN Items record', back: '#/goals',
-    body: `
-    <div class="card stats">
-      <div class="stat"><b>${n.done}</b><span>Done</span></div>
-      <div class="stat"><b>${n.flearn}</b><span>Flearned</span></div>
-      <div class="stat"><b>${n.foid}</b><span>Foided</span></div>
+function climbMini() {
+  const c = climb();
+  return c.weeks.length ? `<a class="card climb-card climb-mini-card" href="#/history">
+      <div class="climb-head"><h2>Your climb</h2><span>${c.follow}% follow-through ›</span></div>
+      ${climbSvg(c, { id: 'clm', mini: true })}
+    </a>` : '';
+}
+// Your climb: the record as a mountain, with a few highlights. Private to the member.
+function climbBlock(c) {
+  const pill = (k, n, w) => `<span class="cl-pill cl-pill-${k}"><i></i>${n} ${w}</span>`;
+  return `
+    <section class="climb-top">
+      <p class="eyebrow">Your climb · last ${c.weeks.length} weeks</p>
+      <h1 class="climb-big">${c.follow}% follow-through</h1>
+      <p class="climb-sub">${c.total} Items set. You acted on ${c.acted} of them, flearns included.</p>
+    </section>
+    <article class="card climb-card">
+      <div class="climb-head"><h2>Your mountain</h2><span>Items a week</span></div>
+      ${climbSvg(c, { id: 'clh' })}
+      <div class="cl-legend">${pill('done', c.done, 'done')}${pill('flearn', c.flearn, 'flearned')}${pill('foid', c.foid, 'foided')}</div>
+    </article>`;
+}
+function climbHighlights(c) {
+  return `
+    <div class="cl-tiles">
+      <div class="cl-tile cl-tile-streak">${icon('flame')}<b>${c.streak} week${c.streak === 1 ? '' : 's'}</b><span>in a row reporting your Items</span></div>
+      ${c.best ? `<div class="cl-tile cl-tile-best">${icon('mountain')}<b>${c.best.done} for ${c.best.n}</b><span>Best week: ${esc(shortDate(c.best.week))}.${c.best.done === c.best.n ? ' Every Item done.' : ''}</span></div>` : ''}
     </div>
-    <p class="hint">Your Scribe records every AXEN Item. Failure is an outcome. It’s where learning happens.</p>
-    ${historyList(weeksOf(S.history))}`,
+    ${c.lesson ? `<article class="cl-flearn">
+      <p class="cl-kicker">Your latest flearn</p>
+      <p class="cl-quote">“${esc(c.lesson.text)}”</p>
+      <p>${esc(c.lesson.note)}</p>
+    </article>` : ''}
+    ${c.stuck ? `<article class="card cl-stuck">
+      <p class="cl-kicker">Stuck</p>
+      <p class="cl-stuck-t">${esc(c.stuck.text)}</p>
+      <p class="hint">Foided ${c.stuck.weeks} weeks in a row${c.stuck.onList ? ', and it’s on your list again' : ''}. Maybe make it smaller, or ask your circle for help?</p>
+      <div class="cl-chain" aria-hidden="true">${'<i></i>'.repeat(c.stuck.weeks)}</div>
+      <a class="link" href="#/thread">Ask your circle ›</a>
+    </article>` : ''}`;
+}
+
+function historyScreen() {
+  const c = climb();
+  return {
+    tab: 'goals', title: 'AXEN Items record', back: '#/goals', wide: true,
+    body: cols(`${climbBlock(c)}${climbHighlights(c)}`, `
+    <h2 class="section">Week by week</h2>
+    <p class="hint">Your Scribe records every AXEN Item. Failure is an outcome. It’s where learning happens. Only you see this page.</p>
+    ${historyList(weeksOf(S.history))}`),
   };
 }
 
@@ -485,6 +523,7 @@ function profileScreen() {
       <div class="stat"><b>${n.done + n.flearn}</b><span>Items done</span></div>
       <div class="stat"><b>${streak}</b><span>Day streak</span></div>
     </div>
+    ${climbMini()}
 
     <section class="block">
       <p class="eyebrow">My Dream</p>

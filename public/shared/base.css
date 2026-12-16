@@ -841,3 +841,60 @@ button.pick-row .hint { flex-basis: 100%; font-weight: 400; }
 .h-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .h-row .chip { flex: none; }
 .pick-head { margin: 14px 0 6px; }
+
+/* ---- Your climb (Items record) ----------------------------------------------------
+   Colours per style: --cl-<outcome>-1/2 are the mountain's gradient (top, bottom). */
+:root {
+  --cl-done-1: #ffc233; --cl-done-2: #ff9f1c;
+  --cl-flearn-1: #ff6f91; --cl-flearn-2: #e8436b;
+  --cl-foid-1: #9fc9f3; --cl-foid-2: #6fa8dc;
+  --cl-flag: var(--accent);
+  --cl-streak: #ff9f1c; --cl-streak-ink: #1d1d22;
+  --cl-best: #ffc233; --cl-best-ink: #1d1d22;
+  --cl-flearn-card: #c9285e; --cl-flearn-ink: #fff;
+  --cl-stuck: #2b5f92; --cl-stuck-tint: #e5f0fb;
+}
+.climb-top { padding: 4px 2px 18px; }
+.climb-big { margin: 6px 0 0; font: 800 40px/1.05 var(--font-head); }
+.climb-sub { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.climb-card { padding: 16px 0 14px; overflow: hidden; }
+.climb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 16px; }
+.climb-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.climb-head span { font-size: 12px; color: var(--muted); }
+svg.climb { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.cl-hills { transform-box: fill-box; transform-origin: 50% 100%; animation: cl-rise .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cl-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .cl-hills { animation: none; } }
+.climb .cl-grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.climb .cl-axis, .climb .cl-axis text { font: 600 10.5px var(--font-body); fill: var(--muted); }
+.climb .cl-away { font: 700 10px var(--font-body); fill: var(--muted); }
+.climb .cl-pole { stroke: var(--text); stroke-width: 1.6; }
+.climb .cl-flag { fill: var(--cl-flag); }
+.climb .cl-now { fill: var(--surface); stroke: var(--text); stroke-width: 2.4; }
+.climb .cl-now-t { font: 800 9.5px var(--font-body); fill: var(--text); }
+.cl-legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 0; }
+.cl-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--surface-2); }
+.cl-pill i { width: 10px; height: 10px; border-radius: 50%; }
+.cl-pill-done i { background: var(--cl-done-2); }
+.cl-pill-flearn i { background: var(--cl-flearn-2); }
+.cl-pill-foid i { background: var(--cl-foid-2); }
+.cl-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.cl-tile { border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.cl-tile .ic { width: 26px; height: 26px; }
+.cl-tile b { font: 800 30px/1 var(--font-head); }
+.cl-tile span { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.cl-tile-streak { background: var(--cl-streak); color: var(--cl-streak-ink); }
+.cl-tile-best { background: var(--cl-best); color: var(--cl-best-ink); }
+.cl-flearn { margin-top: 14px; border-radius: var(--radius); padding: 18px; background: var(--cl-flearn-card); color: var(--cl-flearn-ink); display: grid; gap: 8px; }
+.cl-flearn p { margin: 0; font-size: 14px; line-height: 1.45; }
+.cl-kicker { margin: 0; font-size: 12px !important; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.cl-quote { font-size: 17px !important; font-weight: 700; line-height: 1.35; }
+.cl-stuck { margin-top: 14px; display: grid; gap: 8px; }
+.cl-stuck .cl-kicker { color: var(--cl-stuck); }
+.cl-stuck-t { margin: 0; font-size: 16px; font-weight: 700; }
+.cl-stuck .hint { margin: 0; }
+.cl-chain { display: flex; gap: 6px; }
+.cl-chain i { flex: 1; max-width: 64px; height: 8px; border-radius: 4px; background: var(--cl-foid-2); }
+.cl-stuck .link { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
+.climb-mini-card { margin-top: 14px; padding-bottom: 0; color: inherit; text-decoration: none; }
+.climb-mini-card .climb-head span { color: var(--accent); font-weight: 700; }

@@ -35,11 +35,17 @@
 - **Scale** (the user, 2026-12-16): built for **10,000 users**. Pages load only what they show (paged lists, no fetching a whole club's history), queries use indexes, and nothing is designed for a single phone's storage the way the prototype is.
 
 ## AXEN Items (A–D)
-- **Data:** `S.items = { set, list: [{ text, outcome, note, carried?, shared? }] }` (up to `MAX_ITEMS` = 5 in `data.js`). `S.history` is one entry per Item with its `week`; `weeksOf()` groups it a week per card. Other members have `items` (this week's) and `last` (last week's outcomes, a list). `STATE_VERSION` is 4. Logic in `core.js`: `reportItems`, `tickItem`, `addItem`, `removeItem`, `carryOver`, `commitItems`, `tally`, `tallyText`.
+- **Data:** `S.items = { set, list: [{ text, outcome, note, carried?, shared? }] }` (up to `MAX_ITEMS` = 5 in `data.js`). `S.history` is one entry per Item with its `week`; `weeksOf()` groups it a week per card. Other members have `items` (this week's) and `last` (last week's outcomes, a list). `STATE_VERSION` is 5. Logic in `core.js`: `reportItems`, `tickItem`, `addItem`, `removeItem`, `carryOver`, `commitItems`, `tally`, `tallyText`.
 - **Home card** (A–C "This week's AXEN Items · 3 of 5", D's pledge "This week, I will"): tick an Item off as you go (marks it Done), **Tell your circle** posts a ✅ Done early, **+ Add an action** until 5. The demo starts with 3, one of them carried over from last week's foid.
 - **Report back:** one sheet with Done / Flearned / Foided and an optional line for each Item. A–C show chips; D presses a small seal on each. Then **Set next week's Items** (D: Commit next week's steps): foided ones are listed first, ticked to carry over (untick to drop), then up to 5 new lines (+ Add another, × to remove).
 - **Circle sharing, the Scribe sheet and Can't make it** use the same pattern per person: a result for each of last week's Items, then up to 5 "Next week, they will…" lines. Choosing Foided adds that Item to next week's lines; changing it back takes it out. Items sent ahead arrive filled in.
 - **The record** (Goals → Items → See all weeks): a card per week with "2 done · 1 flearned" and each Item's result. Totals count Items, not weeks.
+- **Your climb** (2026-12-16, top of the record; the user asked for colourful and fun, private to the member). `climb()` in `core.js` gives the last 12 weeks (away weeks from `S.away` as gaps) and the highlights; `climbSvg()` draws the mountain: stacked hills of Done, then Flearned, then Foided (the snow on top), a flag on the best week, "now" at the end. Curves leave and arrive level so layers never cross.
+  - Headline: **follow-through** = (done + flearned) ÷ all Items, so flearns count as acting.
+  - Tiles: **weeks in a row** reporting (an away week doesn't break it), **best week** (most done, latest wins), **your latest flearn** (with its note), **stuck** (the same Item foided 2+ weeks running, with a nudge to ask the circle).
+  - Profile has a mini mountain linking to the record.
+  - Colours are `--cl-*` variables per style: A gold / pink / sky, B rose bloom / sage sprout / sand seed, C gold / red / slate on dark, D red seal / amber / pale stone. These are the chart's own colours; the Done/Flearned/Foided chips elsewhere keep their green/orange/grey.
+  - The sample history is 12 weeks with one away week, a 5-for-5 week, a dip and a stuck Item ("Draft the menu section", foided 3 weeks and on the list again).
 
 ## How it works
 - One app (`public/shared/app.js`) runs in all three versions. `<html data-version>` says which version it is, and each version loads its own `style.css` on top of `shared/base.css`.
@@ -137,6 +143,7 @@
 - Logo files and the 2019 mockups (25 unique screenshots) are in the public Google Drive folder "Logo Graphic Files": https://drive.google.com/drive/folders/1XOFdVI4qKxIAASUAqRw2p3mGcpd923hc
 
 ## Deploy log
+- 2026-12-16: Your climb: the Items record opens with a colourful mountain of the last 12 weeks, follow-through %, weeks in a row, best week, latest flearn and a stuck Item. Mini version on Profile. Sample history now 12 weeks.
 - 2026-12-16: Messages open to anyone in your club (was: your circle only). New message groups people by tonight's circle, last circle and everyone else.
 - 2026-12-16: up to 5 AXEN Items a week, all equal. Tick off during the week, report each one, foided ones carried over unless dropped. Circle sharing, the Scribe sheet, Can't make it and the record all work per Item.
 - 2026-12-16: AXEN goal moved onto Home (join and log right on the card). The AXEN tab is gone from Circle; AXEN wins are one tap away from the card.
