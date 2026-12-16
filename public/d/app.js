@@ -19,7 +19,7 @@ import {
   myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
   chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
   waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
-  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear,
+  club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear, askWhere, askScopeText,
   myRole, rsvp, rsvpOf, rsvpTally, rsvpYes, rsvpChange, rsvpAway, rsvpCovered, rsvpRemind, rsvpAnswered, calendarFile,
   isScribe, scribe, scribeRow, scribeSet, scribePost, scribePeople,
   isStandin, standin, standinAnswer, canRun, host, facilitators, addCofac, removeCofac, askStepIn,
@@ -693,7 +693,7 @@ function levelScreen(n) {
 
 const ROLE_TAG = (id) => (facilitators().includes(id) ? 'Facilitator' : roleOf(id)[0] || '');
 function circleNav(k) {
-  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['club', '#/club', 'Club'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : isStandin() ? [['lead', '#/lead', 'Stepping in']] : [])];
+  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['club', '#/club', 'AXEN'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : isStandin() ? [['lead', '#/lead', 'Stepping in']] : [])];
   const n = { thread: unread(), messages: chatUnreadTotal() };
   return `<nav class="tabs3 subnav" aria-label="Circle">${items.map(([key, href, label]) => `<a href="${href}" ${key === k ? 'aria-current="page"' : ''}>${label}${key !== k && n[key] ? ` <span class="count">${n[key]}</span>` : ''}</a>`).join('')}</nav>`;
 }
@@ -748,7 +748,7 @@ function threadScreen() {
   };
 }
 
-// The club: this month's club goal and club wins.
+// All of AXEN (the AXEN tab): this month's AXEN goal and AXEN wins, across every club.
 const fmtN = (n) => n.toLocaleString('en-US');
 const cbar = (pct) => `<div class="cbar" role="img" aria-label="${pct}%"><span style="width:${pct}%"></span></div>`;
 
@@ -756,7 +756,7 @@ function clubGoalCard() {
   const g = clubGoal();
   return `
       <a class="card club-card" href="#/club">
-        <p class="kicker">The whole club · ${g.month[1]}</p>
+        <p class="kicker">All of AXEN · ${g.month[1]}</p>
         <p class="serif-s">${esc(g.text)}</p>
         ${cbar(g.pct)}
         <p class="caption"><b>${fmtN(g.total)}</b> of ${fmtN(g.target)} ${esc(g.unit)} · ${fmtN(g.people)} members${g.joined ? ' · you’re in' : ''}</p>
@@ -765,7 +765,7 @@ function clubGoalCard() {
 
 function winHtml(w) {
   const p = w.who ? person(w.who) : { name: w.name, initials: true };
-  const where = w.mine ? 'You' : w.who ? `${myClub().name} · your rope team` : w.where;
+  const where = w.mine ? 'You' : w.who ? myClub().name : w.where;
   const on = club().fived.includes(w.wid);
   return `
   <li class="card win win-${w.kind}">
@@ -782,13 +782,13 @@ function winHtml(w) {
 function clubScreen() {
   const g = clubGoal();
   return {
-    tab: 'circle', title: 'The club', wide: true,
+    tab: 'circle', title: 'All of AXEN', wide: true,
     body: `
     <section class="intro"><p class="kicker">${fmt(today(), { month: 'long' })} · ${g.month[1]}</p><h1 class="serif-xl">All of us, <em>together.</em></h1></section>
     ${circleNav('club')}
     ${cols(`
       <div class="card club-goal">
-        <p class="kicker">This month’s club goal</p>
+        <p class="kicker">This month’s AXEN goal · every club together</p>
         <p class="serif-l">${esc(g.text)}</p>
         <div class="club-num"><b>${fmtN(g.total)}</b><span>of ${fmtN(g.target)} ${esc(g.unit)}</span></div>
         ${cbar(g.pct)}
@@ -798,12 +798,12 @@ function clubScreen() {
              <button class="btn btn-red" data-act="club-log">${icon('plus')} Log what you did</button>`
           : `<button class="btn btn-red" data-act="club-join">I’m in</button>`}
       </div>
-      <h2 class="label">Latest from the club</h2>
+      <h2 class="label">Latest from AXEN</h2>
       <ul class="club-log">${g.log.slice(0, 5).map((l) => `
         <li>${face(l.me ? { name: S.member.name, photo: S.member.photo } : { name: l.name, initials: true })}<p><b>${l.me ? 'You' : esc(l.name)}</b> added ${fmtN(l.n)} ${esc(g.unit)}${l.where ? ` <span class="caption">· ${esc(l.where)}</span>` : ''}${l.note ? `<span class="note">“${esc(l.note)}”</span>` : ''}</p><time class="caption">${ago(l.at)}</time></li>`).join('')}</ul>
     `, `
-      <div class="wins-head"><h2 class="label">Club wins</h2><button class="btn btn-quiet" data-act="win-share">${icon('plus')} Share a win</button></div>
-      <p class="caption wins-note">Big moments members chose to share with the whole club. No comments, just high fives.</p>
+      <div class="wins-head"><h2 class="label">AXEN wins</h2><button class="btn btn-quiet" data-act="win-share">${icon('plus')} Share a win</button></div>
+      <p class="caption wins-note">Big moments members chose to share with all of AXEN. No comments, just high fives.</p>
       <ul class="wins">${winsList().map(winHtml).join('')}</ul>
       <p class="caption center">Demo: these people and totals are made up.</p>
     `)}`,
@@ -823,7 +823,7 @@ function messagesScreen() {
     <p class="caption chat-rules">Text only, no notifications. Messages are deleted after ${CHAT_DAYS} days. For photos, calls and alerts, switch a chat to WhatsApp.</p>
     <ul class="convos">${chatList().map((c) => { const w = chatWith(c); const last = chatLast(c); const n = chatUnread(c); return `
       <li><a class="convo ${n ? 'is-unread' : ''}" href="#/chat/${c.cid}">${face(w)}
-        <div class="convo-body"><b>${esc(w.name)}</b><span class="caption">${c.blocked ? 'Blocked' : c.wa.me && c.wa.them ? `${icon('phone')} On WhatsApp too` : c.origin === 'ask' ? 'From Ask the club' : 'In your circle'}</span>
+        <div class="convo-body"><b>${esc(w.name)}</b><span class="caption">${c.blocked ? 'Blocked' : c.wa.me && c.wa.them ? `${icon('phone')} On WhatsApp too` : c.origin === 'ask' ? 'From Ask for help' : 'In your circle'}</span>
           <p>${last ? `${last.from === 'me' ? 'You: ' : ''}${esc(last.text)}` : 'Say hi.'}</p></div>
         <span class="convo-meta">${last ? ago(last.at) : ''}${n ? `<span class="count">${n}</span>` : ''}</span>
       </a></li>`; }).join('')}</ul>
@@ -862,7 +862,7 @@ function chatScreen(cid) {
     body: `
     <div class="chat">
       <div class="chat-head">${face(w)}<div><b>${esc(w.name)}</b><span class="caption">${esc(w.where)}</span></div></div>
-      ${c.about ? `<p class="chat-about"><span class="kicker">From Ask the club</span>“${esc(c.about)}”</p>` : ''}
+      ${c.about ? `<p class="chat-about"><span class="kicker">From Ask for help</span>“${esc(c.about)}”</p>` : ''}
       ${waBanner(c)}
       <ol class="msgs">${c.msgs.map((m) => (m.from === 'sys'
         ? `<li class="msg-sys">${esc(m.text)}</li>`
@@ -875,15 +875,15 @@ function chatScreen(cid) {
   };
 }
 
-// Ask the club: everyone, or only asks from people in your area (South Florida for Maya).
-let askFilter = 'all';
-const askList = () => clubAsks().filter((a) => askFilter === 'all' || isNear(a));
+// Ask for help: your club, people in your area (South Florida for Maya), or all of AXEN.
+let askFilter = 'club';
+const askList = () => clubAsks().filter((a) => askFilter === 'all' || (askFilter === 'near' ? isNear(a) : a.club));
 
 function askHtml(a) {
   const match = askMatches(a); const helped = social().helped.includes(a.aid);
   return `
   <li class="card ask ${match.length ? 'is-match' : ''}">
-    <div class="post-top">${face({ name: a.name })}<div><b>${esc(a.name)}</b><span class="caption">${esc(a.where)} · ${ago(a.at)}</span></div></div>
+    <div class="post-top">${face({ name: a.name })}<div><b>${esc(a.name)}</b><span class="caption">${esc(askWhere(a))} · ${ago(a.at)}</span></div></div>
     <p class="kicker">${esc(a.tag)}</p>
     <p class="post-text serif-m">${esc(a.text)}</p>
     ${match.length ? `<p class="match">You know this: ${match.map(esc).join(', ')}</p>` : ''}
@@ -897,16 +897,16 @@ function askHtml(a) {
 function askScreen() {
   const mine = myAsks(); const X = social();
   return {
-    tab: 'circle', title: 'Ask the club', wide: true,
+    tab: 'circle', title: 'Ask for help', wide: true,
     body: `
-    <section class="intro"><p class="kicker">Every AXEN member</p><h1 class="serif-xl">Ask the <em>club.</em></h1></section>
+    <section class="intro"><p class="kicker">Your club, your area, all of AXEN</p><h1 class="serif-xl">Ask for <em>help.</em></h1></section>
     ${circleNav('ask')}
     ${cols(`
       <p class="serif-lead ask-lead">Stuck on something for your goal? Ask, and people who can help will offer. You chat once you accept.</p>
       <button class="btn btn-ink" data-act="ask-new">${icon('plus')} Ask for help</button>
       ${mine.length ? `<h2 class="label">Your asks</h2>${mine.map((a) => `
         <div class="card ask ask-mine">
-          <p class="kicker">You asked · ${ago(a.at)} · ${esc(a.tag)} · ${a.scope === 'near' ? `Near me only (${esc(myArea())})` : 'Everyone'}</p>
+          <p class="kicker">You asked · ${ago(a.at)} · ${esc(a.tag)} · ${esc(askScopeText(a.scope || 'all'))}</p>
           <p class="post-text serif-m">${esc(a.text)}</p>
           ${a.offers.length ? `<ul class="offers">${a.offers.map((o, i) => `
             <li>${face({ name: o.name })}<div><b>${esc(o.name)}</b><span class="caption">${esc(o.where)}</span><p class="note">“${esc(o.text)}”</p></div>
@@ -918,13 +918,14 @@ function askScreen() {
       <div class="skills">${X.skills.map((k) => `<span class="skill">${esc(k)}</span>`).join('')}<button class="skill skill-add" data-act="skills-edit">${icon('edit')} Edit</button></div>
       <p class="caption">Asks that need these skills are marked for you.</p>
     `, `
-      <h2 class="label">From the club</h2>
-      <div class="tabs3 tabs2 ask-filter" role="tablist">
-        <button role="tab" aria-selected="${askFilter === 'all'}" data-act="ask-filter" data-k="all">Everyone</button>
+      <h2 class="label">Asks</h2>
+      <div class="tabs3 ask-filter" role="tablist">
+        <button role="tab" aria-selected="${askFilter === 'club'}" data-act="ask-filter" data-k="club">My club</button>
         <button role="tab" aria-selected="${askFilter === 'near'}" data-act="ask-filter" data-k="near">Near me</button>
+        <button role="tab" aria-selected="${askFilter === 'all'}" data-act="ask-filter" data-k="all">All of AXEN</button>
       </div>
-      ${askFilter === 'near' ? `<p class="caption ask-area">Asks from members in ${esc(myArea())}, where you live.</p>` : ''}
-      <ul class="asks">${askList().map(askHtml).join('') || `<li class="caption ask-none">No asks near you yet. Switch to Everyone, or ask something yourself and choose Near me.</li>`}</ul>
+      <p class="caption ask-area">${{ club: `From people in ${esc(myClub().name)}. You might see them Tuesday.`, near: `From AXEN members in ${esc(myArea())}, where you live.`, all: 'From AXEN members in every club, in person and virtual.' }[askFilter]}</p>
+      <ul class="asks">${askList().map(askHtml).join('') || `<li class="caption ask-none">Nothing here yet. Try another filter, or ask something yourself.</li>`}</ul>
       <p class="caption center">Demo: these people and asks are made up.</p>
     `)}`,
   };
@@ -1093,7 +1094,7 @@ function circlesScreen() {
 
 // Run the night: the Opening and the Goal call around circle sharing (the handbook's 90 minutes).
 const OPENING = [
-  ['ann', 'Announcements', () => `This month’s theme is ${MONTHS[monthIdx()][1]}. Club goal: ${clubGoal().text}`],
+  ['ann', 'Announcements', () => `This month’s theme is ${MONTHS[monthIdx()][1]}. AXEN goal: ${clubGoal().text}`],
   ['mission', 'Someone reads the mission aloud', () => pickLine('mission', 'reads the mission')],
   ['intros', 'Everyone introduces themselves', () => '“I’m ___ and I am going to ___.” Plus one: Life List # is…, This week I proudly failed at…, or This month I am going to…'],
 ];
@@ -1947,15 +1948,18 @@ const ACTIONS = {
   'ask-new'() {
     sheet(`
       <form class="form">
-        <p class="kicker">Ask the club</p>
+        <p class="kicker">Ask for help</p>
         <h2 class="sheet-title">What do you need help with?</h2>
         <label class="field"><textarea name="text" rows="3" required placeholder="Be specific: what would help, and how much time you’re asking for."></textarea></label>
         <label class="field"><span>Topic</span><select name="tag">${ASK_TAGS.map((t) => `<option>${t}</option>`).join('')}</select></label>
-        <div class="field"><span>Who should see it?</span><div class="pick"><label class="pick-row"><input type="radio" name="scope" value="all" checked><span>Everyone in AXEN</span></label><label class="pick-row"><input type="radio" name="scope" value="near"><span>Near me only · ${esc(myArea())}</span></label></div></div>
-        <p class="caption">People who can see your ask also see your first name and your circle. Nobody sees your email. Pick Near me for local things, like a place or a meetup.</p>
+        <div class="field"><span>Who should see it?</span><div class="pick">
+          <label class="pick-row"><input type="radio" name="scope" value="club" checked><span>My club · ${esc(myClub().name)}</span></label>
+          <label class="pick-row"><input type="radio" name="scope" value="near"><span>Near me · ${esc(myArea())}</span></label>
+          <label class="pick-row"><input type="radio" name="scope" value="all"><span>All of AXEN</span></label></div></div>
+        <p class="caption">People who can see your ask also see your first name and your club. Nobody sees your email. Start with your club; go wider if nobody there can help.</p>
         <button class="btn btn-ink" type="submit">Post my ask</button>
       </form>`, (fd) => {
-      const scope = String(fd.get('scope') || 'all'); askAdd(String(fd.get('text')).trim(), String(fd.get('tag')), scope); closeSheet(); render(); toast(scope === 'near' ? `Posted for members near you (${myArea()}).` : 'Posted to the club.');
+      const scope = String(fd.get('scope') || 'all'); askAdd(String(fd.get('text')).trim(), String(fd.get('tag')), scope); closeSheet(); render(); toast({ club: `Posted to ${myClub().name}.`, near: `Posted for members near you (${myArea()}).`, all: 'Posted to all of AXEN.' }[scope]);
       const aid = myAsks()[0].aid;
       setTimeout(() => { const o = fakeOffer(aid); if (!o) return; if (location.hash === '#/ask') render({ keepScroll: true }); toast(`${o.name.split(' ')[0]} offered to help!`); }, 4000);
     });
@@ -1995,16 +1999,16 @@ const ACTIONS = {
   },
 
   'ask-filter'(btn) { askFilter = btn.dataset.k; render({ keepScroll: true }); },
-  'club-join'() { clubJoin(true); render({ keepScroll: true }); seal('In', 'You’re part of this month’s club goal.'); },
+  'club-join'() { clubJoin(true); render({ keepScroll: true }); seal('In', 'You’re part of this month’s AXEN goal.'); },
   'club-log'() {
     const g = clubGoal();
     sheet(`
       <form class="form">
-        <p class="kicker">Club goal · ${g.month[1]}</p>
+        <p class="kicker">AXEN goal · ${g.month[1]}</p>
         <h2 class="sheet-title">${esc(g.text)}</h2>
         <label class="field"><span>How many ${esc(g.unit)}?</span><input name="n" type="number" inputmode="numeric" min="1" max="100000" required value="1"></label>
         <label class="field"><span>A short note (optional)</span><input name="note" maxlength="120" placeholder="What did you do?"></label>
-        <p class="caption">${esc(g.how)} Everyone in the club sees it in Latest from the club.</p>
+        <p class="caption">${esc(g.how)} Every AXEN member sees it in Latest from AXEN.</p>
         <button class="btn btn-ink" type="submit">Add it</button>
       </form>`, (fd) => {
       const n = Math.max(1, Math.round(Number(fd.get('n')) || 1)); const before = clubGoal().total;
@@ -2014,12 +2018,12 @@ const ACTIONS = {
     });
   },
   'win-five'(btn) { const on = winFive(btn.dataset.id); render({ keepScroll: true }); if (on) toast('High five sent 🙌'); },
-  'win-remove'(btn) { if (!confirm('Remove this win from the club?')) return; winRemove(btn.dataset.id); render({ keepScroll: true }); },
+  'win-remove'(btn) { if (!confirm('Remove this win from AXEN wins?')) return; winRemove(btn.dataset.id); render({ keepScroll: true }); },
   'win-share'() {
     const opts = winOptions();
     sheet(`
       <form class="form">
-        <p class="kicker">Share a win with the whole club</p>
+        <p class="kicker">Share a win with all of AXEN</p>
         <h2 class="sheet-title">What are you proud of?</h2>
         <div class="pick">${opts.map(([k, t], i) => `<label class="pick-row"><input type="radio" name="w" value="${i}" ${i === 0 ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
           <label class="pick-row"><input type="radio" name="w" value="other" ${opts.length ? '' : 'checked'}><span>Something else</span></label></div>
@@ -2030,7 +2034,7 @@ const ACTIONS = {
       const w = String(fd.get('w')); const extra = String(fd.get('text') || '').trim();
       if (w === 'other' && !extra) { toast('Write a line about your win first.'); return; }
       const [kind, text] = w === 'other' ? ['other', extra] : opts[Number(w)];
-      winShare(kind, w === 'other' || !extra ? text : `${text} ${extra}`); closeSheet(); render(); seal('Shared', 'The whole club can see it.');
+      winShare(kind, w === 'other' || !extra ? text : `${text} ${extra}`); closeSheet(); render(); seal('Shared', 'All of AXEN can see it.');
     });
   },
   dm(btn) { closeSheet(); location.hash = `#/chat/${chatFor(btn.dataset.id).cid}`; },
@@ -2039,7 +2043,7 @@ const ACTIONS = {
       <p class="kicker">New message</p>
       <h2 class="sheet-title">Someone on your rope team</h2>
       <div class="pick">${CIRCLE.map((p) => `<button class="pick-row" data-act="dm" data-id="${p.id}">${face(p)}<span>${esc(p.name)}</span></button>`).join('')}</div>
-      <p class="caption">To message someone outside your circle, help them (or get help) through Ask the club.</p>`);
+      <p class="caption">To message someone outside your circle, help them (or get help) through Ask for help.</p>`);
   },
   'chat-more'() {
     const cid = location.hash.split('/')[2]; const c = chatGet(cid); const fn = firstOf(chatWith(c));

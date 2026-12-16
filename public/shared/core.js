@@ -601,14 +601,19 @@ export function areaOf(place = '') {
   const m = place.match(/([A-Z][A-Za-z .'-]+), [A-Z]{2}/); return m ? m[1].trim() : place.split(',')[0].split('·').pop().trim();
 }
 export const myArea = () => areaOf(S.member.city);
-export const isNear = (a) => areaOf(a.where) === myArea();
+// Asks: from Maya's own club, from her area (her club counts when it meets in person), or anywhere in AXEN.
+export const isNear = (a) => (a.club ? !isVirtual() : areaOf(a.where) === myArea());
+export const askWhere = (a) => (a.club ? myClub().name : a.where);
+export const askScopeText = (s) => (s === 'club' ? `${myClub().name} only` : s === 'near' ? `Near me only (${myArea()})` : 'All of AXEN');
 export function askOffer(aid) { const X = social(); if (!X.helped.includes(aid)) { X.helped.push(aid); X.asks.find((a) => a.aid === aid).offers += 1; save(); } }
 export function askSolve(aid) { const X = social(); X.asks = X.asks.filter((a) => a.aid !== aid); save(); }
 export function askAccept(aid, i) { const a = social().asks.find((x) => x.aid === aid); a.accepted.push(i); save(); return a.offers[i]; }
 // The demo answers Maya's new ask after a few seconds, so the offer flow can be seen.
 export function fakeOffer(aid) {
   const a = social().asks.find((x) => x.aid === aid); if (!a) return null;
-  const o = { name: 'Priya Shah', where: 'Circle 7 · Miami', text: 'I’ve been through something similar. Happy to share what I learned. Coffee or a call?' };
+  const o = a.scope === 'club'
+    ? { name: 'Rosa Diaz', where: myClub().name, text: 'I did something like this last year. Want to talk after Tuesday’s meeting?' }
+    : { name: 'Priya Shah', where: 'AXEN Miami', text: 'I’ve been through something similar. Happy to share what I learned. Coffee or a call?' };
   a.offers.push(o); save(); return o;
 }
 export function setSkills(list) { social().skills = list; save(); }

@@ -482,6 +482,9 @@ export function seedSocial(now = Date.now()) {
     asks: [
       { aid: 'mine', mine: true, at: h(30), tag: 'Food', text: 'Has anyone rented a commercial kitchen? What should I watch out for in the contract?',
         offers: [{ name: 'Dana Brooks', where: 'AXEN Fort Lauderdale North', text: 'I rent a shared kitchen in Wilton Manors. Happy to walk you through my contract.' }], accepted: [] },
+      // club: true = someone in Maya's own club.
+      { aid: 'k1', club: true, name: 'Raj Mehta', where: '', at: h(3), tag: 'Money', skills: ['Bookkeeping'], text: 'Anyone know a good accountant for a tiny startup? Bring me a name on Tuesday?', offers: 1 },
+      { aid: 'k2', club: true, name: 'Nina Alvarez', where: '', at: h(20), tag: 'Food', skills: ['Baking'], text: 'Hosting a bake sale for the toy drive. Could someone help me price things and bake a batch?', offers: 0 },
       { aid: 'a1', name: 'Ana Ruiz', where: 'AXEN Fort Lauderdale North', at: h(5), tag: 'Food', skills: ['Food permits', 'Farmers markets'], text: 'Starting a tamale side business. Who knows how Florida’s cottage food and market permits work?', offers: 1 },
       { aid: 'a2', name: 'Priya Shah', where: 'AXEN Miami', at: h(14), tag: 'Money', skills: ['Crowdfunding'], text: 'Looking for someone who has run a Kickstarter. Would you do a 20-minute call?', offers: 2 },
       { aid: 'a3', name: 'Marcus Lee', where: 'AXEN Virtual · Denver, CO', at: h(28), tag: 'Careers', skills: ['Resumes', 'Nursing'], text: 'Switching into nursing. Could someone look over my resume?', offers: 0 },
@@ -538,7 +541,7 @@ export const CLUB_GOALS = [
   ['Log 9,000 habit days', 'habit days', 9000, 5720, 'Each day you keep a habit counts.'],
   ['Do 500 brave things', 'brave things', 500, 297, 'Log each thing that scared you.'],
   ['Finish 1,000 goals of any kind', 'goals', 1000, 604, 'Any goal you finish counts.'],
-  ['Collect 600 toys for the holiday toy drive', 'toys', 600, 412, 'Bring toys to your circle; Facilitators drop them off.'],
+  ['Collect 600 toys for the holiday toy drive', 'toys', 600, 412, 'Bring toys to your club meeting; Facilitators drop them off.'],
 ];
 export const WIN_KINDS = { level: 'Level up', yearly: 'Yearly AXEN Goal', life: 'Life List', monthly: 'Monthly goal', dream: 'Dream step', other: 'Win' };
 export function seedClub(now = Date.now()) {
