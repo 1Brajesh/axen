@@ -1,6 +1,6 @@
 // AXEN prototype service worker. Network first, so testers always get the
 // latest build when online; the cache only steps in when they're offline.
-const CACHE = 'axen-v13';
+const CACHE = 'axen-v14';
 const CORE = [
   '/', '/start.css',
   '/a/', '/a/style.css', '/b/', '/b/style.css', '/c/', '/c/style.css', '/d/', '/d/style.css', '/d/app.js',

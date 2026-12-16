@@ -911,3 +911,7 @@ button.pick-row { width: 100%; text-align: left; }
 button.pick-row { width: 100%; text-align: left; flex-wrap: wrap; }
 button.pick-row:disabled { opacity: .45; }
 button.pick-row .caption { flex-basis: 100%; margin: 0; font-weight: 400; }
+
+/* AXEN goal on Home: join or log right on the card; wins one tap away */
+.club-acts { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.club-acts .link { font-size: 13.5px; white-space: nowrap; }

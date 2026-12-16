@@ -570,7 +570,7 @@ function levelScreen(n) {
 
 const ROLE_TAG = (id) => (facilitators().includes(id) ? 'Facilitator' : roleOf(id)[0] || '');
 function circleNav(k) {
-  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['club', '#/club', 'AXEN'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : isStandin() ? [['lead', '#/lead', 'Stepping in']] : [])];
+  const items = [['thread', '#/thread', 'Thread'], ['messages', '#/messages', 'Messages'], ['ask', '#/ask', 'Ask'], ...(isLead() ? [['lead', '#/lead', 'Facilitator']] : isStandin() ? [['lead', '#/lead', 'Stepping in']] : [])];
   const n = { thread: unread(), messages: chatUnreadTotal() };
   return `<nav class="seg subnav" aria-label="Circle">${items.map(([key, href, label]) => `<a href="${href}" ${key === k ? 'aria-current="page"' : ''}>${label}${key !== k && n[key] ? ` <span class="count">${n[key]}</span>` : ''}</a>`).join('')}</nav>`;
 }
@@ -639,12 +639,17 @@ const fmtN = (n) => n.toLocaleString('en-US');
 function clubGoalCard() {
   const g = clubGoal();
   return `
-  <a class="card card-link card-club" href="#/club">
-    <p class="eyebrow">AXEN goal · ${g.month[0]} · ${g.month[1]}</p>
+  <article class="card card-club">
+    <p class="eyebrow">AXEN goal · ${g.month[0]} · ${g.month[1]} · every club</p>
     <p class="card-title">${esc(g.text)}</p>
     ${bar(g.total, g.target, g.unit)}
-    <p class="meta"><b>${fmtN(g.total)} of ${fmtN(g.target)}</b> ${esc(g.unit)} · ${fmtN(g.people)} members${g.joined ? ' · you’re in' : ''}</p>
-  </a>`;
+    <p class="meta"><b>${fmtN(g.total)} of ${fmtN(g.target)}</b> ${esc(g.unit)} · ${fmtN(g.people)} members${g.joined ? ` · you’re in${g.mine ? `, added ${fmtN(g.mine)}` : ''}` : ''}</p>
+    <p class="hint">${esc(g.how)}</p>
+    <div class="club-acts">
+      ${g.joined ? `<button class="btn btn-primary" data-act="club-log">${icon('plus')} Log what you did</button>` : `<button class="btn btn-primary" data-act="club-join">I’m in</button>`}
+      <a class="link" href="#/club">AXEN wins ›</a>
+    </div>
+  </article>`;
 }
 
 function winHtml(w) {
@@ -665,9 +670,8 @@ function winHtml(w) {
 function clubScreen() {
   const g = clubGoal();
   return {
-    tab: 'circle', title: 'Circle', sub: 'All of AXEN', wide: true,
+    tab: 'home', title: 'All of AXEN', back: '#/', wide: true,
     body: `
-    ${circleNav('club')}
     ${cols(`
       <article class="card club-goal">
         <p class="eyebrow">${g.month[0]} · ${g.month[1]} · AXEN goal, every club together</p>
