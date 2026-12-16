@@ -25,6 +25,18 @@
 - **Meeting timer fixed** (2026-12-16): the handbook gives each member 8–12 minutes, and the Time Keeper knocks at 2 minutes left. The old timer was a 2-minute countdown, which was wrong.
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
+- **Several AXEN Items a week** (2026-12-16): the handbook says one Item a week, but the user said members **typically take multiple actions**, and real practice wins. Decided: **up to 5 Items a week**, all **equal** (no main one), **not tied to a goal**. A **foided** Item is **carried over** to next week by default, and the member can **drop it** and start fresh. Done and flearned ones aren't carried.
+
+## For the real app (not the mock)
+- **Keep the screen on while the meeting timer runs** (the user, 2026-12-16): use the Screen Wake Lock API (or the native equivalent) during circle sharing, and release it when the timer stops or the meeting ends. Not built in the prototype.
+
+## AXEN Items (A–D)
+- **Data:** `S.items = { set, list: [{ text, outcome, note, carried?, shared? }] }` (up to `MAX_ITEMS` = 5 in `data.js`). `S.history` is one entry per Item with its `week`; `weeksOf()` groups it a week per card. Other members have `items` (this week's) and `last` (last week's outcomes, a list). `STATE_VERSION` is 4. Logic in `core.js`: `reportItems`, `tickItem`, `addItem`, `removeItem`, `carryOver`, `commitItems`, `tally`, `tallyText`.
+- **Home card** (A–C "This week's AXEN Items · 3 of 5", D's pledge "This week, I will"): tick an Item off as you go (marks it Done), **Tell your circle** posts a ✅ Done early, **+ Add an action** until 5. The demo starts with 3, one of them carried over from last week's foid.
+- **Report back:** one sheet with Done / Flearned / Foided and an optional line for each Item. A–C show chips; D presses a small seal on each. Then **Set next week's Items** (D: Commit next week's steps): foided ones are listed first, ticked to carry over (untick to drop), then up to 5 new lines (+ Add another, × to remove).
+- **Circle sharing, the Scribe sheet and Can't make it** use the same pattern per person: a result for each of last week's Items, then up to 5 "Next week, they will…" lines. Choosing Foided adds that Item to next week's lines; changing it back takes it out. Items sent ahead arrive filled in.
+- **The record** (Goals → Items → See all weeks): a card per week with "2 done · 1 flearned" and each Item's result. Totals count Items, not weeks.
+
 ## How it works
 - One app (`public/shared/app.js`) runs in all three versions. `<html data-version>` says which version it is, and each version loads its own `style.css` on top of `shared/base.css`.
 - Routing uses the URL hash (`#/goals`, `#/goal/yearly`, `#/life`, `#/profile`, `#/level/2`...). There are four tabs: Home, Goals, Life List and Profile.
@@ -63,9 +75,9 @@
 
 - **RSVP** on the Next meeting card (A–C Home) or its own card under the pledge (D Today): *Coming Tuesday?* **I'll be there** / **Can't make it**, with who else is coming. Data: `S.rsvp`, which starts fresh each week (`rsvp()` in `core.js`; sample answers in `seedRsvp()`: Peter and Caleb coming, Marian away on a work trip with her Item sent ahead, Walter hasn't said).
 - **I'll be there:** a count with faces, **Add to calendar** (a real weekly `.ics` file: `calendarFile()`), and **Scribe sheet** if Maya is the Scribe. *Change* goes back to the question.
-- **Can't make it** (a sheet): an optional reason, **send your Item ahead** (last week's result + next week's step; the step becomes her new AXEN Item) and **Ask the circle to cover Scribe** (her role). It posts once to the circle thread (🗓️ Can't make it). In the demo, Peter replies "I've got Scribe 👍" after 3.5 seconds and takes the role.
+- **Can't make it** (a sheet): an optional reason, **send your Items ahead** (a result for each of this week's Items + up to 5 next steps, which become her new AXEN Items) and **Ask the circle to cover Scribe** (her role). It posts once to the circle thread (🗓️ Can't make it). In the demo, Peter replies "I've got Scribe 👍" after 3.5 seconds and takes the role.
 - **Facilitator** (`#/lead`): "3 coming · 1 away · 1 hasn't said", a list with reasons, and **Remind Walter** (by email; in the demo he says yes after 4 seconds). Meeting mode starts from these answers.
-- **Scribe sheet** (`#/scribe`, from the Home card when Maya is the Scribe): one card per person with last week's Item, Done/Flearned/Foided, **Notes** (wins, obstacles, asks) and **Next week, they will…**. It saves as you type (`S.scribe`, fresh each week; Peter's row is a filled-in example, and away members who sent their Item ahead are filled in). **Post Items to the circle** makes one 📝 post in the thread; Maya's own next step becomes her AXEN Item. This is what the handbook asks of the Scribe ("records AXEN Items and posts them").
+- **Scribe sheet** (`#/scribe`, from the Home card when Maya is the Scribe): one card per person with last week's Items, each Done/Flearned/Foided, **Notes** (wins, obstacles, asks) and **Next week, they will…**. It saves as you type (`S.scribe`, fresh each week; Peter's row is a filled-in example, and away members who sent their Items ahead are filled in). **Post Items to the circle** makes one 📝 post in the thread; Maya's own next steps become her AXEN Items. This is what the handbook asks of the Scribe ("records AXEN Items and posts them").
 
 ## Facilitator tools (A–D)
 
@@ -76,7 +88,7 @@
 - `#/lead` (Circle tab → Facilitator, or "Stepping in"): **Next meeting** (who's running it, the club-wide RSVP with away/hasn't-said names and Remind, **Make tonight's circles**, **Run the night**). Facilitator only: **Join requests**, **Needs you** (sign off Caleb's gate, nudge Greg, who missed 2 meetings), **Facilitators** (founder, co-founder, + Co-Facilitator / Remove, Ask to step in), **Members** with attendance dots, **Invite** (club code), **Club settings**.
 - `#/circles`: tonight's circles as cards (tap a person to move them to another or a new circle; tap a role to change who has it), **Confirm circles** / Start over, **Add someone who turned up**, and who's not in a circle.
 - `#/night`: **Opening** checklist (announcements with this month's theme and club goal, Pick someone to read the mission, introductions), **Circle sharing** (link to circles and your own circle), **Goal call** (leverage, wins, Pick someone to close), **End the night** (saves attendance for the whole club).
-- `#/meeting`: a strip of the 90-minute meeting (Opening 0–15 · **Circle sharing 15–75** · Goal call 75–90), then one person at a time: Here/Away (filled in from the RSVP), last week's AXEN Item (filled in if they sent it ahead), Done/Flearned/Foided and "Next week, they will…". The **Time Keeper's clock** is one turn each: 8–12 minutes (it starts at about 60 minutes ÷ circle size, and − / + changes it), with a bar, a red mark and a **knock at 2 minutes left** (vibrate, toast, red card: "time to commit"), then "Time" at zero. The wrap-up says what comes next (the Goal call). Saving records attendance, and Maya's own result and next step become her AXEN Item.
+- `#/meeting`: a strip of the 90-minute meeting (Opening 0–15 · **Circle sharing 15–75** · Goal call 75–90), then one person at a time: Here/Away (filled in from the RSVP), last week's AXEN Items (filled in if they sent them ahead), each Done/Flearned/Foided, and up to 5 "Next week, they will…" lines. The **Time Keeper's clock** is one turn each: 8–12 minutes (it starts at about 60 minutes ÷ circle size, and − / + changes it), with a bar, a red mark and a **knock at 2 minutes left** (vibrate, toast, red card: "time to commit"), then "Time" at zero. The wrap-up says what comes next (the Goal call). Saving records attendance, and Maya's own results and next steps become her AXEN Items.
 - Data: `seedLead()` in `data.js` (in `S.lead`, made on first use: requests, attendance for the whole club, `cofacs`, `stepIn`); `S.standin`; `S.night`. Logic in `core.js` (`roster`, `host`, `canRun`, `facilitators`, `nightCircles`, `confirmCircles`, `moveTo`, `setRole`, `nightEnd`, `mtgStart`, ...). Both apps draw their own screens. `STATE_VERSION` is 3.
 
 ## Welcome, sign up and sign in
@@ -108,7 +120,7 @@
 ## Version D · Zen
 - The idea: AXEN = Action + the Zen of that action. Calm warm paper (`#f6f2ea`), ink, and the brand red used only like a seal, for moments that matter. Instrument Serif (italic) for intentions and quotes, with the brand's Barlow Condensed and Montserrat.
 - **Today:** a hero whose sky follows the time of day (dawn, day, dusk, night with stars), a mountain whose trail shows Maya's Level as "you are here", and a greeting. Below it:
-  - **The pledge:** "This week, I will…" with a 7-day strip to the next circle. Reporting is Done, Flearned or Foided, and the result is pressed onto the card as a red **seal** (Foided gets a gentle message instead). Then "Commit next week's step", with suggestions.
+  - **The pledge:** "This week, I will…", now a list of up to 5 promises with a 7-day strip to the next circle. Reporting seals each one Done, Flearned or Foided (a small seal per Item). Then "Commit next week's steps", with suggestions that fill the next empty line.
   - **Five quiet minutes:** the daily habit, with a full-screen breathing guide (8-second in and out) and a 5-minute timer. Finishing it marks the habit done.
   - The climb (yearly goal as a filling ridge line), this month's theme, the **rope team** (the circle joined by a rope, with each member's item and last week's stamp; tap to send a high five), and the principle of the day.
 - **Path:** dream to daily as a trail map, your record as a row of small stamps, and the year as a **wheel** of the 12 monthly themes (tap a month).
@@ -121,6 +133,7 @@
 - Logo files and the 2019 mockups (25 unique screenshots) are in the public Google Drive folder "Logo Graphic Files": https://drive.google.com/drive/folders/1XOFdVI4qKxIAASUAqRw2p3mGcpd923hc
 
 ## Deploy log
+- 2026-12-16: up to 5 AXEN Items a week, all equal. Tick off during the week, report each one, foided ones carried over unless dropped. Circle sharing, the Scribe sheet, Can't make it and the record all work per Item.
 - 2026-12-16: AXEN goal moved onto Home (join and log right on the card). The AXEN tab is gone from Circle; AXEN wins are one tap away from the card.
 - 2026-12-16: "Club" now means your local club. The Club tab is the AXEN tab (AXEN goal, AXEN wins), and Ask has My club · Near me · All of AXEN (My club by default, also when posting).
 - 2026-12-16: clubs instead of standing circles. Find your club; tonight's circles proposed from RSVPs (last week's groups kept where they fit, newcomers spread, roles to whoever served least), confirmed and edited by the Facilitator; Run the night (Opening, circle sharing, Goal call); Facilitator = founder, with co-Facilitators and one-night stand-ins (new "Stand-in" view); circle sharing on any member's phone.

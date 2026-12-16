@@ -93,7 +93,7 @@
 .seg { background: var(--surface); }
 .seg button[aria-selected="true"] { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
 
-.field input, .field textarea, .field select { background: var(--surface); }
+.field input, .field textarea, .field select, .report-items input:not([type]), .next-row input { background: var(--surface); }
 .sheet { background: #17181b; border-top: 1px solid var(--line); }
 .scrim { background: rgba(0,0,0,.65); }
 .toast { background: #fff; color: #0f1012; }
@@ -125,3 +125,9 @@
 .msg-me p { background: linear-gradient(100deg, var(--accent), var(--accent-2)); }
 .wa { background: rgba(37,211,102,.08); }
 .card-club { box-shadow: 0 0 0 1.5px rgba(255,35,56,.5); }
+
+/* AXEN Items on the red card */
+.card-item .link { color: #fff; }
+.card-item .it-tick { border-color: rgba(255,255,255,.75); }
+.card-item .it-tick.on { background: #fff; border-color: #fff; color: #e3021a; }
+.card-item .icon-btn { color: rgba(255,255,255,.85); }

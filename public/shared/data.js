@@ -36,7 +36,7 @@ export const GOAL_TYPES = {
   dream:   { label: 'Dream',   what: 'Your life’s primary goal.',            rule: 'Write it. Share it. Break it into years.' },
   yearly:  { label: 'Yearly',  what: 'Your AXEN Goal for this year.',        rule: 'Done by Dec 31. Feeds the Dream.' },
   monthly: { label: 'Monthly', what: 'A themed goal from your Life List.',   rule: 'Builds momentum.' },
-  item:    { label: 'Weekly',  what: 'Your AXEN Item: one step of the Yearly goal.', rule: 'Can’t fail. You flearn or foid.' },
+  item:    { label: 'Weekly',  what: 'Your AXEN Items: up to 5 actions you’ll take this week.', rule: 'Can’t fail. You flearn or foid.' },
   habit:   { label: 'Daily',   what: 'A habit. Meditate, read, journal, floss.', rule: '5 minutes. Every day.' },
 };
 
@@ -117,16 +117,16 @@ export const LEVELS = [
 // Maya's circle (circles are 4–5 people, per the handbook).
 export const CIRCLE = [
   { id: 'peter', name: 'Peter Avis', city: 'Miami, FL', vcity: 'Austin, TX', level: 1, dream: 'Start my own business.',
-    item: 'Register my business name with the state.', last: 'done',
+    items: ['Register my business name with the state.', 'Ask two friends to taste-test my menu.'], last: ['done', 'done'],
     bio: 'Recent college grad and barista, saving up to start my own business. Shoot me a message if you want to shoot some hoops.' },
   { id: 'marian', name: 'Marian Howell', city: 'Hollywood, FL', vcity: 'Denver, CO', level: 3, dream: 'Become a scuba diving pro.',
-    item: 'Book my open-water certification dive.', last: 'flearn',
+    items: ['Book my open-water certification dive.', 'Watch two dive-safety videos.'], last: ['flearn', 'done'],
     bio: 'Marine biology nerd. Happiest 30 feet under.' },
   { id: 'caleb', name: 'Caleb Gregory', city: 'Fort Lauderdale, FL', vcity: 'Portland, OR', level: 2, dream: 'Visit all 50 U.S. states.',
-    item: 'Plan a road-trip route through the Carolinas.', last: 'done',
+    items: ['Plan a road-trip route through the Carolinas.', 'Price a used camper van.', 'Ask my boss for a week off in May.'], last: ['done', 'foid'],
     bio: 'DJ on weekends, map collector always. 23 states down.' },
   { id: 'walter', name: 'Walter Burns', city: 'Boca Raton, FL', vcity: 'Chicago, IL', level: 1, dream: 'Become an extra on a TV show.',
-    item: 'Sign up with two casting agencies.', last: 'foid',
+    items: ['Sign up with two casting agencies.'], last: ['foid'],
     bio: 'Accountant by day. Community theater by night.' },
 ];
 
@@ -141,22 +141,22 @@ export const CLUB = [
 // comes each week, so these people share circles with Maya some weeks and not others.
 // Made up; no photos, so they show initials.
 export const MEMBERS = [
-  { id: 'barry', name: 'Barry Fisher', city: 'Fort Lauderdale, FL', vcity: 'Atlanta, GA', level: 5, dream: 'Buy a house in Ibiza.', item: 'Draft the spring kickoff talk.', last: 'done',
+  { id: 'barry', name: 'Barry Fisher', city: 'Fort Lauderdale, FL', vcity: 'Atlanta, GA', level: 5, dream: 'Buy a house in Ibiza.', items: ['Draft the spring kickoff talk.', 'Call two people who missed last month.'], last: ['done', 'done'],
     bio: 'Founded AXEN Fort Lauderdale. Ask him about the burrito rule.' },
   ...[
-    ['nina', 'Nina Alvarez', 3, 'Run the Boston Marathon.', 'Run 30 miles this week.', 'done'],
-    ['raj', 'Raj Mehta', 2, 'Launch my budgeting app.', 'Ship the sign-up screen.', 'flearn'],
-    ['rosa', 'Rosa Diaz', 4, 'Open a dance studio.', 'Tour two studio spaces.', 'done'],
-    ['ben', 'Ben Carter', 1, 'Learn to sail.', 'Book a beginner sailing class.', 'foid'],
-    ['aisha', 'Aisha Grant', 2, 'Publish a poetry book.', 'Submit three poems to journals.', 'done'],
-    ['luis', 'Luis Ortega', 3, 'Become a firefighter.', 'Pass the practice fitness test.', 'flearn'],
-    ['tasha', 'Tasha Reid', 2, 'Pay off my student loans.', 'Ask for a raise.', 'done'],
-    ['omar', 'Omar Haddad', 1, 'Speak Spanish fluently.', 'Do 5 days of Spanish lessons.', 'done'],
-    ['bea', 'Bea Lindqvist', 2, 'Walk the Camino de Santiago.', 'Break in my hiking boots.', 'done'],
-    ['greg', 'Greg Shaw', 1, 'Build my own canoe.', 'Buy the plans.', ''],
-    ['kofi', 'Kofi Mensah', 3, 'Record an album.', 'Finish the demo of track two.', 'flearn'],
-    ['hana', 'Hana Mori', 1, 'Start a pottery business.', '', '', true],
-  ].map(([id, name, level, dream, item, last, fresh]) => ({ id, name, initials: true, city: 'Fort Lauderdale, FL', vcity: 'Virtual', level, dream, item, last, fresh: !!fresh })),
+    ['nina', 'Nina Alvarez', 3, 'Run the Boston Marathon.', ['Run 30 miles this week.', 'Book a sports massage.'], ['done', 'done']],
+    ['raj', 'Raj Mehta', 2, 'Launch my budgeting app.', ['Ship the sign-up screen.', 'Interview three beta users.'], ['flearn', 'done']],
+    ['rosa', 'Rosa Diaz', 4, 'Open a dance studio.', ['Tour two studio spaces.'], ['done']],
+    ['ben', 'Ben Carter', 1, 'Learn to sail.', ['Book a beginner sailing class.'], ['foid']],
+    ['aisha', 'Aisha Grant', 2, 'Publish a poetry book.', ['Submit three poems to journals.', 'Write every morning for 20 minutes.'], ['done', 'flearn']],
+    ['luis', 'Luis Ortega', 3, 'Become a firefighter.', ['Pass the practice fitness test.'], ['flearn']],
+    ['tasha', 'Tasha Reid', 2, 'Pay off my student loans.', ['Ask for a raise.', 'Cancel two subscriptions.'], ['done', 'done']],
+    ['omar', 'Omar Haddad', 1, 'Speak Spanish fluently.', ['Do 5 days of Spanish lessons.'], ['done']],
+    ['bea', 'Bea Lindqvist', 2, 'Walk the Camino de Santiago.', ['Break in my hiking boots.', 'Walk 10 miles on Saturday.'], ['done', 'foid']],
+    ['greg', 'Greg Shaw', 1, 'Build my own canoe.', ['Buy the plans.'], []],
+    ['kofi', 'Kofi Mensah', 3, 'Record an album.', ['Finish the demo of track two.', 'Book studio time.'], ['flearn', 'done']],
+    ['hana', 'Hana Mori', 1, 'Start a pottery business.', [], [], true],
+  ].map(([id, name, level, dream, items, last, fresh]) => ({ id, name, initials: true, city: 'Fort Lauderdale, FL', vcity: 'Virtual', level, dream, items, last, fresh: !!fresh })),
 ];
 // Circles at the last meeting (Maya's is CIRCLE above). Bea, Greg and Kofi missed it; Hana is new.
 export const LAST_CIRCLES = [['maya', 'peter', 'marian', 'caleb', 'walter'], ['barry', 'nina', 'raj', 'rosa'], ['ben', 'aisha', 'luis', 'tasha', 'omar']];
@@ -270,18 +270,21 @@ const MONTHLY = [
   ['Club bake sale for the toy drive', null],
 ];
 
+// Members take several actions a week (up to MAX_ITEMS), all equal and not tied to a goal.
+export const MAX_ITEMS = 5;
 const HISTORY = [
-  // newest first: [text, outcome, note]
-  ['Bake 40 loaves for Saturday’s market', 'done', 'Sold out by 11am.'],
-  ['Ask the market manager for a corner booth', 'flearn', 'She said no, but the booth list opens in March. I’m on it.'],
-  ['Draft the menu section of my business plan', 'foid', 'Avoided it all week. Breaking it into smaller pieces.'],
-  ['Price out three commercial kitchen rentals', 'done', 'Cheapest is $22/hour, nights only.'],
-  ['Ask a stranger for $1 (Failure Club)', 'flearn', 'Got a no, then a yes on the second try!'],
-  ['Test two new recipes and get feedback from 5 people', 'done', 'Guava rolls won.'],
-  ['Write my Why, How, What', 'done', ''],
-  ['Serve as Scribe for my circle', 'done', ''],
-  ['Write 20 more Life List goals', 'done', 'Up to 62.'],
-  ['Get price quotes for a stand mixer', 'done', ''],
+  // newest week first; each week: [text, outcome, note]
+  [['Bake 40 loaves for Saturday’s market', 'done', 'Sold out by 11am.'],
+    ['Ask the market manager for a corner booth', 'flearn', 'She said no, but the booth list opens in March. I’m on it.'],
+    ['Draft the menu section of my business plan', 'foid', 'Avoided it all week.']],
+  [['Price out three commercial kitchen rentals', 'done', 'Cheapest is $22/hour, nights only.'],
+    ['Ask a stranger for $1 (Failure Club)', 'flearn', 'Got a no, then a yes on the second try!']],
+  [['Test two new recipes and get feedback from 5 people', 'done', 'Guava rolls won.'],
+    ['Write my Why, How, What', 'done', ''],
+    ['Serve as Scribe for my circle', 'done', '']],
+  [['Write 20 more Life List goals', 'done', 'Up to 62.'],
+    ['Get price quotes for a stand mixer', 'done', ''],
+    ['Sign up for a food handler course', 'foid', '']],
 ];
 
 // Levels progress: done milestones as "level-index" (0-based index within the level).
@@ -289,7 +292,7 @@ const MILESTONES_DONE = ['1-0', '1-1', '1-2', '1-3', '1-4', '2-0', '2-1'];
 
 // Local calendar day as YYYY-MM-DD (toISOString would shift evening times to the next UTC day).
 // Bump when the saved shape changes: older saved demos then restart from the sample.
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -298,9 +301,9 @@ export function seed(now = new Date()) {
   const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
   // History dates: one per past weekly meeting.
   const lastMeeting = previousMeeting(now);
-  const history = HISTORY.map(([text, outcome, note], i) => {
+  const history = HISTORY.flatMap((week, i) => {
     const d = new Date(lastMeeting); d.setDate(d.getDate() - 7 * (i + 1));
-    return { text, outcome, note, week: isoDay(d) };
+    return week.map(([text, outcome, note]) => ({ text, outcome, note, week: isoDay(d) }));
   });
   return {
     version: STATE_VERSION,
@@ -351,11 +354,14 @@ export function seed(now = new Date()) {
         { date: isoDay(daysAgo(now, 16)), text: 'Business plan: finished the pricing section (5 of 8).' },
       ],
     },
-    item: {
-      text: 'Email three café owners and ask each for a 20-minute coffee chat.',
+    // This week's AXEN Items. Last week's foided one was carried over.
+    items: {
       set: isoDay(lastMeeting),
-      outcome: null,
-      note: '',
+      list: [
+        { text: 'Email three café owners and ask each for a 20-minute coffee chat.', outcome: null, note: '' },
+        { text: 'Draft the menu section of my business plan', outcome: null, note: '', carried: true },
+        { text: 'Bake 40 loaves for Saturday’s market', outcome: null, note: '' },
+      ],
     },
     history,
     habit: { text: 'Journal for 5 minutes', streak: 12, lastDone: isoDay(yesterday) },
@@ -430,7 +436,7 @@ export function seedRsvp(week) {
     others: {
       peter: { a: 'yes' },
       caleb: { a: 'yes' },
-      marian: { a: 'no', why: 'Work trip to Orlando.', out: 'done', next: 'Buy a dive log and plan my first two dives.' },
+      marian: { a: 'no', why: 'Work trip to Orlando.', out: ['done', 'done'], next: ['Buy a dive log and plan my first two dives.', 'Swim 1,000 yards twice.'] },
       walter: { a: null },
       barry: { a: 'yes' }, nina: { a: 'yes' }, raj: { a: 'yes' }, rosa: { a: 'yes' }, ben: { a: 'yes' }, aisha: { a: 'yes' },
       luis: { a: 'yes' }, omar: { a: 'yes' }, bea: { a: 'yes' }, kofi: { a: 'yes' }, hana: { a: 'yes' },
@@ -446,7 +452,7 @@ export function seedNight(week) {
 }
 // The Scribe sheet for one meeting. Peter's row is filled in as an example.
 export function seedScribe(week) {
-  return { week, posted: false, rows: { peter: { out: 'done', notes: 'Name approved! Nervous about the bank paperwork.', next: 'Open a business bank account.' } } };
+  return { week, posted: false, rows: { peter: { out: ['done', 'flearn'], notes: 'Name approved! Friends liked the tacos, not the soup.', next: ['Open a business bank account.', 'Rework the soup recipe.'] } } };
 }
 
 // ---- Circle thread and Ask the club (demo) -----------------------------------

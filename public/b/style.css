@@ -192,7 +192,7 @@ label.out-foid:has(input:checked) { background: var(--foid); border-color: var(-
 
 /* Forms and sheets. */
 .field span { font-weight: 500; letter-spacing: .02em; }
-.field input, .field textarea, .field select { background: #fffaf7; border-color: var(--line); }
+.field input, .field textarea, .field select, .report-items input:not([type]), .next-row input { background: #fffaf7; border-color: var(--line); }
 .sheet { background: var(--bg); border-radius: 30px 30px 0 0; }
 .sheet::before { content: ''; position: absolute; right: 54px; top: -2px; width: 120px; height: 60px; background: url(/b/img/garland.svg) right top / auto 120% no-repeat; opacity: .5; pointer-events: none; transform: scaleY(-1); }
 .notice { background: #fdf0ee; border-radius: var(--radius-sm); }

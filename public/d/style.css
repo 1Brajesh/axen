@@ -390,9 +390,9 @@ input, textarea, select { font: inherit; color: inherit; }
 .form .btn { margin-top: 4px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field span { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.field input, .field textarea, .field select { width: 100%; border: 0; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); padding: 13px 14px; font-size: 16px; resize: vertical; }
+.field input, .field textarea, .field select, .report-items input:not([type]), .next-row input { width: 100%; border: 0; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); padding: 13px 14px; font-size: 16px; resize: vertical; }
 .field textarea { font: 400 19px/1.35 var(--serif); }
-.field input:focus, .field textarea:focus, .field select:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.field input:focus, .field textarea:focus, .field select:focus, .report-items input:not([type]):focus, .next-row input:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 #sheet-root { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
@@ -915,3 +915,38 @@ button.pick-row .caption { flex-basis: 100%; margin: 0; font-weight: 400; }
 /* AXEN goal on Home: join or log right on the card; wins one tap away */
 .club-acts { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .club-acts .link { font-size: 13.5px; white-space: nowrap; }
+
+/* AXEN Items: up to five promises a week, each sealed at report time */
+.pledges { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 4px; }
+.pl { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pl:last-child { border-bottom: 0; }
+.pl-tick { flex: none; width: 26px; height: 26px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #cfc6b6; display: grid; place-items: center; color: transparent; }
+.pl-tick .ic { width: 15px; height: 15px; stroke-width: 2.6; }
+.pl-tick.on { background: var(--red); box-shadow: none; color: #fff; }
+.pl-body { flex: 1; min-width: 0; }
+.pl-text { font: italic 400 22px/1.2 var(--serif); letter-spacing: -.005em; }
+.pl-done .pl-text { color: var(--ink-2); text-decoration: line-through; text-decoration-color: rgba(221,4,25,.55); text-decoration-thickness: 1.5px; }
+.pledge.is-reported .pl-done .pl-text { text-decoration: none; }
+.pl .stamp { flex: none; margin-top: 4px; font-size: 10.5px; padding: 4px 7px 3px; }
+.pl .stamp .mark { width: 5px; height: 11px; }
+.pl-share, .pl-add { margin: 4px 0 0; font-size: 13px; }
+.pl-add { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 10px 36px; }
+.pl-add .ic, .next-more .ic { width: 14px; height: 14px; }
+.pl-x { flex: none; width: 28px; height: 28px; font-size: 18px; }
+.pl-tally { margin: 8px 0 0; }
+.pledge > .btn { margin-top: 14px; }
+.report-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.report-items li { display: grid; gap: 8px; }
+.next-list { display: grid; gap: 8px; }
+.next-row { display: flex; gap: 6px; align-items: center; }
+.next-row input { flex: 1; min-width: 0; }
+.next-x { flex: none; font-size: 18px; }
+.next-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; }
+.minis { display: inline-flex; gap: 3px; flex: none; }
+.minis .mini { width: 11px; height: 11px; border-width: 1.5px; border-radius: 3px; }
+.member-items { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.history .h-week { padding-bottom: 10px; }
+.history .wk-items { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
+.history .wk-items li { position: relative; background: none; box-shadow: none; border-radius: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.history .wk-items .h-text { font-size: 18px; margin-top: 0; }
+.history .wk-items .stamp { top: 10px; right: 0; }

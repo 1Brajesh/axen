@@ -4,24 +4,24 @@
 // small rituals (a pledge, a seal, five quiet minutes) that make progress feel good.
 // Same handbook content and sample member as A–C (shared/data.js, shared/core.js).
 import {
-  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CLUBS, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, CHAT_DAYS, WIN_KINDS, nextMeeting, previousMeeting,
+  PRINCIPLES, MONTHS, GOAL_TYPES, OUTCOMES, CATEGORIES, LEVELS, CIRCLE, CLUBS, ROLES, ROLE_HINTS, POST_KINDS, ASK_TAGS, CHAT_DAYS, WIN_KINDS, MAX_ITEMS, nextMeeting, previousMeeting,
 } from '/shared/data.js';
 import {
   VERSION, VERSIONS, S, save, resetState, esc, $, today, isoDay, parseDay, fmt, shortDate, pct,
-  firstName, monthIdx, daysLeftInYear, dayDiff, MARK, itemStats, habitState, habitDays,
+  firstName, monthIdx, daysLeftInYear, dayDiff, MARK, itemStats, tallyText, itemsReported, reportItems, tickItem, addItem, removeItem, carryOver, commitItems, weeksOf, habitState, habitDays,
   lifeDone, level, levelProgress, gateDone,
   signIn, signOut, pending, setPending, maskEmail, authRedirect, wireCode, resendTimer,
   canInstall, promptInstall, onInstallChange, isStandalone, isIOS, WIDE,
   isVirtual, myClub, memberCity, facilitator, circleWhen, findClubs, tzAbbr,
   isLead, lead, roster, byId, leadCode, leadApprove, leadDecline, leadSignOff, leadNudge, leadNewCode, needsCheckIn,
-  MTG, mtgStart, mtgSummary, mtgSave, initials,
+  MTG, mtgStart, mtgSetOut, mtgSummary, mtgSave, initials,
   roleOf, social, person, threadPosts, unread, markSeen, postAdd, postFive, postReply, ago,
   myAsks, clubAsks, askMatches, askAdd, askOffer, askSolve, askAccept, fakeOffer, setSkills,
   chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
   waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
   club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear, askWhere, askScopeText,
   myRole, rsvp, rsvpOf, rsvpTally, rsvpYes, rsvpChange, rsvpAway, rsvpCovered, rsvpRemind, rsvpAnswered, calendarFile,
-  isScribe, scribe, scribeRow, scribeSet, scribePost, scribePeople,
+  isScribe, scribe, scribeRow, scribeSet, scribeSetOut, scribePost, scribePeople,
   isStandin, standin, standinAnswer, canRun, host, facilitators, addCofac, removeCofac, askStepIn,
   night, comingIds, nightCircles, myNight, confirmCircles, remakeCircles, moveTo, setRole, addWalkIn, nightCheck, nightEnd,
 } from '/shared/core.js';
@@ -62,6 +62,19 @@ const face = (p, cls = '') => ((p.photo || p.id) && !p.initials
   : `<span class="face face-initials ${cls}" role="img" aria-label="${esc(p.name)}">${esc(initials(p.name))}</span>`);
 const OUT_LABEL = { done: 'Done', flearn: 'Flearned', foid: 'Foided' };
 const stampSmall = (o) => o ? `<span class="stamp stamp-${o}">${o === 'foid' ? '' : MARK}${OUT_LABEL[o]}</span>` : '';
+// A small seal per Item from last week, for lists of people.
+const minis = (outs) => ((outs || []).length ? `<span class="minis" title="${esc(tallyText(outs))}">${outs.map((o) => `<span class="mini mini-${o}"></span>`).join('')}</span>` : '');
+const itemsShort = (items) => (items.length ? `${items[0]}${items.length > 1 ? ` +${items.length - 1} more` : ''}` : '');
+// One result per Item: Done, Flearned or Foided. `extra` adds attributes to each radio.
+const outPick = (name, val, extra = '') => `<div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="${name}" value="${k}" ${extra} ${val === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>`;
+// Up to MAX_ITEMS "next week" lines. Foided Items arrive filled in; × or clear a line to drop it.
+// kind: 'form' (read with FormData), 'mtg' (circle sharing) or 'sc' (the Scribe sheet, with id).
+function nextFields(list, kind, id = '', ph = 'They say it aloud; the Scribe writes it here') {
+  const rows = list.length ? list : [''];
+  const row = (t) => `<div class="next-row"><input name="next" maxlength="160" value="${esc(t)}" placeholder="${esc(ph)}"><button type="button" class="icon-btn next-x" data-act="next-x" aria-label="Remove this one">×</button></div>`;
+  return `<div class="next-list" data-next="${kind}" data-id="${id}">${rows.map(row).join('')}
+    <button type="button" class="link next-more" data-act="next-more" ${rows.length >= MAX_ITEMS ? 'hidden' : ''}>${icon('plus')} Add another</button></div>`;
+}
 
 // Two columns on tablet and desktop; on a phone they stack in the same order.
 const cols = (a, b, cls = '') => `<div class="cols"><div class="col ${cls}">${a}</div><div class="col">${b}</div></div>`;
@@ -140,7 +153,7 @@ function ridge(done, target) {
 
 // The week between two circle meetings, one segment a day.
 function weekStrip() {
-  const set = S.item.set ? parseDay(S.item.set) : today();
+  const set = S.items.set ? parseDay(S.items.set) : today();
   const t = today(); const m = nextMeeting(t);
   const until = dayDiff(t, m);
   const segs = Array.from({ length: 7 }, (_, i) => {
@@ -175,19 +188,29 @@ function wheel() {
 
 // ---- Screens ----------------------------------------------------------------
 
+// This week's AXEN Items: up to five promises, ticked off as the week goes, sealed at report time.
 function pledgeCard({ full = false } = {}) {
-  const it = S.item;
+  const list = S.items.list; const done = itemsReported();
   const fresh = justStamped; justStamped = false;
   return `
-  <article class="card pledge ${it.outcome ? 'is-reported' : ''}">
-    ${it.outcome ? `<span class="stamp stamp-${it.outcome} ${fresh ? 'stamp-fresh' : ''}">${it.outcome === 'foid' ? '' : MARK}${OUT_LABEL[it.outcome]}</span>` : ''}
-    <p class="kicker">This week, I will</p>
-    <p class="pledge-text">${esc(it.text)}</p>
+  <article class="card pledge ${done ? 'is-reported' : ''}">
+    <p class="kicker">This week, I will · ${list.length} of ${MAX_ITEMS}</p>
+    <ol class="pledges">${list.map((it, i) => `
+      <li class="pl ${it.outcome ? `pl-${it.outcome}` : ''}">
+        ${done ? '' : `<button class="pl-tick ${it.outcome === 'done' ? 'on' : ''}" data-act="item-tick" data-i="${i}" aria-pressed="${it.outcome === 'done'}" aria-label="Done: ${esc(it.text)}">${icon('check')}</button>`}
+        <div class="pl-body"><p class="pl-text">${esc(it.text)}</p>
+          ${it.carried ? '<p class="caption">Carried over</p>' : ''}
+          ${it.outcome === 'done' && !done ? (it.shared ? '<p class="caption">Your circle knows.</p>' : `<button class="link pl-share" data-act="item-share" data-i="${i}">Tell your circle</button>`) : ''}
+          ${it.note ? `<p class="note">“${esc(it.note)}”</p>` : ''}</div>
+        ${done || (it.outcome && it.outcome !== 'done') ? `<span class="${done && fresh ? 'stamp-fresh' : ''}">${stampSmall(it.outcome)}</span>` : ''}
+        ${full && !done ? `<button class="icon-btn pl-x" data-act="item-remove" data-i="${i}" aria-label="Remove">×</button>` : ''}
+      </li>`).join('') || '<li class="caption">No promises yet. Add up to five things you’ll do this week.</li>'}</ol>
+    ${!done && list.length < MAX_ITEMS ? `<button class="link pl-add" data-act="item-add">${icon('plus')} Add an action</button>` : ''}
     ${weekStrip()}
-    ${it.outcome
-      ? `${it.note ? `<p class="note">“${esc(it.note)}”</p>` : ''}
-         <button class="btn btn-ink" data-act="commit">${icon('plus')} Commit next week’s step</button>`
-      : `<button class="btn btn-ink" data-act="report">Report back</button>
+    ${done
+      ? `<p class="caption pl-tally">${tallyText(list.map((it) => it.outcome))}</p>
+         <button class="btn btn-ink" data-act="commit">${icon('plus')} Commit next week’s steps</button>`
+      : `<button class="btn btn-ink" data-act="report" ${list.length ? '' : 'disabled'}>Report back</button>
          ${full ? '<p class="fine">An AXEN Item can’t fail. You do it, you flearn (fail and learn), or you foid (fail by avoiding). Every one is an outcome.</p>' : ''}`}
   </article>`;
 }
@@ -241,8 +264,8 @@ function meetCard() {
     <article class="card meetcard is-no">
       ${head}
       <p class="serif-m">Away <em>this time.</em> <button class="link" data-act="rsvp-change">Change</button></p>
-      <p class="caption">${r.ahead ? `${icon('check')} Your AXEN Item was sent ahead.` : 'Your circle knows.'}${r.cover ? ` ${esc(first(byId(r.cover)))} is covering ${esc(r.coverRole || role)}.` : r.coverAsked ? ' Asked the circle to cover your role.' : ''}</p>
-      ${r.ahead ? '' : '<button class="btn btn-quiet" data-act="rsvp-no">Send your Item ahead</button>'}
+      <p class="caption">${r.ahead ? `${icon('check')} Your AXEN Items were sent ahead.` : 'Your circle knows.'}${r.cover ? ` ${esc(first(byId(r.cover)))} is covering ${esc(r.coverRole || role)}.` : r.coverAsked ? ' Asked the circle to cover your role.' : ''}</p>
+      ${r.ahead ? '' : '<button class="btn btn-quiet" data-act="rsvp-no">Send your Items ahead</button>'}
       ${rope}
     </article>`;
 }
@@ -277,8 +300,8 @@ function ropeTeam() {
     <ul class="rope-list">${team.map((c) => `
       <li><button data-act="member" data-id="${c.id}">
         <span class="rl-name">${esc(c.name.split(' ')[0])}</span>
-        <span class="rl-item">${esc(c.item || 'First meeting')}</span>
-        ${stampSmall(c.last)}
+        <span class="rl-item">${esc(itemsShort(c.items || []) || 'First meeting')}</span>
+        ${minis(c.last)}
       </button></li>`).join('')}</ul>
     ${threadLink()}
   </section>`;
@@ -345,10 +368,10 @@ function pathScreen() {
     ['dream', '#/goal/dream', S.dream.text, 'The summit'],
     ['yearly', '#/goal/yearly', S.yearly.text, `${S.yearly.metric.done} of ${S.yearly.metric.target} ${S.yearly.metric.label.toLowerCase()}`],
     ['monthly', '#/monthly', S.monthly[mi].goal || 'Not chosen yet', `${MONTHS[mi][0]} · ${MONTHS[mi][1]}`],
-    ['item', '#/goal/item', S.item.text, S.item.outcome ? OUT_LABEL[S.item.outcome] : 'Due at your next circle'],
+    ['item', '#/goal/item', itemsShort(S.items.list.map((it) => it.text)) || 'None yet', itemsReported() ? tallyText(S.items.list.map((it) => it.outcome)) : `${S.items.list.length} this week · due at your next circle`],
     ['habit', '#/goal/habit', S.habit.text, `${streak} days in a row`],
   ];
-  const record = S.history.slice().reverse().concat(S.item.outcome ? [S.item] : []);
+  const record = S.history.slice().reverse().concat(S.items.list.filter((it) => it.outcome));
   return {
     tab: 'path', title: 'Your path', wide: true,
     body: `
@@ -462,23 +485,23 @@ function yearlyEditScreen() {
   };
 }
 
-function historyList(list) {
-  return `<ol class="history">${list.map((h) => `
-    <li><time>Week of ${shortDate(h.week)}</time>
-      <p class="h-text">${esc(h.text)}</p>
-      ${h.note ? `<p class="note">${esc(h.note)}</p>` : ''}
-      ${stampSmall(h.outcome)}
+// The record, a card per week.
+function historyList(weeks) {
+  return `<ol class="history">${weeks.map((w) => `
+    <li class="h-week"><time>Week of ${shortDate(w.week)} · ${tallyText(w.items.map((h) => h.outcome))}</time>
+      <ul class="wk-items">${w.items.map((h) => `
+        <li><p class="h-text">${esc(h.text)}</p>${stampSmall(h.outcome)}${h.note ? `<p class="note">${esc(h.note)}</p>` : ''}</li>`).join('')}</ul>
     </li>`).join('')}</ol>`;
 }
 
 function itemScreen() {
   return {
-    tab: 'path', title: 'AXEN Item', back: '#/goals',
+    tab: 'path', title: 'AXEN Items', back: '#/goals',
     body: `
-    <section class="intro"><p class="serif-lead">${GOAL_TYPES.item.what} Proactive, in your control, stated positively.</p></section>
+    <section class="intro"><p class="serif-lead">${GOAL_TYPES.item.what} Each one proactive, in your control, stated positively.</p></section>
     ${pledgeCard({ full: true })}
-    <h2 class="label">Before this one</h2>
-    ${historyList(S.history.slice(0, 3))}
+    <h2 class="label">Weeks before</h2>
+    ${historyList(weeksOf(S.history).slice(0, 2))}
     <a class="btn btn-quiet" href="#/history">See every week</a>`,
   };
 }
@@ -490,7 +513,7 @@ function historyScreen() {
     body: `
     <section class="intro"><h1 class="display">Your record</h1>
     <p class="serif-lead">${n.done} done, ${n.flearn} flearned, ${n.foid} foided. Failure is an outcome. It’s where learning happens.</p></section>
-    ${historyList(S.history)}`,
+    ${historyList(weeksOf(S.history))}`,
   };
 }
 
@@ -742,7 +765,7 @@ function threadScreen() {
     `, `<div class="wide-only">
       <h2 class="label">This week, they will</h2>
       <ul class="rope-list">${CIRCLE.map((m) => `
-        <li><button data-act="member" data-id="${m.id}"><span class="rl-name">${esc(m.name.split(' ')[0])}</span><span class="rl-item">${esc(m.item)}</span>${stampSmall(m.last)}</button></li>`).join('')}</ul>
+        <li><button data-act="member" data-id="${m.id}"><span class="rl-name">${esc(m.name.split(' ')[0])}</span><span class="rl-item">${esc(itemsShort(m.items))}</span>${minis(m.last)}</button></li>`).join('')}</ul>
       <div class="meet card"><span class="meet-where">${icon(virt ? 'video' : 'pin')}<span><b>${virt ? 'On video' : esc(c.place)}</b>${esc(circleWhen(c))}</span></span></div>
     </div>`)}`,
   };
@@ -971,7 +994,7 @@ function standinCard() {
 function rsvpList() {
   const t = rsvpTally();
   const row = (p, k) => { const r = rsvpOf(p.id); return `
-    <li class="rsvp-${k}">${face(p)}<span><b>${esc(p.me ? 'You' : first(p))}</b>${k === 'no' && (r.why || r.out || r.ahead) ? `<small>${esc(r.why || '')}${r.out || r.ahead ? ' Item sent ahead.' : ''}</small>` : ''}</span>
+    <li class="rsvp-${k}">${face(p)}<span><b>${esc(p.me ? 'You' : first(p))}</b>${k === 'no' && (r.why || (r.out || []).length || r.ahead) ? `<small>${esc(r.why || '')}${(r.out || []).length || r.ahead ? ' Items sent ahead.' : ''}</small>` : ''}</span>
       <em>${k === 'no' ? 'Away' : 'Hasn’t said'}</em></li>`; };
   return `
     <div class="rsvp-rope">${t.yes.slice(0, 7).map((p) => face(p)).join('')}<span class="caption">${t.yes.length} coming</span></div>
@@ -1152,7 +1175,7 @@ const turnSecs = () => (MTG ? MTG.turn : 10) * 60;
 const clockLeft = () => (clock.left ?? turnSecs());
 const clockText = () => { const l = clockLeft(); return l > 0 ? `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}` : 'Time'; };
 const clockPhase = () => { const l = clockLeft(); return l <= 0 ? 'over' : l <= 120 ? 'knock' : ''; };
-const CLOCK_CUE = { '': 'Open · Share · Commit. Knock at 2 minutes left.', knock: 'Knock knock: 2 minutes left. Time to commit next week’s step.', over: 'Time. Move on once they’ve committed.' };
+const CLOCK_CUE = { '': 'Open · Share · Commit. Knock at 2 minutes left.', knock: 'Knock knock: 2 minutes left. Time to commit next week’s steps.', over: 'Time. Move on once they’ve committed.' };
 function clockPaint() {
   const card = $('.mtg-timer'); if (!card) return;
   const ph = clockPhase();
@@ -1178,7 +1201,8 @@ function meetingScreen() {
       <div class="numbers mtg-numbers"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.flearn}</b><span>Flearned</span></div><div><b>${s.foid}</b><span>Foided</span></div></div>
       <h2 class="label">Next week, they will</h2>
       <ol class="history">${MTG.people.map((id) => { const p = byId(id); return `
-        <li><time>${esc(p.name)}${MTG.here[id] ? '' : ' · away'}</time><p class="h-text">${esc(MTG.next[id] || '—')}</p>${stampSmall(MTG.out[id])}</li>`; }).join('')}</ol>
+        <li class="h-week"><time>${esc(p.name)}${MTG.here[id] ? '' : ' · away'}${(MTG.out[id] || []).some(Boolean) ? ` · ${tallyText(MTG.out[id])}` : ''}</time>
+          <ul class="wk-items">${(MTG.next[id] || []).filter((t) => t.trim()).map((t) => `<li><p class="h-text">${esc(t)}</p></li>`).join('') || '<li><p class="caption">Not set yet</p></li>'}</ul></li>`; }).join('')}</ol>
       <button class="btn btn-red" data-act="mtg-save">Seal the meeting</button>
       <button class="btn btn-quiet" data-act="mtg-prev">Back</button>`,
     };
@@ -1198,11 +1222,11 @@ function meetingScreen() {
     </section>
     <div class="card pledge mtg-item">
       <p class="kicker">Last week, ${esc(first(p))} said${MTG.ahead[id] ? ' · sent ahead' : ''}</p>
-      <p class="pledge-text">${esc(p.item || 'Nothing yet: this is their first meeting.')}</p>
-      ${p.item ? `<p class="caption">How did it go? · Scribe: ${esc(first(sc))}</p>
-      <div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="mtg-out" value="${k}" ${MTG.out[id] === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>` : ''}
+      ${p.items.length ? `<p class="caption">How did each go? · Scribe: ${esc(first(sc))}</p>
+      <ol class="report-items">${p.items.map((t, j) => `<li><p class="serif-s">${esc(t)}</p>${outPick(`mtg-out-${j}`, (MTG.out[id] || [])[j], `data-mtg-out="${j}"`)}</li>`).join('')}</ol>`
+        : '<p class="pledge-text">Nothing yet: this is their first meeting.</p>'}
     </div>
-    <label class="field mtg-next"><span>Next week, ${esc(first(p))} will…</span><textarea data-mtg-next rows="2" placeholder="They say it aloud; the Scribe writes it here">${esc(MTG.next[id] || '')}</textarea></label>
+    <div class="field mtg-next"><span>Next week, ${esc(first(p))} will… (up to ${MAX_ITEMS})</span>${nextFields(MTG.next[id] || [], 'mtg')}</div>
     <div class="card mtg-timer">
       <div class="mtg-timer-top">
         <div><p class="kicker">Time Keeper · ${esc(first(tk))}</p><b class="mtg-clock" id="clock">${clockText()}</b></div>
@@ -1225,12 +1249,11 @@ function scribeRowHtml(p) {
   const r = scribeRow(p.id); const a = rsvpOf(p.id).a;
   return `
   <div class="card scribe-row ${a === 'no' ? 'is-away' : ''}">
-    <div class="scribe-who">${face(p)}<div><b>${esc(p.name)}${p.me ? ' (you)' : ''}</b><span class="caption">${a === 'no' ? `Away${r.ahead ? ' · sent their Item ahead' : ''}` : a === 'yes' ? 'Coming' : 'Hasn’t said'}</span></div></div>
+    <div class="scribe-who">${face(p)}<div><b>${esc(p.name)}${p.me ? ' (you)' : ''}</b><span class="caption">${a === 'no' ? `Away${r.ahead ? ' · sent their Items ahead' : ''}` : a === 'yes' ? 'Coming' : 'Hasn’t said'}</span></div></div>
     <p class="kicker">Last week</p>
-    <p class="serif-s">${esc(p.item || 'First meeting: no Item yet.')}</p>
-    ${p.item ? `<div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="sc-out-${p.id}" data-sc="out" data-id="${p.id}" value="${k}" ${r.out === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>` : ''}
+    ${p.items.length ? `<ol class="report-items">${p.items.map((t, j) => `<li><p class="serif-s">${esc(t)}</p>${outPick(`sc-out-${p.id}-${j}`, r.out[j], `data-sc-out="${j}" data-id="${p.id}"`)}</li>`).join('')}</ol>` : '<p class="serif-s">First meeting: no Items yet.</p>'}
     <label class="field"><span>Notes: wins, obstacles, asks</span><textarea rows="2" data-sc="notes" data-id="${p.id}" placeholder="A line or two">${esc(r.notes)}</textarea></label>
-    <label class="field"><span>Next week, ${p.me ? 'I' : esc(first(p))} will…</span><input data-sc="next" data-id="${p.id}" value="${esc(r.next)}" placeholder="They say it aloud; you write it here"></label>
+    <div class="field"><span>Next week, ${p.me ? 'I' : esc(first(p))} will… (up to ${MAX_ITEMS})</span>${nextFields(r.next, 'sc', p.id, 'They say it aloud; you write it here')}</div>
   </div>`;
 }
 function scribeScreen() {
@@ -1251,7 +1274,7 @@ function scribeScreen() {
     ${X.posted ? `<p class="caption scribe-done">${icon('check')} Posted to your circle. Changes? Post again.</p>` : ''}
     ${cols(people.slice(0, half).map(scribeRowHtml).join(''), `${people.slice(half).map(scribeRowHtml).join('')}
       <button class="btn btn-ink" data-act="scribe-post">${icon('send')} Post Items to the circle</button>
-      <p class="caption center">Only your circle sees the thread. Your own next step becomes your pledge.</p>`)}`,
+      <p class="caption center">Only your circle sees the thread. Your own next steps become your pledges.</p>`)}`,
   };
 }
 
@@ -1577,6 +1600,34 @@ function zen() {
   el.addEventListener('click', (e) => { const z = e.target.closest('[data-z]'); if (!z) return; if (z.dataset.z === 'close') close(); else finish(); });
 }
 
+// ---- Next week's Items: a list of up to MAX_ITEMS lines ---------------------------
+// Circle sharing and the Scribe sheet keep the list as people type; forms read it on submit.
+function nextSync(box) {
+  const list = [...box.querySelectorAll('input[name="next"]')].map((x) => x.value);
+  if (box.dataset.next === 'mtg' && MTG) MTG.next[MTG.people[MTG.i]] = list;
+  if (box.dataset.next === 'sc') scribeSet(box.dataset.id, 'next', list);
+}
+function nextAdd(box, text = '') {
+  const rows = box.querySelectorAll('.next-row'); if (rows.length >= MAX_ITEMS) return null;
+  const row = rows[0].cloneNode(true); const input = row.querySelector('input'); input.value = text;
+  box.insertBefore(row, box.querySelector('.next-more'));
+  box.querySelector('.next-more').hidden = rows.length + 1 >= MAX_ITEMS;
+  return input;
+}
+function nextMore(btn) { const box = btn.closest('.next-list'); const input = nextAdd(box); if (input) input.focus(); nextSync(box); }
+function nextDrop(btn) {
+  const box = btn.closest('.next-list'); const row = btn.closest('.next-row');
+  if (box.querySelectorAll('.next-row').length > 1) row.remove(); else row.querySelector('input').value = '';
+  box.querySelector('.next-more').hidden = false; nextSync(box);
+}
+// In a form: choosing Foided for an Item offers it for next week; changing your mind takes it back.
+function carryInto(form, text, on) {
+  const box = form && form.querySelector('.next-list'); if (!box) return;
+  const inputs = [...box.querySelectorAll('input[name="next"]')]; const has = inputs.find((x) => x.value === text);
+  if (on && !has) { const empty = inputs.find((x) => !x.value.trim()); if (empty) empty.value = text; else nextAdd(box, text); }
+  if (!on && has) { if (inputs.length > 1) has.closest('.next-row').remove(); else has.value = ''; box.querySelector('.next-more').hidden = false; }
+}
+
 // ---- Actions ----------------------------------------------------------------
 
 const SUGGEST = ['Write one section of my business plan', 'Bake for Saturday’s market and ask 5 customers for feedback', 'Ask one café owner what they wish they’d known'];
@@ -1584,46 +1635,83 @@ const SUGGEST = ['Write one section of my business plan', 'Bake for Saturday’s
 const ACTIONS = {
   close: closeSheet,
 
+  // Report back: a seal (and an optional line) for each of this week's Items.
   report() {
+    const list = S.items.list;
     sheet(`
       <form class="form">
         <p class="kicker">Report back</p>
-        <h2 class="sheet-title">How did it go?</h2>
-        <p class="serif-s">${esc(S.item.text)}</p>
-        <div class="choices">
-          <label class="choice c-done"><input type="radio" name="o" value="done" required><b>Done</b><span>I did it.</span></label>
-          <label class="choice c-flearn"><input type="radio" name="o" value="flearn"><b>Flearned</b><span>It didn’t work, and I learned something.</span></label>
-          <label class="choice c-foid"><input type="radio" name="o" value="foid"><b>Foided</b><span>I avoided it. Honest is better than perfect.</span></label>
-        </div>
-        <label class="field"><span>A line for your circle (optional)</span><textarea name="note" rows="2"></textarea></label>
-        <button class="btn btn-ink" type="submit">Seal it</button>
+        <h2 class="sheet-title">How did each one go?</h2>
+        <p class="caption">Done: you did it. Flearned: it didn’t work, and you learned. Foided: you avoided it. Honest is better than perfect.</p>
+        <ol class="report-items">${list.map((it, i) => `
+          <li><p class="serif-s">${esc(it.text)}</p>${outPick(`out-${i}`, it.outcome, 'required')}
+            <input name="note-${i}" maxlength="160" value="${esc(it.note)}" placeholder="A line for your circle (optional)"></li>`).join('')}</ol>
+        <button class="btn btn-ink" type="submit">Seal them</button>
       </form>`, (fd) => {
-      const o = String(fd.get('o') || ''); if (!OUTCOMES[o]) return;
-      S.item.outcome = o; S.item.note = String(fd.get('note') || '').trim(); save();
+      const outs = list.map((_, i) => String(fd.get(`out-${i}`) || ''));
+      reportItems(outs, list.map((_, i) => String(fd.get(`note-${i}`) || '').trim()));
       closeSheet(); justStamped = true; render({ keepScroll: true });
-      if (o === 'foid') toast('Foided is still an outcome. Make next week’s step smaller.');
-      else seal(OUT_LABEL[o], o === 'done' ? 'Your circle will hear about this.' : 'That’s where learning happens.');
+      if (outs.every((o) => o === 'foid')) toast('Foided is still an outcome. Make next week’s steps smaller.');
+      else seal('Sealed', tallyText(outs));
     });
   },
 
+  // Next week's Items: foided ones are offered first (untick to drop them), then new ones.
   commit() {
+    const carry = carryOver();
     sheet(`
       <form class="form">
         <p class="kicker">Commit</p>
         <h2 class="sheet-title">Next week, I will…</h2>
-        <p class="caption">One step toward your Yearly goal. In your control, stated positively. You’ll say it aloud in circle.</p>
-        <label class="field"><textarea name="text" rows="3" required placeholder="Write one section of my business plan"></textarea></label>
-        <div class="suggest">${SUGGEST.map((s) => `<button type="button" class="pill" data-act="suggest">${esc(s)}</button>`).join('')}</div>
+        <p class="caption">Up to ${MAX_ITEMS} steps. Each one in your control, stated positively. You’ll say them aloud in circle.</p>
+        ${carry.length ? `<p class="kicker">Foided this week · carry over?</p>
+          <div class="pick">${carry.map((t) => `<label class="pick-row"><input type="checkbox" name="carry" value="${esc(t)}" checked><span>${esc(t)}</span></label>`).join('')}</div>
+          <p class="caption">Untick one to let it go and start fresh.</p>
+          <p class="kicker">New steps</p>` : ''}
+        <div class="field">${nextFields([], 'form', '', 'Write one section of my business plan')}</div>
+        <div class="suggest">${SUGGEST.map((x) => `<button type="button" class="pill" data-act="suggest">${esc(x)}</button>`).join('')}</div>
         <button class="btn btn-ink" type="submit">I commit</button>
       </form>`, (fd) => {
-      const text = String(fd.get('text') || '').trim(); if (!text) return;
-      S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
-      S.item = { text, set: isoDay(today()), outcome: null, note: '' };
-      save(); closeSheet(); render({ keepScroll: true }); toast('Committed. Your Scribe has it.');
+      const texts = [...fd.getAll('carry'), ...fd.getAll('next')].map((t) => String(t).trim()).filter(Boolean);
+      if (!texts.length) { toast('Add at least one step.'); return; }
+      if (texts.length > MAX_ITEMS) { toast(`That’s ${texts.length}. Keep it to ${MAX_ITEMS} or fewer.`); return; }
+      commitItems(texts); closeSheet(); render({ keepScroll: true });
+      toast(`${texts.length} step${texts.length === 1 ? '' : 's'} committed. Your Scribe has them.`);
     });
   },
+  'item-tick'(btn) {
+    const on = tickItem(Number(btn.dataset.i)); render({ keepScroll: true });
+    if (on) toast(itemsReported() ? 'All done. Well climbed.' : 'Done. Tell your circle if you like.');
+  },
+  'item-share'(btn) {
+    const it = S.items.list[Number(btn.dataset.i)]; postAdd('done', `Done: ${it.text}`);
+    it.shared = true; save(); render({ keepScroll: true }); toast('Posted to your circle.');
+  },
+  'item-add'() {
+    sheet(`
+      <form class="form">
+        <p class="kicker">This week · ${S.items.list.length} of ${MAX_ITEMS}</p>
+        <h2 class="sheet-title">Add a step</h2>
+        <label class="field"><span>I will…</span><input name="text" maxlength="160" required placeholder="In your control, stated positively"></label>
+        <button class="btn btn-ink" type="submit">Add it</button>
+      </form>`, (fd) => {
+      if (!addItem(String(fd.get('text') || '').trim())) { toast(`You can have up to ${MAX_ITEMS}.`); return; }
+      closeSheet(); render({ keepScroll: true });
+    });
+  },
+  'item-remove'(btn) {
+    const it = S.items.list[Number(btn.dataset.i)];
+    if (!confirm(`Remove “${it.text}” from this week?`)) return;
+    removeItem(Number(btn.dataset.i)); render({ keepScroll: true });
+  },
+  'next-more'(btn) { nextMore(btn); },
+  'next-x'(btn) { nextDrop(btn); },
 
-  suggest(btn) { const ta = $('#sheet-root textarea'); ta.value = btn.textContent; ta.focus(); },
+  suggest(btn) {
+    const box = $('#sheet-root .next-list'); const empty = [...box.querySelectorAll('input[name="next"]')].find((x) => !x.value.trim());
+    const input = empty || nextAdd(box); if (!input) { toast(`That’s ${MAX_ITEMS} already.`); return; }
+    input.value = btn.textContent; input.focus();
+  },
 
   zen,
 
@@ -1680,8 +1768,8 @@ const ACTIONS = {
       <div class="form member">
         <div class="member-head">${face(c, 'face-xl')}<div><h2 class="sheet-title">${esc(c.name)}</h2><p class="caption">${esc(memberCity(c))} · Level ${L.roman}, ${L.name}</p></div></div>
         <div><p class="kicker">Dream</p><p class="serif-m">${esc(c.dream)}</p></div>
-        <div><p class="kicker">This week, ${esc(c.name.split(' ')[0])} will</p><p class="serif-m">${esc(c.item || 'Commits their first step at the next meeting.')}</p></div>
-        ${c.last ? `<div class="last">Last week ${stampSmall(c.last)}</div>` : ''}
+        <div><p class="kicker">This week, ${esc(c.name.split(' ')[0])} will</p>${(c.items || []).length ? `<ol class="member-items">${c.items.map((t) => `<li class="serif-s">${esc(t)}</li>`).join('')}</ol>` : '<p class="serif-m">Commits their first steps at the next meeting.</p>'}</div>
+        ${(c.last || []).length ? `<div class="last">Last week ${minis(c.last)} <span class="caption">${tallyText(c.last)}</span></div>` : ''}
         ${c.bio ? `<p>${esc(c.bio)}</p>` : ''}
         ${isLead() ? `<div><p class="kicker">Attendance · last 6 meetings</p>${attDots(c.id)}</div>` : ''}
         <div class="row2"><button class="btn btn-quiet" data-act="dm" data-id="${c.id}">${icon('chat')} Message</button><button class="btn btn-red" data-act="hi5" data-name="${esc(c.name.split(' ')[0])}">High five</button></div>
@@ -1889,17 +1977,18 @@ const ACTIONS = {
   'rsvp-change'() { rsvpChange(); render({ keepScroll: true }); },
   'rsvp-cal'() { calendarFile(); toast('Added: a weekly event that opens in your calendar.'); },
   'rsvp-no'() {
-    const m = nextMeeting(today()); const role = myRole(); const it = S.item; const r = rsvp();
+    const m = nextMeeting(today()); const role = myRole(); const list = S.items.list; const r = rsvp();
+    const open = list.some((it) => !it.outcome);
     sheet(`
       <form class="form">
         <p class="kicker">${fmt(m, { weekday: 'long', month: 'short', day: 'numeric' })} · ${esc(myClub().name)}</p>
         <h2 class="sheet-title">Can’t make it</h2>
         <p class="caption">Life happens. Thanks for letting your circle know.</p>
         <label class="field"><span>Why? (optional, your circle sees it)</span><input name="why" maxlength="120" value="${esc(r.why)}" placeholder="Working late this week"></label>
-        <p class="kicker">Send your step ahead (optional)</p>
-        <p class="serif-s">${esc(it.text)}${it.outcome ? ` · <em>${OUT_LABEL[it.outcome]}</em>` : ''}</p>
-        ${it.outcome ? '' : `<div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="out" value="${k}"><b>${l}</b></label>`).join('')}</div>`}
-        <label class="field"><span>Next week, I will…</span><input name="next" placeholder="Your next step"></label>
+        <p class="kicker">Send your steps ahead (optional)</p>
+        <ol class="report-items">${list.map((it, i) => `<li><p class="serif-s">${esc(it.text)}${it.outcome ? ` · <em>${OUT_LABEL[it.outcome]}</em>` : ''}</p>
+          ${it.outcome ? '' : outPick(`out-${i}`, '', `data-carry="${esc(it.text)}"`)}</li>`).join('')}</ol>
+        <div class="field"><span>Next week, I will… (up to ${MAX_ITEMS})</span>${nextFields(open ? [] : carryOver(), 'form', '', 'Your next step')}</div>
         ${role && !r.cover ? `<label class="check"><input type="checkbox" name="cover" checked> Ask the circle to cover ${esc(role)}</label>` : ''}
         ${isLead() && host() === 'maya' ? `<label class="field"><span>You’re running it. Who will step in?</span><select name="stepin">${roster().filter((p) => !p.me && rsvpOf(p.id).a !== 'no').sort((a, b) => facilitators().includes(b.id) - facilitators().includes(a.id)).map((p) => `<option value="${p.id}">${esc(p.name)}${facilitators().includes(p.id) ? ' (Facilitator)' : ''}</option>`).join('')}</select></label>` : ''}
         ${isStandin() && canRun() ? '<p class="caption">We’ll let Barry know you can’t step in after all.</p>' : ''}
@@ -1907,7 +1996,8 @@ const ACTIONS = {
       </form>`, (fd) => {
       if (fd.get('stepin')) askStepIn(String(fd.get('stepin')));
       if (isStandin() && canRun()) standinAnswer(false);
-      const pid = rsvpAway({ why: String(fd.get('why') || '').trim(), out: fd.get('out') || '', next: String(fd.get('next') || '').trim(), cover: !!fd.get('cover') });
+      const next = fd.getAll('next').map((t) => String(t).trim()).filter(Boolean).slice(0, MAX_ITEMS);
+      const pid = rsvpAway({ why: String(fd.get('why') || '').trim(), out: list.map((_, i) => String(fd.get(`out-${i}`) || '')), next, cover: !!fd.get('cover') });
       closeSheet(); render({ keepScroll: true });
       toast(fd.get('stepin') ? `Asked ${first(byId(String(fd.get('stepin'))))} to run it. Your circle knows.` : 'Your circle knows. See you next time.');
       if (rsvp().coverAsked && pid) setTimeout(() => { const c2 = rsvpCovered(pid); if (c2) { render({ keepScroll: true }); toast(`${first(byId(c2.who))} will cover ${c2.role} for you.`); } }, 3500);
@@ -1919,8 +2009,8 @@ const ACTIONS = {
   },
   'scribe-post'() {
     const n = scribePost();
-    if (!n) { toast('Record at least one person’s Item first.'); return; }
-    location.hash = '#/thread'; seal('Posted', `${n} AXEN Item${n === 1 ? '' : 's'} sent to your circle.`);
+    if (!n) { toast('Record at least one person’s Items first.'); return; }
+    location.hash = '#/thread'; seal('Posted', `AXEN Items for ${n} ${n === 1 ? 'person' : 'people'} sent to your circle.`);
   },
   'mtg-save'() { const s = mtgSave(); location.hash = canRun() ? '#/night' : '#/'; seal('Sealed', `${s.here} on the rope · ${s.done} done · ${s.flearn} flearned · ${s.foid} foided`); },
 
@@ -2201,8 +2291,13 @@ document.addEventListener('submit', (e) => {
   }
 });
 
-document.addEventListener('input', (e) => { if (MTG && e.target.matches('[data-mtg-next]')) MTG.next[MTG.people[MTG.i]] = e.target.value; });
-document.addEventListener('change', (e) => { if (MTG && e.target.name === 'mtg-out') MTG.out[MTG.people[MTG.i]] = e.target.value; });
+document.addEventListener('input', (e) => { const box = e.target.closest('.next-list'); if (box) nextSync(box); });
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (MTG && t.dataset.mtgOut !== undefined) { mtgSetOut(MTG.people[MTG.i], Number(t.dataset.mtgOut), t.value); render({ keepScroll: true }); }
+  if (t.dataset.scOut !== undefined) { scribeSetOut(t.dataset.id, Number(t.dataset.scOut), t.value); render({ keepScroll: true }); }
+  if (t.dataset.carry !== undefined) carryInto(t.closest('form'), t.dataset.carry, t.value === 'foid');
+});
 document.addEventListener('input', (e) => { const t = e.target.closest('[data-sc]'); if (t) scribeSet(t.dataset.id, t.dataset.sc, t.value); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 window.addEventListener('hashchange', () => { closeSheet(); render(); });

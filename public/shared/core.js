@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CLUBS, CLUB, CIRCLE, MEMBERS, LAST_CIRCLES, ROLE_COUNTS, ROLES, MY_CLUB, seedLead, seedSocial, seedChats, seedClub, seedRsvp, seedScribe, seedNight, CLUB_GOALS, MONTHS, AREAS, OUTCOMES, nextMeeting } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CLUBS, CLUB, CIRCLE, MEMBERS, LAST_CIRCLES, ROLE_COUNTS, ROLES, MY_CLUB, seedLead, seedSocial, seedChats, seedClub, seedRsvp, seedScribe, seedNight, CLUB_GOALS, MONTHS, AREAS, OUTCOMES, MAX_ITEMS, nextMeeting } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Garden', c: 'The Climb', d: 'Zen' };
@@ -45,10 +45,47 @@ export const MARK = '<svg class="mark" viewBox="0 0 281 589" aria-hidden="true">
 // ---- Derived numbers --------------------------------------------------------
 
 export function itemStats() {
-  const all = S.history.concat(S.item.outcome ? [S.item] : []);
+  return tally(S.history.concat(S.items.list).map((h) => h.outcome));
+}
+
+// ---- This week's AXEN Items ----------------------------------------------------
+// Up to MAX_ITEMS a week, all equal. Each is reported Done, Flearned or Foided.
+// Foided ones are offered for next week; the member can carry them over or drop them.
+export const myItems = () => S.items.list;
+export function tally(outs) {
   const n = { done: 0, flearn: 0, foid: 0 };
-  all.forEach((h) => { if (n[h.outcome] !== undefined) n[h.outcome] += 1; });
+  (outs || []).forEach((o) => { if (n[o] !== undefined) n[o] += 1; });
   return n;
+}
+// "2 done · 1 flearned"
+export function tallyText(outs) {
+  const n = tally(outs);
+  return [['done', 'done'], ['flearn', 'flearned'], ['foid', 'foided']].filter(([k]) => n[k]).map(([k, w]) => `${n[k]} ${w}`).join(' · ');
+}
+export const itemsReported = () => S.items.list.length > 0 && S.items.list.every((it) => it.outcome);
+export const itemsLeft = () => S.items.list.filter((it) => !it.outcome).length;
+// outs and notes follow the list's order; a blank leaves that Item as it was.
+export function reportItems(outs = [], notes = []) {
+  S.items.list.forEach((it, i) => { if (outs[i]) it.outcome = outs[i]; if (notes[i] !== undefined) it.note = notes[i]; });
+  save();
+}
+// Ticking an Item off during the week marks it Done; ticking again undoes it.
+export function tickItem(i) { const it = S.items.list[i]; it.outcome = it.outcome === 'done' ? null : 'done'; save(); return it.outcome === 'done'; }
+export function addItem(text) { if (S.items.list.length >= MAX_ITEMS || !text) return false; S.items.list.push({ text, outcome: null, note: '' }); save(); return true; }
+export function removeItem(i) { S.items.list.splice(i, 1); save(); }
+export const carryOver = (list = S.items.list) => list.filter((it) => it.outcome === 'foid').map((it) => it.text);
+// This week's Items go into the record and next week's list starts.
+export function commitItems(texts) {
+  const carried = carryOver();
+  S.history.unshift(...S.items.list.map((it) => ({ text: it.text, outcome: it.outcome, note: it.note, week: S.items.set || isoDay(today()) })));
+  S.items = { set: isoDay(today()), list: texts.map((t) => t.trim()).filter(Boolean).slice(0, MAX_ITEMS).map((text) => ({ text, outcome: null, note: '', ...(carried.includes(text) ? { carried: true } : {}) })) };
+  save();
+}
+// The record, one entry per week, newest first.
+export function weeksOf(list) {
+  const out = [];
+  list.forEach((h) => { const w = out[out.length - 1]; if (w && w.week === h.week) w.items.push(h); else out.push({ week: h.week, items: [h] }); });
+  return out;
 }
 export function habitState() {
   const t = isoDay(today());
@@ -272,13 +309,14 @@ export function addCofac(id) { const L = lead(); if (!L.cofacs.includes(id)) L.c
 export function removeCofac(id) { const L = lead(); L.cofacs = L.cofacs.filter((x) => x !== id); save(); }
 export function askStepIn(id) { lead().stepIn = id; save(); }
 
-const ME = () => ({ id: 'maya', name: S.member.name, photo: S.member.photo, city: S.member.city, vcity: S.member.city, level: S.levels.current, item: S.item.text, last: (S.history[0] || {}).outcome, dream: S.dream.text, me: true });
+const ME = () => ({ id: 'maya', name: S.member.name, photo: S.member.photo, city: S.member.city, vcity: S.member.city, level: S.levels.current,
+  items: S.items.list.map((it) => it.text), last: S.history.filter((h) => h.week === (S.history[0] || {}).week).map((h) => h.outcome), dream: S.dream.text, me: true });
 // Everyone in the club: Maya, her last circle, the other members, and anyone approved.
 export function roster() {
   const L = lead();
   const signed = (c) => (L.signed.includes(c.id) ? c.level + 1 : c.level);
   return [ME(), ...CIRCLE.map((c) => ({ ...c, level: signed(c) })), ...MEMBERS.map((c) => ({ ...c, level: signed(c) })),
-    ...L.approved.map((r) => ({ id: r.rid, initials: true, name: r.name, city: r.city, vcity: r.vcity, level: 1, item: '', dream: r.dream, fresh: true }))];
+    ...L.approved.map((r) => ({ id: r.rid, initials: true, name: r.name, city: r.city, vcity: r.vcity, level: 1, items: [], last: [], dream: r.dream, fresh: true }))];
 }
 export const byId = (id) => roster().find((p) => p.id === id);
 export const leadCode = () => lead().code[isVirtual() ? 'virtual' : 'person'];
@@ -399,37 +437,46 @@ export function nightEnd() {
 }
 
 // Circle sharing, on any phone in the circle: one person at a time. Lives in memory until saved.
-// Who said they can't come starts as Away, and an Item they sent ahead is filled in.
+// Who said they can't come starts as Away, and Items they sent ahead are filled in.
 // Each turn is 8–12 minutes (the handbook): about an hour of sharing split across the circle.
+// MTG.out[id] and MTG.next[id] are lists: one result per Item, up to MAX_ITEMS next steps.
 export let MTG = null;
 export function mtgStart() {
   const c = myNight(); const ids = c ? [...c.people, ...aheadIn(c.people)] : ['maya', ...CIRCLE.map((p) => p.id)];
   MTG = { i: 0, people: ids, roles: c ? c.roles : {}, here: Object.fromEntries(ids.map((id) => [id, rsvpOf(id).a !== 'no'])), out: {}, next: {}, ahead: {}, started: Date.now(),
     turn: Math.max(8, Math.min(12, Math.round(60 / ids.length))) };
-  ids.forEach((id) => { const r = rsvpOf(id); if (r.a === 'no' && r.out) { MTG.out[id] = r.out; MTG.next[id] = r.next || ''; MTG.ahead[id] = true; } });
+  ids.forEach((id) => {
+    const r = rsvpOf(id);
+    if (r.a === 'no' && (r.out || []).length) { MTG.out[id] = r.out.slice(); MTG.next[id] = (r.next || []).slice(); MTG.ahead[id] = true; return; }
+    // Maya's own results are filled in if she already reported them.
+    MTG.out[id] = id === 'maya' ? S.items.list.map((it) => it.outcome || '') : [];
+    MTG.next[id] = id === 'maya' ? carryOver() : [];
+  });
   return MTG;
+}
+// Setting a result: a foided Item is offered for next week (they can drop it).
+export function mtgSetOut(id, i, o) {
+  const items = byId(id).items; const out = MTG.out[id] || (MTG.out[id] = []); const next = MTG.next[id] || (MTG.next[id] = []);
+  const was = out[i]; out[i] = o; const text = items[i];
+  if (o === 'foid' && !next.includes(text) && next.length < MAX_ITEMS) next.push(text);
+  if (was === 'foid' && o !== 'foid') MTG.next[id] = next.filter((t) => t !== text);
 }
 export function mtgSummary() {
   const n = { here: 0, done: 0, flearn: 0, foid: 0 };
-  MTG.people.forEach((id) => { if (MTG.here[id]) n.here += 1; if (MTG.out[id]) n[MTG.out[id]] += 1; });
+  MTG.people.forEach((id) => { if (MTG.here[id]) n.here += 1; (MTG.out[id] || []).forEach((o) => { if (n[o] !== undefined) n[o] += 1; }); });
   return n;
 }
 export function mtgSave() {
   const n = mtgSummary();
-  // Maya's own outcome is recorded too, and her next step becomes this week's AXEN Item.
-  if (MTG.out.maya && !S.item.outcome) S.item.outcome = MTG.out.maya;
-  if (MTG.next.maya && S.item.outcome) commitNext(MTG.next.maya);
+  // Maya's own results are recorded too, and her next steps become this week's AXEN Items.
+  reportItems(MTG.out.maya || []);
+  const next = (MTG.next.maya || []).filter((t) => t.trim());
+  if (next.length) commitItems(next);
   S.member.meetingsAttended += 1;
   MTG = null; save();
   return n;
 }
 export function mtgQuit() { MTG = null; }
-
-// Maya's step is done: last week's Item goes into her record and the next one starts.
-export function commitNext(text) {
-  S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
-  S.item = { text, set: isoDay(today()), outcome: null, note: '' };
-}
 
 // ---- Coming this week? (demo) -------------------------------------------------
 // Asked every week; nobody is assumed in or out. Starts fresh each week.
@@ -458,21 +505,22 @@ export function rsvpYes() {
 export function rsvpChange() { const r = rsvp(); r.me = null; save(); }
 // Can't make it: an optional reason, last week's result and next week's step sent ahead,
 // and a request for someone to cover Maya's role. Returns the circle post's id.
-export function rsvpAway({ why = '', out = '', next = '', cover = false }) {
+export function rsvpAway({ why = '', out = [], next = [], cover = false }) {
   const r = rsvp(); const was = r.me === 'no'; const wasAhead = r.ahead;
   r.me = 'no'; r.why = why;
-  if (out && !S.item.outcome) S.item.outcome = out;
-  if (out || next) r.ahead = true;
-  if (next && S.item.outcome) commitNext(next);
+  next = next.map((t) => t.trim()).filter(Boolean);
+  if (out.some(Boolean)) reportItems(out);
+  if (out.some(Boolean) || next.length) r.ahead = true;
+  if (next.length) commitItems(next);
   const role = myRole(); r.coverAsked = r.coverAsked || !!(cover && role);
   // Out of tonight's circle; her role waits for someone to cover it.
   const X = night(); if (X.confirmed) X.circles = X.circles.map((g) => g.filter((id) => id !== 'maya'));
   // One post to the circle; sending the Item ahead later adds a short follow-up.
   if (!was) {
     const day = fmtDay(nextMeeting(today()));
-    const bits = [why || `Can’t make it ${day}.`, r.ahead ? 'My AXEN Item is sent ahead.' : '', r.coverAsked ? `Can someone cover ${role} for me?` : ''];
+    const bits = [why || `Can’t make it ${day}.`, r.ahead ? 'My AXEN Items are sent ahead.' : '', r.coverAsked ? `Can someone cover ${role} for me?` : ''];
     postAdd('away', bits.filter(Boolean).join(' '));
-  } else if (r.ahead && !wasAhead) postAdd('away', 'My AXEN Item is sent ahead.');
+  } else if (r.ahead && !wasAhead) postAdd('away', 'My AXEN Items are sent ahead.');
   else { save(); return null; }
   save(); return social().posts[0].pid;
 }
@@ -501,7 +549,7 @@ export function calendarFile() {
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AXEN//Prototype//EN', 'BEGIN:VEVENT',
     `UID:axen-${c.id}@axen.brajesh.com`, `DTSTAMP:${utc}`, `DTSTART:${stamp(m)}`, 'DURATION:PT1H30M', 'RRULE:FREQ=WEEKLY',
     `SUMMARY:AXEN · ${c.name}`, `LOCATION:${where.replace(/,/g, '\\,')}`,
-    'DESCRIPTION:Come when you can. Bring last week’s AXEN Item. See you on the mountaintop!',
+    'DESCRIPTION:Come when you can. Bring last week’s AXEN Items. See you on the mountaintop!',
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
@@ -515,7 +563,7 @@ export const isScribe = () => myRole() === 'Scribe';
 // Who sent their Item ahead to this circle: away members whose last circle was mostly these people.
 export function aheadIn(people) {
   return roster().filter((p) => {
-    const r = rsvpOf(p.id); if (r.a !== 'no' || !(r.out || r.next)) return false;
+    const r = rsvpOf(p.id); if (r.a !== 'no' || !((r.out || []).length || (r.next || []).length)) return false;
     const last = LAST_CIRCLES.find((g) => g.includes(p.id)) || [];
     const best = nightCircles().map((c) => c.people.filter((x) => last.includes(x)).length);
     const mine = people.filter((x) => last.includes(x)).length;
@@ -528,24 +576,33 @@ export function scribe() {
   const week = isoDay(nextMeeting(today()));
   if (!S.scribe || S.scribe.week !== week) { S.scribe = seedScribe(week); save(); }
   // Whoever sent their Item ahead is filled in already.
-  scribePeople().forEach((id) => { const r = rsvpOf(id); if (id !== 'maya' && r.a === 'no' && !S.scribe.rows[id]) S.scribe.rows[id] = { out: r.out || '', notes: '', next: r.next || '', ahead: true }; });
+  scribePeople().forEach((id) => { const r = rsvpOf(id); if (id !== 'maya' && r.a === 'no' && !S.scribe.rows[id]) S.scribe.rows[id] = { out: (r.out || []).slice(), notes: '', next: (r.next || []).slice(), ahead: true }; });
   return S.scribe;
 }
-export const scribeRow = (id) => scribe().rows[id] || { out: '', notes: '', next: '' };
+export const scribeRow = (id) => ({ out: [], notes: '', next: [], ...scribe().rows[id] });
+// A result for one Item; a foided one is offered for next week, as in circle sharing.
+export function scribeSetOut(id, i, o) {
+  const r = scribeRow(id); const text = byId(id).items[i]; const was = r.out[i];
+  r.out = r.out.slice(); r.out[i] = o;
+  if (o === 'foid' && !r.next.includes(text) && r.next.length < MAX_ITEMS) r.next = [...r.next, text];
+  if (was === 'foid' && o !== 'foid') r.next = r.next.filter((t) => t !== text);
+  scribe().rows[id] = r; save();
+}
 export function scribeSet(id, field, value) { const X = scribe(); X.rows[id] = { ...scribeRow(id), [field]: value }; save(); }
 // Posts every recorded Item to the circle thread. Maya's own next step becomes her AXEN Item.
 export function scribePost() {
   const X = scribe(); const lines = [];
   scribePeople().map(byId).forEach((p) => {
-    const r = X.rows[p.id]; if (!r || (!r.out && !r.next && !r.notes)) return;
+    const r = scribeRow(p.id); const next = r.next.filter((t) => t.trim());
+    if (!r.out.some(Boolean) && !next.length && !r.notes) return;
     const name = p.me ? 'Me' : p.name.split(/\s+/)[0];
     const end = (t) => t.replace(/\s*$/, '').replace(/([^.!?])$/, '$1.');
-    lines.push(`${name}: ${r.out ? OUTCOMES[r.out].label : 'not reported'}${r.ahead ? ' (sent ahead)' : ''}. Next: ${end(r.next || 'to be set')}${r.notes ? ` Notes: ${end(r.notes)}` : ''}`);
+    lines.push(`${name}: ${tallyText(r.out) || 'not reported'}${r.ahead ? ' (sent ahead)' : ''}. Next: ${next.length ? next.map(end).join(' ') : 'to be set.'}${r.notes ? ` Notes: ${end(r.notes)}` : ''}`);
   });
   if (!lines.length) return 0;
-  const me = X.rows.maya;
-  if (me?.out && !S.item.outcome) S.item.outcome = me.out;
-  if (me?.next && S.item.outcome) commitNext(me.next);
+  const me = scribeRow('maya');
+  reportItems(me.out);
+  if (me.next.some((t) => t.trim())) commitItems(me.next);
   postAdd('items', lines.join('\n'));
   X.posted = true; save(); return lines.length;
 }
