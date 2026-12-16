@@ -51,6 +51,10 @@ h2 { font-size: 26px; margin: 0 0 8px; }
 .v-d .swatch i:nth-child(2)::after { content: ''; position: absolute; left: 50%; top: 9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 3px; background: #DD0419; transform: rotate(-7deg); }
 .v-d { border-color: #e7e0d3; background: linear-gradient(180deg, #fffdf8, #f6f2ea); }
 
+.try { margin-top: 28px; }
+.try p, .try li { font-size: 15px; line-height: 1.5; }
+.try ol, .try ul { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 10px; }
+.try p + ul, .try ul + p { margin-top: 10px; }
 .install { margin-top: 28px; padding: 18px; background: #f5f5f5; border-radius: 16px; }
 .install p + p { margin-top: 8px; }
 .install p { font-size: 14px; }
@@ -62,7 +66,7 @@ footer p + p { margin-top: 4px; font: 800 18px/1 'Barlow Condensed', 'Arial Narr
 @media (min-width: 900px) {
   main { max-width: 920px; padding: 0 40px 56px; }
   .head { margin: 0 calc(50% - 50vw); padding: 56px calc(50vw - 50%) 40px; }
-  .intro { max-width: 680px; }
+  .intro, .try { max-width: 680px; }
   .versions { grid-template-columns: 1fr 1fr; gap: 16px; }
   .v { padding: 18px; height: 100%; }
 }

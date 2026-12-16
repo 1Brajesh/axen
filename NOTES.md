@@ -143,6 +143,7 @@
 - Logo files and the 2019 mockups (25 unique screenshots) are in the public Google Drive folder "Logo Graphic Files": https://drive.google.com/drive/folders/1XOFdVI4qKxIAASUAqRw2p3mGcpd923hc
 
 ## Deploy log
+- 2026-12-16: landing page refreshed for sharing with the team: short intro (Maya in AXEN Fort Lauderdale, the corner menu), Things to try (Items, Coming this week?, Your climb, the AXEN goal, Circle tab, Goals), and For Facilitators (tonight's circles, Run the night, club tools, Stand-in).
 - 2026-12-16: Your climb: the Items record opens with a colourful mountain of the last 12 weeks, follow-through %, weeks in a row, best week, latest flearn and a stuck Item. Mini version on Profile. Sample history now 12 weeks.
 - 2026-12-16: Messages open to anyone in your club (was: your circle only). New message groups people by tonight's circle, last circle and everyone else.
 - 2026-12-16: up to 5 AXEN Items a week, all equal. Tick off during the week, report each one, foided ones carried over unless dropped. Circle sharing, the Scribe sheet, Can't make it and the record all work per Item.
