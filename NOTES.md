@@ -19,6 +19,8 @@
 - **B is now Garden** (2026-12-15): the user asked for something uplifting, flowers, a feminine vibe, and chose Claude's "Garden" direction with the growth idea. B was "Handbook" (white, condensed type, rules) before.
 - **One worldwide club** (2026-12-15): "the club" is every AXEN member, in every city and virtual circle. The user added a **Near me** filter on Ask the club; whether AXEN is one club or local chapters is still for the team.
 - **Idea on hold: members pick their skin** (2026-12-15). The user likes it and is reviewing it with the team; not built. Claude's suggestion if it goes ahead: a one-time "Make it yours" card on Home after sign-up (not another sign-up step) plus a Look setting in Profile; one shared set of demo data across versions; skins change the look only, so Zen would either become a true skin (shared names and screens) or not be offered. Note which skin each Facilitator picks and why.
+- **Members come when they can** (2026-12-16): weekly is preferred, but life happens (the user's words). So the app **asks every week** ("Coming Tuesday?") and never assumes anyone is in or out. Each person is Coming, Away or Hasn't said.
+- **Meeting timer fixed** (2026-12-16): the handbook gives each member 8–12 minutes, and the Time Keeper knocks at 2 minutes left. The old timer was a 2-minute countdown, which was wrong.
 - Open questions for Facilitators: who confirms Level gates (the prototype has the Facilitator sign off), whether the Scribe records outcomes in the app, who can become a Facilitator, and who runs each city.
 
 ## How it works
@@ -27,7 +29,7 @@
 - State lives in `localStorage` under `axen-demo-<v>`, so each version starts from the same sample member on its own. "Reset this demo" is in the version sheet (tap the round letter tag).
 - Dates are relative to today. Meetings are on Tuesdays at 7pm, the yearly goal ends Dec 31, and the current month's theme comes from the handbook calendar.
 - The sample member is Maya Torres, a made-up person, at Level II (Tools). She has a 62-item Life List and a bakery dream.
-- **People photos** are the stock photos from the 2019 mockups, cropped into `shared/img/people/`. They're low resolution because they came from screenshots. Maya uses the photo from the mockups' "Jennifer M." profile. Her circle (Profile → My circle, tap for their AXEN Item and a high five) is Peter Avis, Marian Howell, Caleb Gregory and Walter Burns. Barry Fisher and Cameron Watts appear only among the meeting attendees on Home. Their dreams come from the mockups' Swarm screen, except "an extra on GoT", which became "an extra on a TV show".
+- **People photos** are the stock photos from the 2019 mockups, cropped into `shared/img/people/`. They're low resolution because they came from screenshots. Maya uses the photo from the mockups' "Jennifer M." profile. Her circle (Profile → My circle, tap for their AXEN Item and a high five) is Peter Avis, Marian Howell, Caleb Gregory and Walter Burns. Barry Fisher and Cameron Watts are other Facilitators (they used to appear among the attendee faces on Home, before the RSVP replaced the fixed "14 going"). Their dreams come from the mockups' Swarm screen, except "an extra on GoT", which became "an extra on a TV show".
 - **Opening screen:** the 2019 one (red, wordmark, "See you on the mountaintop", worded as in the handbook). It shows once per browser session, and you can tap to skip it. `shots.mjs` turns it off.
 - **AXEN > WORDS** (from the 2019 Facebook covers) is in the start page header and above the mission on Home.
 - Saved demo state has a `STATE_VERSION` in `data.js`. Bump it when the saved shape changes, so older saved demos restart from the sample.
@@ -47,11 +49,19 @@
 
 - **Club** (`#/club`, in the Circle tab's sub-nav: Thread · Messages · Club · Ask · Facilitator): this month's **club goal** (`CLUB_GOALS` in `data.js`, one per month to fit the month's theme; December is a 600-toy drive), with progress, members taking part, **I'm in**, **Log what you did** (a number and a note), and *Latest from the club*. Home/Today shows a club goal card. **Club wins:** shared by choice, high fives only. *Share a win* offers Maya's Level, Life List items she crossed off and monthly goals she finished, or "Something else"; her own wins can be removed. Data: `seedClub()` (`S.club`); logic in `core.js` (`clubGoal`, `clubLog`, `winsList`, `winShare`, `winOptions`).
 
+## Coming this week? and the Scribe sheet (A–D)
+
+- **RSVP** on the Next meeting card (A–C Home) or its own card under the pledge (D Today): *Coming Tuesday?* **I'll be there** / **Can't make it**, with who else is coming. Data: `S.rsvp`, which starts fresh each week (`rsvp()` in `core.js`; sample answers in `seedRsvp()`: Peter and Caleb coming, Marian away on a work trip with her Item sent ahead, Walter hasn't said).
+- **I'll be there:** a count with faces, **Add to calendar** (a real weekly `.ics` file: `calendarFile()`), and **Scribe sheet** if Maya is the Scribe. *Change* goes back to the question.
+- **Can't make it** (a sheet): an optional reason, **send your Item ahead** (last week's result + next week's step; the step becomes her new AXEN Item) and **Ask the circle to cover Scribe** (her role). It posts once to the circle thread (🗓️ Can't make it). In the demo, Peter replies "I've got Scribe 👍" after 3.5 seconds and takes the role.
+- **Facilitator** (`#/lead`): "3 coming · 1 away · 1 hasn't said", a list with reasons, and **Remind Walter** (by email; in the demo he says yes after 4 seconds). Meeting mode starts from these answers.
+- **Scribe sheet** (`#/scribe`, from the Home card when Maya is the Scribe): one card per person with last week's Item, Done/Flearned/Foided, **Notes** (wins, obstacles, asks) and **Next week, they will…**. It saves as you type (`S.scribe`, fresh each week; Peter's row is a filled-in example, and away members who sent their Item ahead are filled in). **Post Items to the circle** makes one 📝 post in the thread; Maya's own next step becomes her AXEN Item. This is what the handbook asks of the Scribe ("records AXEN Items and posts them").
+
 ## Facilitator tools (A–D)
 
 - The version sheet has **View as: Member / Facilitator** (`S.viewAs`). As Facilitator, Maya runs her own circle (Circle 3, or Virtual Circle 12 when the circle is on video). The Circle tab gains a **Facilitator** section (`#/lead`), and Home/Today shows a "things need you" card.
 - `#/lead`: next meeting + **Start meeting**; **Join requests** (Approve → joins the roster with initials and "New"; Decline asks first); **Needs you** (sign off Caleb's Level II gate, nudge Walter, who missed 2 meetings); **This week's roles** (tap to reassign); **Roster** with dots for the last 6 meetings; **Invite** (circle code, Copy, New code); **Circle settings** (edit place or video link, Message all).
-- `#/meeting`: one person at a time: Here/Away, last week's AXEN Item, Done/Flearned/Foided, "Next week, they will…", a 2-minute Time Keeper timer (vibrates at zero), then a wrap-up with totals. Saving records attendance, and Maya's own result and next step become her AXEN Item.
+- `#/meeting`: a strip of the 90-minute meeting (Opening 0–15 · **Circle sharing 15–75** · Goal call 75–90), then one person at a time: Here/Away (filled in from the RSVP), last week's AXEN Item (filled in if they sent it ahead), Done/Flearned/Foided and "Next week, they will…". The **Time Keeper's clock** is one turn each: 8–12 minutes (it starts at about 60 minutes ÷ circle size, and − / + changes it), with a bar, a red mark and a **knock at 2 minutes left** (vibrate, toast, red card: "time to commit"), then "Time" at zero. The wrap-up says what comes next (the Goal call). Saving records attendance, and Maya's own result and next step become her AXEN Item.
 - Data: `seedLead()` in `data.js` (in `S.lead`, made on first use); logic in `core.js` (`roster`, `leadApprove`, `mtgStart`, `mtgSave`, ...). Both apps draw their own screens.
 
 ## Welcome, sign up and sign in
@@ -96,6 +106,7 @@
 - Logo files and the 2019 mockups (25 unique screenshots) are in the public Google Drive folder "Logo Graphic Files": https://drive.google.com/drive/folders/1XOFdVI4qKxIAASUAqRw2p3mGcpd923hc
 
 ## Deploy log
+- 2026-12-16: weekly RSVP (Coming? / Can't make it, send your Item ahead, cover your role, Add to calendar, Facilitator tally + remind); meeting timer fixed to 8–12 minute turns with the 2-minute knock and the 90-minute agenda; Scribe sheet that posts Items to the circle.
 - 2026-12-15: first version. A, B and C, with Home, Goals (ladder, yearly goal with SMART/WOOP, AXEN Item reporting as done/flearned/foided, item history, habit streak, dream, monthly goals), Life List, Profile and Levels. Deployed to axen.brajesh.com.
 - 2026-12-15: added the 2019 opening screen, AXEN > WORDS, people photos from the mockups, and Maya's circle with member details and high fives.
 - 2026-12-15: added version D · Zen (Claude's own design). The start page and version switchers now list four versions.

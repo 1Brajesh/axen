@@ -1,6 +1,6 @@
 // Shared by every version: which version this is, the saved demo state, date
 // helpers, and the numbers derived from the state.
-import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, CLUB_GOALS, MONTHS, AREAS } from './data.js';
+import { LEVELS, STATE_VERSION, seed, CIRCLES, CLUB, CIRCLE, MY_CIRCLE, seedLead, seedSocial, seedChats, seedClub, seedRsvp, seedScribe, CLUB_GOALS, MONTHS, AREAS, OUTCOMES, nextMeeting } from './data.js';
 
 export const VERSION = document.documentElement.dataset.version || 'a';
 export const VERSIONS = { a: 'Classic', b: 'Garden', c: 'The Climb', d: 'Zen' };
@@ -277,9 +277,13 @@ export const roleOf = (id) => Object.entries(lead().roles).filter(([, who]) => w
 
 // Meeting mode: one person at a time. Lives in memory until it's saved.
 export let MTG = null;
+// Who said they can't come starts as Away, and an Item they sent ahead is filled in.
+// Each turn is 8–12 minutes (the handbook): about an hour of sharing split across the circle.
 export function mtgStart() {
-  const people = roster();
-  MTG = { i: 0, people: people.map((p) => p.id), here: Object.fromEntries(people.map((p) => [p.id, true])), out: {}, next: {}, started: Date.now() };
+  const people = roster(); const ids = people.map((p) => p.id);
+  MTG = { i: 0, people: ids, here: Object.fromEntries(ids.map((id) => [id, rsvpOf(id).a !== 'no'])), out: {}, next: {}, ahead: {}, started: Date.now(),
+    turn: Math.max(8, Math.min(12, Math.round(60 / ids.length))) };
+  ids.forEach((id) => { const r = rsvpOf(id); if (r.a === 'no' && r.out) { MTG.out[id] = r.out; MTG.next[id] = r.next || ''; MTG.ahead[id] = true; } });
   return MTG;
 }
 export function mtgSummary() {
@@ -292,16 +296,119 @@ export function mtgSave() {
   MTG.people.forEach((id) => { (L.attendance[id] ||= []).push(MTG.here[id] ? 1 : 0); L.attendance[id] = L.attendance[id].slice(-6); });
   // Maya's own outcome is recorded too, and her next step becomes this week's AXEN Item.
   if (MTG.out.maya && !S.item.outcome) S.item.outcome = MTG.out.maya;
-  if (MTG.next.maya && S.item.outcome) {
-    S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
-    S.item = { text: MTG.next.maya, set: isoDay(today()), outcome: null, note: '' };
-  }
+  if (MTG.next.maya && S.item.outcome) commitNext(MTG.next.maya);
   S.member.meetingsAttended += 1;
   L.meetings.unshift({ date: isoDay(today()), ...n, of: MTG.people.length });
   MTG = null; save();
   return n;
 }
 export function mtgQuit() { MTG = null; }
+
+// Maya's step is done: last week's Item goes into her record and the next one starts.
+export function commitNext(text) {
+  S.history.unshift({ text: S.item.text, outcome: S.item.outcome, note: S.item.note, week: S.item.set || isoDay(today()) });
+  S.item = { text, set: isoDay(today()), outcome: null, note: '' };
+}
+// Maya's role at the next meeting, if she has one (the Facilitator assigns them).
+export const myRole = () => roleOf('maya')[0] || '';
+
+// ---- Coming this week? (demo) -------------------------------------------------
+// Asked every week; nobody is assumed in or out. Starts fresh each week.
+export function rsvp() {
+  const week = isoDay(nextMeeting(today()));
+  if (!S.rsvp || S.rsvp.week !== week) { S.rsvp = seedRsvp(week); save(); }
+  return S.rsvp;
+}
+export function rsvpOf(id) {
+  const r = rsvp();
+  if (id === 'maya') return { a: r.me, why: r.why, ahead: r.ahead };
+  return r.others[id] || { a: null };
+}
+// Everyone in the circle, sorted into coming, away and hasn't said.
+export function rsvpTally() {
+  const t = { yes: [], no: [], open: [] };
+  roster().forEach((p) => { const a = rsvpOf(p.id).a; t[a === 'yes' ? 'yes' : a === 'no' ? 'no' : 'open'].push(p); });
+  return t;
+}
+export function rsvpYes() { const r = rsvp(); r.me = 'yes'; r.why = ''; r.coverAsked = false; save(); }
+export function rsvpChange() { const r = rsvp(); r.me = null; save(); }
+// Can't make it: an optional reason, last week's result and next week's step sent ahead,
+// and a request for someone to cover Maya's role. Returns the circle post's id.
+export function rsvpAway({ why = '', out = '', next = '', cover = false }) {
+  const r = rsvp(); const was = r.me === 'no'; const wasAhead = r.ahead;
+  r.me = 'no'; r.why = why;
+  if (out && !S.item.outcome) S.item.outcome = out;
+  if (out || next) r.ahead = true;
+  if (next && S.item.outcome) commitNext(next);
+  const role = myRole(); r.coverAsked = r.coverAsked || !!(cover && role);
+  // One post to the circle; sending the Item ahead later adds a short follow-up.
+  if (!was) {
+    const day = fmtDay(nextMeeting(today()));
+    const bits = [why || `Can’t make it ${day}.`, r.ahead ? 'My AXEN Item is sent ahead.' : '', r.coverAsked ? `Can someone cover ${role} for me?` : ''];
+    postAdd('away', bits.filter(Boolean).join(' '));
+  } else if (r.ahead && !wasAhead) postAdd('away', 'My AXEN Item is sent ahead.');
+  else { save(); return null; }
+  save(); return social().posts[0].pid;
+}
+const fmtDay = (d) => new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(d);
+// Demo: Peter answers the cover request and takes the role.
+export function rsvpCovered(pid, id = 'peter') {
+  const r = rsvp(); const role = myRole(); if (!r.coverAsked || !role) return null;
+  r.cover = id; r.coverRole = role; lead().roles[role] = id;
+  const p = social().posts.find((x) => x.pid === pid);
+  if (p) p.replies.push({ who: id, at: Date.now(), text: `I’ve got ${role} 👍` });
+  save(); return role;
+}
+export function rsvpRemind() { rsvp().reminded = true; save(); }
+// Demo: after a reminder, the people who hadn't said answer yes.
+export function rsvpAnswered() { const r = rsvp(); const who = Object.keys(r.others).filter((k) => r.others[k].a === null); who.forEach((k) => { r.others[k].a = 'yes'; }); save(); return who; }
+
+// "Add to calendar": a weekly event file that phones and computers open in their calendar.
+export function calendarFile() {
+  const m = nextMeeting(today()); const c = myCircle();
+  const p2 = (n) => String(n).padStart(2, '0');
+  const stamp = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  const now = new Date(); const utc = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
+  const where = isVirtual() ? lead().link : `${c.place}, ${c.city}`;
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AXEN//Prototype//EN', 'BEGIN:VEVENT',
+    `UID:axen-${c.id}@axen.brajesh.com`, `DTSTAMP:${utc}`, `DTSTART:${stamp(m)}`, 'DURATION:PT1H30M', 'RRULE:FREQ=WEEKLY',
+    `SUMMARY:AXEN · ${c.name}`, `LOCATION:${where.replace(/,/g, '\\,')}`,
+    'DESCRIPTION:Come when you can. Bring last week’s AXEN Item. See you on the mountaintop!',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  a.download = `axen-${c.id}.ics`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+// ---- The Scribe sheet (demo) ---------------------------------------------------
+// The Scribe records each person's result and next AXEN Item, then posts them to the circle.
+export const isScribe = () => lead().roles.Scribe === 'maya';
+export function scribe() {
+  const week = isoDay(nextMeeting(today()));
+  if (!S.scribe || S.scribe.week !== week) { S.scribe = seedScribe(week); save(); }
+  // Whoever sent their Item ahead is filled in already.
+  roster().forEach((p) => { const r = rsvpOf(p.id); if (p.id !== 'maya' && r.a === 'no' && r.out && !S.scribe.rows[p.id]) S.scribe.rows[p.id] = { out: r.out, notes: '', next: r.next || '', ahead: true }; });
+  return S.scribe;
+}
+export const scribeRow = (id) => scribe().rows[id] || { out: '', notes: '', next: '' };
+export function scribeSet(id, field, value) { const X = scribe(); X.rows[id] = { ...scribeRow(id), [field]: value }; save(); }
+// Posts every recorded Item to the circle thread. Maya's own next step becomes her AXEN Item.
+export function scribePost() {
+  const X = scribe(); const lines = [];
+  roster().forEach((p) => {
+    const r = X.rows[p.id]; if (!r || (!r.out && !r.next && !r.notes)) return;
+    const name = p.me ? 'Me' : p.name.split(/\s+/)[0];
+    const end = (t) => t.replace(/\s*$/, '').replace(/([^.!?])$/, '$1.');
+    lines.push(`${name}: ${r.out ? OUTCOMES[r.out].label : 'not reported'}${r.ahead ? ' (sent ahead)' : ''}. Next: ${end(r.next || 'to be set')}${r.notes ? ` Notes: ${end(r.notes)}` : ''}`);
+  });
+  if (!lines.length) return 0;
+  const me = X.rows.maya;
+  if (me?.out && !S.item.outcome) S.item.outcome = me.out;
+  if (me?.next && S.item.outcome) commitNext(me.next);
+  postAdd('items', lines.join('\n'));
+  X.posted = true; save(); return lines.length;
+}
 
 // ---- Circle thread and Ask the club (demo) ----------------------------------
 

@@ -821,3 +821,58 @@ button.pick-row { width: 100%; text-align: left; }
 .ask-filter button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; padding-right: 4px; letter-spacing: .08em; }
 .ask-none { list-style: none; padding: 14px 4px; }
 .ask-area { margin: -6px 4px 14px; }
+
+/* ---- Coming this week? (RSVP) ---- */
+.meetcard .serif-m { margin-top: 8px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.meetcard .serif-m em, .meetcard em { font-style: italic; }
+.meetcard.is-yes .serif-m em { color: var(--red); }
+.meetcard .row2 .btn { padding-left: 10px; padding-right: 10px; }
+.meetcard .caption .ic { width: 14px; height: 14px; vertical-align: -2px; color: var(--red); }
+.link { font: 600 12.5px/1 var(--sans); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; margin-left: auto; }
+.rsvp-rope { display: flex; align-items: center; margin-top: 14px; }
+.rsvp-rope .face { width: 30px; height: 30px; margin-left: -8px; box-shadow: 0 0 0 2px var(--card); }
+.rsvp-rope .face:first-child { margin-left: 0; }
+.rsvp-rope .caption { margin: 0 0 0 10px; }
+.rsvp-k { margin-top: 16px; }
+.rsvp-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.rsvp-list li { display: flex; align-items: center; gap: 10px; }
+.rsvp-list .face { width: 32px; height: 32px; }
+.rsvp-list span { flex: 1; min-width: 0; }
+.rsvp-list b { display: block; font-size: 14px; }
+.rsvp-list small { display: block; font-size: 12px; color: var(--muted); }
+.rsvp-list em { font: 800 11px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; font-style: normal; padding: 4px 7px 3px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px currentColor; color: var(--muted); }
+.rsvp-list .rsvp-yes em { color: var(--ink); }
+.rsvp-list .rsvp-no em { color: var(--red); }
+
+/* ---- Meeting: the 90 minutes, and the Time Keeper's turn clock ---- */
+.agenda { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 4px; }
+.agenda li { padding: 7px 6px 6px; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--line); font: 700 12px/1.1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.agenda li small { display: block; margin-top: 2px; font: 500 10px/1 var(--sans); letter-spacing: 0; }
+.agenda li.now { background: var(--ink); color: var(--paper); box-shadow: none; }
+.mtg-timer { display: grid; gap: 12px; }
+.mtg-timer-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mtg-bar { position: relative; height: 4px; border-radius: 2px; background: var(--line); }
+.mtg-bar span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--ink); transition: width 1s linear; }
+.mtg-bar::after { content: ''; position: absolute; left: var(--knock); top: -4px; bottom: -4px; width: 2px; background: var(--red); }
+.mtg-cue { margin: 0; }
+.mtg-timer.knock { box-shadow: var(--shadow), inset 0 0 0 2px var(--red); }
+.mtg-timer.knock .mtg-clock, .mtg-timer.over .mtg-clock { color: var(--red); }
+.mtg-timer.knock .mtg-cue { color: var(--red); font-weight: 700; }
+.mtg-timer.knock .mtg-bar span, .mtg-timer.over .mtg-bar span { background: var(--red); }
+.mtg-turn { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.mtg-turn span { margin-right: auto; }
+.mtg-turn .icon-btn { font-size: 20px; font-weight: 600; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.mtg-turn .icon-btn:disabled { opacity: .35; }
+.mtg-turn b { min-width: 52px; text-align: center; color: var(--ink); font: 800 18px/1 var(--cond); }
+
+/* ---- Scribe sheet ---- */
+.scribe-row { display: grid; gap: 8px; margin-bottom: 14px; }
+.scribe-row.is-away { background: color-mix(in srgb, var(--card) 70%, var(--paper)); }
+.scribe-who { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.scribe-who b { display: block; font-size: 16px; }
+.scribe-who .caption { margin: 0; display: block; }
+.scribe-row .kicker { margin-top: 4px; }
+.scribe-row .field { margin-top: 4px; }
+.scribe-done { display: flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+.scribe-done .ic { width: 16px; height: 16px; color: var(--red); }
+.post-items .post-text { white-space: pre-line; font-size: 14.5px; }

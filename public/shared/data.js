@@ -382,6 +382,25 @@ export function seedLead(now = new Date()) {
   };
 }
 
+// ---- Coming this week? (demo) --------------------------------------------------
+// Members come when they can: weekly is the hope, but life happens. So the app asks
+// each week and assumes nothing. a: 'yes' | 'no' | null (hasn't said yet).
+export function seedRsvp(week) {
+  return {
+    week, me: null, why: '', ahead: false, coverAsked: false, cover: null, reminded: false,
+    others: {
+      peter: { a: 'yes' },
+      caleb: { a: 'yes' },
+      marian: { a: 'no', why: 'Work trip to Orlando.', out: 'done', next: 'Buy a dive log and plan my first two dives.' },
+      walter: { a: null },
+    },
+  };
+}
+// The Scribe sheet for one meeting. Peter's row is filled in as an example.
+export function seedScribe(week) {
+  return { week, posted: false, rows: { peter: { out: 'done', notes: 'Name approved! Nervous about the bank paperwork.', next: 'Open a business bank account.' } } };
+}
+
 // ---- Circle thread and Ask the club (demo) -----------------------------------
 // A thread only the circle sees, built around AXEN Items rather than open chat,
 // and a club-wide board for asking for help. People outside the circle are made up.
@@ -390,6 +409,8 @@ export const POST_KINDS = {
   stuck: { label: 'Needs a push', emoji: '🆘' },
   checkin: { label: 'Check-in', emoji: '📣' },
   note: { label: 'From the Facilitator', emoji: '📌' },
+  away: { label: 'Can’t make it', emoji: '🗓️' },
+  items: { label: 'This week’s AXEN Items', emoji: '📝' },
   msg: { label: '', emoji: '' },
 };
 // "Near me" on Ask the club: places count as near when they're in the same area.

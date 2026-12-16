@@ -20,6 +20,8 @@ import {
   chats, chatWith, chatLast, chatUnread, chatList, chatUnreadTotal, chatGet, chatRead, chatFor, chatFromAsk, chatSend, chatAutoReply,
   waShare, waTheyAgree, waCancel, waDecline, chatBlock, forgetNumber, circleBadge,
   club, clubGoal, clubJoin, clubLog, winsList, winFive, winShare, winRemove, winOptions, myArea, isNear,
+  myRole, rsvp, rsvpOf, rsvpTally, rsvpYes, rsvpChange, rsvpAway, rsvpCovered, rsvpRemind, rsvpAnswered, calendarFile,
+  isScribe, scribe, scribeRow, scribeSet, scribePost,
 } from '/shared/core.js';
 
 // ---- Small pieces -----------------------------------------------------------
@@ -34,6 +36,7 @@ const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
@@ -205,6 +208,42 @@ function habitCard() {
   </article>`;
 }
 
+// Coming this week? Members come when they can, so it asks each week and assumes nothing.
+function meetCard() {
+  const r = rsvp(); const t = rsvpTally(); const role = myRole(); const c = myCircle();
+  const m = nextMeeting(today()); const days = dayDiff(today(), m);
+  const when = days === 0 ? 'Tonight' : days === 1 ? 'Tomorrow' : fmt(m, { weekday: 'long' });
+  const others = t.yes.filter((p) => !p.me);
+  const rope = `<div class="rsvp-rope">${t.yes.map((p) => face(p)).join('')}<span class="caption">${t.yes.length} coming${t.open.length ? ` · ${t.open.length} ha${t.open.length === 1 ? 's' : 've'}n’t said` : ''}</span></div>`;
+  const head = `<p class="kicker">${when} · 7 PM · ${esc(c.name)}${role && r.me !== 'no' ? ` · you’re the ${esc(role)}` : ''}</p>`;
+  if (!r.me) {
+    return `
+    <article class="card meetcard">
+      ${head}
+      <p class="serif-m">Will you be <em>there?</em></p>
+      <div class="row2"><button class="btn btn-ink" data-act="rsvp-yes">I’ll be there</button><button class="btn btn-quiet" data-act="rsvp-no">Can’t make it</button></div>
+      <p class="caption">Come when you can.${others.length ? ` ${others.map((p) => esc(first(p))).join(' and ')} ${others.length === 1 ? 'is' : 'are'} coming.` : ''}</p>
+    </article>`;
+  }
+  if (r.me === 'yes') {
+    return `
+    <article class="card meetcard is-yes">
+      ${head}
+      <p class="serif-m">You’ll be <em>there.</em> <button class="link" data-act="rsvp-change">Change</button></p>
+      ${rope}
+      <div class="row2"><button class="btn btn-quiet" data-act="rsvp-cal">${icon('cal')} Calendar</button>${role === 'Scribe' ? `<a class="btn btn-quiet" href="#/scribe">${icon('edit')} Scribe sheet</a>` : ''}</div>
+    </article>`;
+  }
+  return `
+    <article class="card meetcard is-no">
+      ${head}
+      <p class="serif-m">Away <em>this time.</em> <button class="link" data-act="rsvp-change">Change</button></p>
+      <p class="caption">${r.ahead ? `${icon('check')} Your AXEN Item was sent ahead.` : 'Your circle knows.'}${r.cover ? ` ${esc(first(byId(r.cover)))} is covering ${esc(r.coverRole || role)}.` : r.coverAsked ? ' Asked the circle to cover your role.' : ''}</p>
+      ${r.ahead ? '' : '<button class="btn btn-quiet" data-act="rsvp-no">Send your Item ahead</button>'}
+      ${rope}
+    </article>`;
+}
+
 function ropeTeam() {
   const c = myCircle(); const virt = isVirtual();
   return `
@@ -247,6 +286,8 @@ function todayScreen() {
       <div class="cols"><div class="col">
       ${isLead() ? leadCard() : ''}
       ${pledgeCard()}
+
+      ${meetCard()}
 
       ${habitCard()}
       </div><div class="col">
@@ -887,11 +928,21 @@ function leadCard() {
   </a>`;
 }
 
+// Who's coming, for the Facilitator.
+function rsvpList() {
+  const order = { yes: 0, no: 1, open: 2 };
+  const ppl = roster().map((p) => ({ p, r: rsvpOf(p.id), k: rsvpOf(p.id).a || 'open' })).sort((a, b) => order[a.k] - order[b.k]);
+  return `<ul class="rsvp-list">${ppl.map(({ p, r, k }) => `
+    <li class="rsvp-${k}">${face(p)}<span><b>${esc(p.me ? 'You' : first(p))}</b>${k === 'no' && (r.why || r.out || r.ahead) ? `<small>${esc(r.why || '')}${r.out || r.ahead ? ' Item sent ahead.' : ''}</small>` : ''}</span>
+      <em>${k === 'yes' ? 'Coming' : k === 'no' ? 'Away' : 'Hasn’t said'}</em></li>`).join('')}</ul>`;
+}
+
 function leadScreen() {
   if (!isLead()) return null;
   const L = lead(); const c = myCircle(); const virt = isVirtual(); const people = roster();
   const t = today(); const m = nextMeeting(t); const days = dayDiff(t, m);
   const when = days === 0 ? 'Tonight' : days === 1 ? 'Tomorrow' : fmt(m, { weekday: 'long' });
+  const tally = rsvpTally();
   const todo = [
     ...L.gates.map((g) => { const p = byId(g.id); const Lv = LEVELS[g.level - 1]; return `
       <div class="card todo">${face(p)}<div><b>Sign off ${esc(first(p))}’s gate</b><span class="caption">Finished Level ${Lv.roman}: ${esc(Lv.gate)}. This opens Level ${LEVELS[g.level].roman}.</span></div>
@@ -914,6 +965,9 @@ function leadScreen() {
         <p class="kicker">Next meeting</p>
         <p class="serif-xl">${when}, <em>7 PM.</em></p>
         <p class="caption">Time Keeper ${esc(first(byId(L.roles['Time Keeper'])))} · Scribe ${esc(first(byId(L.roles.Scribe)))} · ${people.length} on the rope</p>
+        <p class="kicker rsvp-k">${tally.yes.length} coming · ${tally.no.length} away · ${tally.open.length} ha${tally.open.length === 1 ? 's' : 've'}n’t said</p>
+        ${rsvpList()}
+        ${tally.open.length ? `<button class="btn btn-quiet" data-act="rsvp-remind" ${rsvp().reminded ? 'disabled' : ''}>${rsvp().reminded ? `${icon('check')} Reminder sent` : `${icon('send')} Remind ${tally.open.map((p) => esc(first(p))).join(', ')}`}</button>` : ''}
         <a class="btn btn-red" href="#/meeting">${icon('play')} Start meeting</a>
         ${L.meetings[0] ? `<p class="caption center">Last meeting: ${L.meetings[0].here} of ${L.meetings[0].of} there · ${L.meetings[0].done} done, ${L.meetings[0].flearn} flearned, ${L.meetings[0].foid} foided</p>` : ''}
       </div>
@@ -963,9 +1017,24 @@ function leadScreen() {
 }
 
 // Meeting mode: report back, one person at a time.
-let clock = { left: 120, iv: null };
-function stopClock() { clearInterval(clock.iv); clock = { left: 120, iv: null }; }
-const clockText = () => (clock.left > 0 ? `${Math.floor(clock.left / 60)}:${String(clock.left % 60).padStart(2, '0')}` : 'Time');
+// The Time Keeper's clock: one turn each (8–12 minutes), with a knock at 2 minutes left.
+let clock = { left: null, iv: null };
+function stopClock() { clearInterval(clock.iv); clock = { left: null, iv: null }; }
+const turnSecs = () => (MTG ? MTG.turn : 10) * 60;
+const clockLeft = () => (clock.left ?? turnSecs());
+const clockText = () => { const l = clockLeft(); return l > 0 ? `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}` : 'Time'; };
+const clockPhase = () => { const l = clockLeft(); return l <= 0 ? 'over' : l <= 120 ? 'knock' : ''; };
+const CLOCK_CUE = { '': 'Open · Share · Commit. Knock at 2 minutes left.', knock: 'Knock knock: 2 minutes left. Time to commit next week’s step.', over: 'Time. Move on once they’ve committed.' };
+function clockPaint() {
+  const card = $('.mtg-timer'); if (!card) return;
+  const ph = clockPhase();
+  card.classList.toggle('knock', ph === 'knock'); card.classList.toggle('over', ph === 'over');
+  $('#clock').textContent = clockText(); $('#clock-cue').textContent = CLOCK_CUE[ph];
+  $('#clock-bar').style.width = `${pct(turnSecs() - clockLeft(), turnSecs())}%`;
+  const b = $('#clock-btn'); if (b) b.textContent = clock.iv ? 'Pause' : clockLeft() <= 0 ? 'Done' : clock.left !== null ? 'Resume' : 'Start';
+}
+const AGENDA = `<ol class="agenda" aria-label="The 90-minute meeting">
+  <li>Opening<small>0–15</small></li><li class="now">Circle sharing<small>15–75</small></li><li>Goal call<small>75–90</small></li></ol>`;
 
 function meetingScreen() {
   if (!isLead()) return null;
@@ -977,7 +1046,7 @@ function meetingScreen() {
     return {
       tab: 'circle', title: 'Wrap-up', back: '#/lead',
       body: `${steps}
-      <section class="intro center"><p class="kicker">Meeting wrap-up</p><h1 class="serif-xl">Nice <em>work.</em></h1><p class="caption">${s.here} of ${n} on the rope tonight.</p></section>
+      <section class="intro center"><p class="kicker">Meeting wrap-up</p><h1 class="serif-xl">Nice <em>work.</em></h1><p class="caption">${s.here} of ${n} on the rope tonight.</p><p class="caption">Next: the Goal call. Leverage, wins, and the close: <em>“See you on the mountaintop!”</em></p></section>
       <div class="numbers mtg-numbers"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.flearn}</b><span>Flearned</span></div><div><b>${s.foid}</b><span>Foided</span></div></div>
       <h2 class="label">Next week, they will</h2>
       <ol class="history">${MTG.people.map((id) => { const p = byId(id); return `
@@ -991,8 +1060,8 @@ function meetingScreen() {
   const nxt = i < n - 1 ? byId(MTG.people[i + 1]) : null;
   return {
     tab: 'circle', title: 'Meeting', back: '#/lead',
-    after: () => { const b = $('#clock-btn'); if (b) b.textContent = clock.iv ? 'Pause' : clock.left < 120 ? 'Resume' : 'Start'; },
-    body: `${steps}
+    after: clockPaint,
+    body: `${AGENDA}${steps}
     <section class="mtg-person">
       <p class="kicker">Report back · ${i + 1} of ${n}</p>
       ${face(p, 'face-xl')}
@@ -1000,20 +1069,57 @@ function meetingScreen() {
       <button class="here ${here ? 'is-here' : ''}" data-act="mtg-here">${here ? `${icon('check')} Here` : 'Away · tap if here'}</button>
     </section>
     <div class="card pledge mtg-item">
-      <p class="kicker">Last week, ${esc(first(p))} said</p>
+      <p class="kicker">Last week, ${esc(first(p))} said${MTG.ahead[id] ? ' · sent ahead' : ''}</p>
       <p class="pledge-text">${esc(p.item || 'Nothing yet: this is their first meeting.')}</p>
       ${p.item ? `<p class="caption">How did it go? · Scribe: ${esc(first(sc))}</p>
       <div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="mtg-out" value="${k}" ${MTG.out[id] === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>` : ''}
     </div>
     <label class="field mtg-next"><span>Next week, ${esc(first(p))} will…</span><textarea data-mtg-next rows="2" placeholder="They say it aloud; the Scribe writes it here">${esc(MTG.next[id] || '')}</textarea></label>
     <div class="card mtg-timer">
-      <div><p class="kicker">Time Keeper · ${esc(first(tk))}</p><b class="mtg-clock ${clock.left <= 0 ? 'over' : ''}" id="clock">${clockText()}</b></div>
-      <button class="btn btn-quiet" id="clock-btn" data-act="mtg-clock">Start</button>
+      <div class="mtg-timer-top">
+        <div><p class="kicker">Time Keeper · ${esc(first(tk))}</p><b class="mtg-clock" id="clock">${clockText()}</b></div>
+        <button class="btn btn-quiet" id="clock-btn" data-act="mtg-clock">Start</button>
+      </div>
+      <div class="mtg-bar" style="--knock:${pct(turnSecs() - 120, turnSecs())}%"><span id="clock-bar"></span></div>
+      <p class="caption mtg-cue" id="clock-cue">${CLOCK_CUE['']}</p>
+      <div class="mtg-turn"><span>Each turn</span><button class="icon-btn" data-act="mtg-turn" data-d="-1" aria-label="Shorter" ${MTG.turn <= 8 ? 'disabled' : ''}>−</button><b>${MTG.turn} min</b><button class="icon-btn" data-act="mtg-turn" data-d="1" aria-label="Longer" ${MTG.turn >= 12 ? 'disabled' : ''}>+</button></div>
     </div>
     <div class="row2 mtg-nav">
       <button class="btn btn-quiet" data-act="mtg-prev" ${i === 0 ? 'disabled' : ''}>Back</button>
       <button class="btn btn-ink" data-act="mtg-next">${nxt ? `Next: ${esc(first(nxt))}` : 'Wrap up'}</button>
     </div>`,
+  };
+}
+
+// The Scribe sheet: record each person's result, notes and next step as they share,
+// then post them to the circle thread (the handbook: the Scribe "records and posts them").
+function scribeRowHtml(p) {
+  const r = scribeRow(p.id); const a = rsvpOf(p.id).a;
+  return `
+  <div class="card scribe-row ${a === 'no' ? 'is-away' : ''}">
+    <div class="scribe-who">${face(p)}<div><b>${esc(p.name)}${p.me ? ' (you)' : ''}</b><span class="caption">${a === 'no' ? `Away${r.ahead ? ' · sent their Item ahead' : ''}` : a === 'yes' ? 'Coming' : 'Hasn’t said'}</span></div></div>
+    <p class="kicker">Last week</p>
+    <p class="serif-s">${esc(p.item || 'First meeting: no Item yet.')}</p>
+    ${p.item ? `<div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="sc-out-${p.id}" data-sc="out" data-id="${p.id}" value="${k}" ${r.out === k ? 'checked' : ''}><b>${l}</b></label>`).join('')}</div>` : ''}
+    <label class="field"><span>Notes: wins, obstacles, asks</span><textarea rows="2" data-sc="notes" data-id="${p.id}" placeholder="A line or two">${esc(r.notes)}</textarea></label>
+    <label class="field"><span>Next week, ${p.me ? 'I' : esc(first(p))} will…</span><input data-sc="next" data-id="${p.id}" value="${esc(r.next)}" placeholder="They say it aloud; you write it here"></label>
+  </div>`;
+}
+function scribeScreen() {
+  const X = scribe(); const people = roster(); const half = Math.ceil(people.length / 2);
+  const m = nextMeeting(today()); const sc = byId(lead().roles.Scribe);
+  return {
+    tab: 'circle', title: 'Scribe sheet', back: '#/', wide: true,
+    body: `
+    <section class="intro">
+      <p class="kicker">${isScribe() ? 'You’re the Scribe' : `Scribe: ${esc(sc ? sc.name : '')}`} · ${fmt(m, { weekday: 'long', month: 'short', day: 'numeric' })}</p>
+      <h1 class="display">Scribe sheet</h1>
+      <p class="serif-lead">As each person shares, write down how last week went and what comes next. Then post it to your circle.</p>
+    </section>
+    ${X.posted ? `<p class="caption scribe-done">${icon('check')} Posted to your circle. Changes? Post again.</p>` : ''}
+    ${cols(people.slice(0, half).map(scribeRowHtml).join(''), `${people.slice(half).map(scribeRowHtml).join('')}
+      <button class="btn btn-ink" data-act="scribe-post">${icon('send')} Post Items to the circle</button>
+      <p class="caption center">Only your circle sees the thread. Your own next step becomes your pledge.</p>`)}`,
   };
 }
 
@@ -1242,6 +1348,7 @@ function route() {
   if (a === 'club') return clubScreen();
   if (a === 'chat') return chatScreen(b) || messagesScreen();
   if (a === 'meeting') return meetingScreen() || todayScreen();
+  if (a === 'scribe') return scribeScreen();
   return todayScreen();
 }
 
@@ -1568,13 +1675,55 @@ const ACTIONS = {
   'mtg-here'() { const id = MTG.people[MTG.i]; MTG.here[id] = !MTG.here[id]; render({ keepScroll: true }); },
   'mtg-prev'() { if (MTG.i > 0) { MTG.i -= 1; stopClock(); render(); } },
   'mtg-next'() { MTG.i += 1; stopClock(); render(); },
-  'mtg-clock'(btn) {
-    if (clock.iv) { clearInterval(clock.iv); clock.iv = null; btn.textContent = 'Resume'; return; }
-    btn.textContent = 'Pause';
+  'mtg-clock'() {
+    if (clock.iv) { clearInterval(clock.iv); clock.iv = null; clockPaint(); return; }
+    if (clockLeft() <= 0) return;
+    clock.left = clockLeft();
     clock.iv = setInterval(() => {
-      clock.left -= 1; const el = $('#clock'); if (el) { el.textContent = clockText(); el.classList.toggle('over', clock.left <= 0); }
-      if (clock.left <= 0) { clearInterval(clock.iv); clock.iv = null; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); const b = $('#clock-btn'); if (b) b.textContent = 'Done'; }
+      clock.left -= 1;
+      if (clock.left === 120) { if (navigator.vibrate) navigator.vibrate([200, 120, 200]); toast('Knock knock: 2 minutes left.'); }
+      if (clock.left <= 0) { clearInterval(clock.iv); clock.iv = null; if (navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 60]); }
+      clockPaint();
     }, 1000);
+    clockPaint();
+  },
+  'mtg-turn'(btn) {
+    const d = Number(btn.dataset.d); const t = Math.max(8, Math.min(12, MTG.turn + d)); if (t === MTG.turn) return;
+    MTG.turn = t; if (clock.left !== null) clock.left = Math.max(0, clock.left + d * 60);
+    render({ keepScroll: true });
+  },
+  'rsvp-yes'() { rsvpYes(); render({ keepScroll: true }); toast('See you there. Your circle can see you’re coming.'); },
+  'rsvp-change'() { rsvpChange(); render({ keepScroll: true }); },
+  'rsvp-cal'() { calendarFile(); toast('Added: a weekly event that opens in your calendar.'); },
+  'rsvp-no'() {
+    const m = nextMeeting(today()); const role = myRole(); const it = S.item; const r = rsvp();
+    sheet(`
+      <form class="form">
+        <p class="kicker">${fmt(m, { weekday: 'long', month: 'short', day: 'numeric' })} · ${esc(myCircle().name)}</p>
+        <h2 class="sheet-title">Can’t make it</h2>
+        <p class="caption">Life happens. Thanks for letting your circle know.</p>
+        <label class="field"><span>Why? (optional, your circle sees it)</span><input name="why" maxlength="120" value="${esc(r.why)}" placeholder="Working late this week"></label>
+        <p class="kicker">Send your step ahead (optional)</p>
+        <p class="serif-s">${esc(it.text)}${it.outcome ? ` · <em>${OUT_LABEL[it.outcome]}</em>` : ''}</p>
+        ${it.outcome ? '' : `<div class="choices row">${Object.entries(OUT_LABEL).map(([k, l]) => `<label class="choice c-${k}"><input type="radio" name="out" value="${k}"><b>${l}</b></label>`).join('')}</div>`}
+        <label class="field"><span>Next week, I will…</span><input name="next" placeholder="Your next step"></label>
+        ${role && !r.cover ? `<label class="check"><input type="checkbox" name="cover" checked> Ask the circle to cover ${esc(role)}</label>` : ''}
+        <button class="btn btn-ink" type="submit">Tell my circle</button>
+      </form>`, (fd) => {
+      const pid = rsvpAway({ why: String(fd.get('why') || '').trim(), out: fd.get('out') || '', next: String(fd.get('next') || '').trim(), cover: !!fd.get('cover') });
+      closeSheet(); render({ keepScroll: true });
+      toast('Your circle knows. See you next time.');
+      if (rsvp().coverAsked) setTimeout(() => { const role2 = rsvpCovered(pid); if (role2) { render({ keepScroll: true }); toast(`Peter will cover ${role2} for you.`); } }, 3500);
+    });
+  },
+  'rsvp-remind'() {
+    rsvpRemind(); render({ keepScroll: true }); toast('Reminder sent by email.');
+    setTimeout(() => { const who = rsvpAnswered(); if (who.length) { render({ keepScroll: true }); toast(`${who.map((id) => first(byId(id))).join(', ')} said yes.`); } }, 4000);
+  },
+  'scribe-post'() {
+    const n = scribePost();
+    if (!n) { toast('Record at least one person’s Item first.'); return; }
+    location.hash = '#/thread'; seal('Posted', `${n} AXEN Item${n === 1 ? '' : 's'} sent to your circle.`);
   },
   'mtg-save'() { const s = mtgSave(); location.hash = '#/lead'; seal('Sealed', `${s.here} on the rope · ${s.done} done · ${s.flearn} flearned · ${s.foid} foided`); },
 
@@ -1853,6 +2002,7 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('input', (e) => { if (MTG && e.target.matches('[data-mtg-next]')) MTG.next[MTG.people[MTG.i]] = e.target.value; });
 document.addEventListener('change', (e) => { if (MTG && e.target.name === 'mtg-out') MTG.out[MTG.people[MTG.i]] = e.target.value; });
+document.addEventListener('input', (e) => { const t = e.target.closest('[data-sc]'); if (t) scribeSet(t.dataset.id, t.dataset.sc, t.value); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 window.addEventListener('hashchange', () => { closeSheet(); render(); });
 
